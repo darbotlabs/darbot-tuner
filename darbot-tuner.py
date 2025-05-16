@@ -1,0 +1,43 @@
+import bluetooth
+import obd
+import logging
+
+class DarbotTuner:
+    def __init__(self):
+        self.connection = None
+        self.logger = logging.getLogger('DarbotTuner')
+        logging.basicConfig(level=logging.INFO)
+
+    def connect(self):
+        try:
+            self.connection = obd.OBD()
+            self.logger.info("Connected to OBD-II device")
+        except Exception as e:
+            self.logger.error(f"Failed to connect to OBD-II device: {e}")
+            raise
+
+    def read_data(self):
+        if not self.connection:
+            self.logger.error("No connection to OBD-II device")
+            raise Exception("No connection to OBD-II device")
+        
+        try:
+            data = self.connection.query(obd.commands.RPM)
+            self.logger.info(f"Read data: {data.value}")
+            return data.value
+        except Exception as e:
+            self.logger.error(f"Failed to read data from OBD-II device: {e}")
+            raise
+
+    def send_command(self, command):
+        if not self.connection:
+            self.logger.error("No connection to OBD-II device")
+            raise Exception("No connection to OBD-II device")
+        
+        try:
+            response = self.connection.query(obd.commands[command])
+            self.logger.info(f"Sent command: {command}, Response: {response.value}")
+            return response.value
+        except Exception as e:
+            self.logger.error(f"Failed to send command to OBD-II device: {e}")
+            raise
