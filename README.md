@@ -8,8 +8,8 @@ To install Darbot Tuner, follow these steps:
 
 1. Clone the repository:
    ```
-   git clone https://github.com/githubnext/workspace-blank.git
-   cd workspace-blank
+   git clone https://github.com/darbotlabs/darbot-tuner.git
+   cd darbot-tuner
    ```
 
 2. Install the required libraries:
@@ -20,11 +20,6 @@ To install Darbot Tuner, follow these steps:
 3. Install the package:
    ```
    python setup.py install
-   ```
-
-4. Install the npm package:
-   ```
-   npm install @darbotlabs/darbot-tuner
    ```
 
 ## Usage

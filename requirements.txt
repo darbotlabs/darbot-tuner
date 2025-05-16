@@ -1,5 +1,4 @@
 pybluez
 obd
 flask
-unittest
 requests
