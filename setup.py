@@ -9,6 +9,8 @@ setup(
         'pybluez',
         'obd',
         'flask',
+        'unittest',
+        'requests',
     ],
     py_modules=['darbot_tuner'],
 )

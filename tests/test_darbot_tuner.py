@@ -83,5 +83,31 @@ class TestDarbotTuner(unittest.TestCase):
         response = requests.get('http://localhost:5000')
         self.assertEqual(response.status_code, 200, "Failed to serve web app")
 
+    def test_web_app_interface(self):
+        def run_server():
+            self.tuner.serve_web_app()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000')
+        self.assertEqual(response.status_code, 200, "Failed to load web app interface")
+
+        self.assertIn('<title>Darbot Tuner</title>', response.text, "Web app interface content mismatch")
+
+    def test_web_app_script(self):
+        def run_server():
+            self.tuner.serve_web_app()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/static/script.js')
+        self.assertEqual(response.status_code, 200, "Failed to load web app script")
+
+        self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
+
 if __name__ == '__main__':
     unittest.main()

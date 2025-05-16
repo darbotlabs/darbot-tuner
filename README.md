@@ -115,6 +115,22 @@ To use Darbot Tuner, follow these steps:
 
 3. Use the web app to input OBD-II commands and view the results.
 
+### Automated Unit Testing
+
+To run the automated unit tests, follow these steps:
+
+1. Ensure you have installed the required libraries:
+   ```
+   pip install -r requirements.txt
+   ```
+
+2. Run the tests using the following command:
+   ```
+   python -m unittest discover tests
+   ```
+
+The tests are located in the `tests/test_darbot_tuner.py` file.
+
 ## Contributing
 
 We welcome contributions to Darbot Tuner! To contribute, follow these steps:
