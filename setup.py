@@ -8,6 +8,7 @@ setup(
     install_requires=[
         'pybluez',
         'obd',
+        'flask',
     ],
     py_modules=['darbot_tuner'],
 )

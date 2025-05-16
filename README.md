@@ -22,9 +22,16 @@ To install Darbot Tuner, follow these steps:
    python setup.py install
    ```
 
+4. Install the npm package:
+   ```
+   npm install @darbotlabs/darbot-tuner
+   ```
+
 ## Usage
 
 To use Darbot Tuner, follow these steps:
+
+### Python
 
 1. Import the `DarbotTuner` class in your Python script:
    ```python
@@ -47,6 +54,66 @@ To use Darbot Tuner, follow these steps:
    ```python
    tuner.send_command('YOUR_COMMAND_HERE')
    ```
+
+### PowerShell
+
+1. Import the `DarbotTuner` module in your PowerShell script:
+   ```powershell
+   Import-Module DarbotTuner
+   ```
+
+2. Create an instance of the `DarbotTuner` class and connect to the OBD-II device:
+   ```powershell
+   $tuner = [DarbotTuner]::new()
+   $tuner.Connect()
+   ```
+
+3. Read data from the OBD-II device:
+   ```powershell
+   $data = $tuner.ReadData()
+   Write-Output $data
+   ```
+
+4. Send commands to the OBD-II device:
+   ```powershell
+   $tuner.SendCommand('YOUR_COMMAND_HERE')
+   ```
+
+### PowerFX
+
+1. Import the `DarbotTuner` module in your PowerFX script:
+   ```powerfx
+   Import-Module DarbotTuner
+   ```
+
+2. Create an instance of the `DarbotTuner` class and connect to the OBD-II device:
+   ```powerfx
+   $tuner = [DarbotTuner]::new()
+   $tuner.Connect()
+   ```
+
+3. Read data from the OBD-II device:
+   ```powerfx
+   $data = $tuner.ReadData()
+   Write-Output $data
+   ```
+
+4. Send commands to the OBD-II device:
+   ```powerfx
+   $tuner.SendCommand('YOUR_COMMAND_HERE')
+   ```
+
+### Web App
+
+1. Start the web server:
+   ```python
+   tuner = DarbotTuner()
+   tuner.serve_web_app()
+   ```
+
+2. Open your web browser and navigate to `http://localhost:5000`.
+
+3. Use the web app to input OBD-II commands and view the results.
 
 ## Contributing
 
