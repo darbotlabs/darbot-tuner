@@ -63,6 +63,23 @@ To use Darbot Tuner, follow these steps:
 
 3. Use the web app to input OBD-II commands and view the results.
 
+### WinUI Desktop App
+
+The `DarbotTuner.WinUI` directory contains a WinUI 3 application targeting .NET 9.
+To run the desktop app, execute:
+
+```bash
+dotnet run --project DarbotTuner.WinUI
+```
+
+To package the application as an MSIX installer, use:
+
+```bash
+dotnet publish -c Release -p:PublishProfile=DefaultAppx -o publish DarbotTuner.WinUI
+```
+
+The generated package can be found in the `publish` folder.
+
 ### Automated Unit Testing
 
 To run the automated unit tests, follow these steps:
