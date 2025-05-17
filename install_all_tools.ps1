@@ -20,10 +20,45 @@ try {
     exit 1
 }
 
+# Helper functions to check prerequisites
+function Test-Java {
+    try {
+        java -version > $null 2>&1
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Test-CMake {
+    try {
+        cmake --version > $null 2>&1
+        return $true
+    } catch {
+        return $false
+    }
+}
+
 foreach ($tool in $Tools) {
     $toolPath = Join-Path $PSScriptRoot $tool
     $readmePath = Join-Path $toolPath "README.md"
     $needsCloning = $Force -or -not (Test-Path $readmePath)
+
+    # Validate tool specific prerequisites
+    switch ($tool) {
+        'AndrOBD' {
+            if (-not (Test-Java)) {
+                Write-Error 'Java is required for AndrOBD but was not found. Please install Java and retry.'
+                continue
+            }
+        }
+        'freediag' {
+            if (-not (Test-CMake)) {
+                Write-Error 'CMake is required for freediag but was not found. Please install CMake and retry.'
+                continue
+            }
+        }
+    }
     
     # Backup any existing darbot folder
     $darbotPath = Join-Path $toolPath "darbot"
