@@ -1,7 +1,7 @@
 import bluetooth
 import obd
 import logging
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 
 class DarbotTuner:
     def __init__(self):
@@ -52,11 +52,11 @@ class DarbotTuner:
         pass
 
     def start_web_server(self):
-        app = Flask(__name__)
+        app = Flask(__name__, static_folder='web_app/static')
 
         @app.route('/')
         def index():
-            return app.send_static_file('index.html')
+            return send_from_directory('web_app', 'index.html')
 
         @app.route('/api/command', methods=['POST'])
         def api_command():
