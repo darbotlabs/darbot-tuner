@@ -63,6 +63,13 @@ To use Darbot Tuner, follow these steps:
 
 3. Use the web app to input OBD-II commands and view the results.
 
+Additional API endpoints are exposed for convenience:
+
+* `GET /api/carinfo` – runs the bundled `CarInfo.py` script and returns its
+  output as JSON.
+* `GET /api/obdinfo` – runs the `obd_info.py` script and returns its output
+  as JSON.
+
 ### Automated Unit Testing
 
 To run the automated unit tests, follow these steps:

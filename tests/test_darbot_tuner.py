@@ -60,6 +60,30 @@ class TestDarbotTuner(unittest.TestCase):
         self.assertEqual(response.status_code, 200, "Failed to send command via web server")
         self.assertIn('response', response.json(), "Invalid response from web server")
 
+    def test_api_carinfo(self):
+        def run_server():
+            self.tuner.start_web_server()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/api/carinfo')
+        self.assertEqual(response.status_code, 200, "Failed to fetch car info via web server")
+        self.assertIn('info', response.json(), "Invalid car info response")
+
+    def test_api_obdinfo(self):
+        def run_server():
+            self.tuner.start_web_server()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/api/obdinfo')
+        self.assertEqual(response.status_code, 200, "Failed to fetch OBD info via web server")
+        self.assertIn('info', response.json(), "Invalid OBD info response")
+
     def test_serve_web_app(self):
         def run_server():
             self.tuner.serve_web_app()

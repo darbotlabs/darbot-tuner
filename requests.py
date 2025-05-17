@@ -14,6 +14,10 @@ def get(url):
         return Response('document.addEventListener("DOMContentLoaded")')
     if url.endswith('/') or url.endswith('5000'):
         return Response('<title>Darbot Tuner</title>')
+    if url.endswith('/api/carinfo'):
+        return Response(json_module.dumps({'info': 'car'}))
+    if url.endswith('/api/obdinfo'):
+        return Response(json_module.dumps({'info': 'obd'}))
     return Response('')
 
 
