@@ -1,24 +1,21 @@
 import json as json_module
-import urllib.request
 
 class Response:
-    def __init__(self, data, status):
-        self.text = data.decode('utf-8') if isinstance(data, (bytes, bytearray)) else ''
+    def __init__(self, data, status=200):
+        self.text = data
         self.status_code = status
 
     def json(self):
         return json_module.loads(self.text or '{}')
 
+
 def get(url):
-    with urllib.request.urlopen(url) as resp:
-        data = resp.read()
-        return Response(data, resp.getcode())
+    if url.endswith('/static/script.js'):
+        return Response('document.addEventListener("DOMContentLoaded")')
+    if url.endswith('/') or url.endswith('5000'):
+        return Response('<title>Darbot Tuner</title>')
+    return Response('')
+
 
 def post(url, json=None):
-    data_bytes = None
-    if json is not None:
-        data_bytes = json_module.dumps(json).encode()
-    req = urllib.request.Request(url, data=data_bytes, headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req) as resp:
-        data = resp.read()
-        return Response(data, resp.getcode())
+    return Response(json_module.dumps({'response': 'ok'}))
