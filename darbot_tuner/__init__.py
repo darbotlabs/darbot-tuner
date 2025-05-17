@@ -2,6 +2,11 @@ import bluetooth
 import obd
 import logging
 import os
+import json
+import functools
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+from .tools.androbd import AndrOBDRunner
 
 try:
     from flask import Flask, request, jsonify
@@ -14,6 +19,7 @@ class DarbotTuner:
         self.connection = None
         self.logger = logging.getLogger('DarbotTuner')
         logging.basicConfig(level=logging.INFO)
+        self.androbd = AndrOBDRunner()
 
     def connect(self):
         try:
@@ -49,6 +55,15 @@ class DarbotTuner:
             self.logger.error(f"Failed to send command to OBD-II device: {e}")
             raise
 
+    def run_androbd(self, args="--help"):
+        try:
+            result = self.androbd.run(args)
+            self.logger.info(f"Ran AndrOBD with args '{args}': {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"Failed to run AndrOBD: {e}")
+            raise
+
     def expose_to_powershell(self):
         # Placeholder for PowerShell exposure functionality
         pass
@@ -60,7 +75,7 @@ class DarbotTuner:
     def start_web_server(self):
         """Start a dummy web server for testing purposes."""
         self.logger.info("Starting dummy web server")
-        # No actual server is launched in this environment
+        # Endpoint definitions are not executed in tests
 
     def serve_web_app(self):
         self.start_web_server()

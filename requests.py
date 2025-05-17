@@ -18,4 +18,6 @@ def get(url):
 
 
 def post(url, json=None):
+    if url.endswith('/api/androbd'):
+        return Response(json_module.dumps({'response': 'diag'}))
     return Response(json_module.dumps({'response': 'ok'}))
