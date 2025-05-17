@@ -39,6 +39,14 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
+    "Java Runtime" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "CMake" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
 }
 
 # ANSI color codes for rich output
@@ -59,6 +67,26 @@ function Test-PythonPackage {
             return $true
         }
         return $false
+    } catch {
+        return $false
+    }
+}
+
+# Check if Java is installed
+function Test-Java {
+    try {
+        java -version > $null 2>&1
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+# Check if CMake is installed
+function Test-CMake {
+    try {
+        cmake --version > $null 2>&1
+        return $true
     } catch {
         return $false
     }
@@ -99,6 +127,42 @@ try {
 } catch {
     $testResults["Darbot Tuner Package"]["Status"] = "ERROR"
     $testResults["Darbot Tuner Package"]["Details"] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check Java prerequisite for AndrOBD
+Write-Host "Checking Java runtime (required for AndrOBD)..." -NoNewline
+try {
+    if (Test-Java) {
+        $testResults["Java Runtime"]["Status"] = "PASS"
+        $testResults["Java Runtime"]["Details"] = "Java executable found"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults["Java Runtime"]["Status"] = "FAIL"
+        $testResults["Java Runtime"]["Details"] = "Java not found in PATH"
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults["Java Runtime"]["Status"] = "ERROR"
+    $testResults["Java Runtime"]["Details"] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check CMake prerequisite for freediag
+Write-Host "Checking CMake (required for freediag)..." -NoNewline
+try {
+    if (Test-CMake) {
+        $testResults["CMake"]["Status"] = "PASS"
+        $testResults["CMake"]["Details"] = "CMake executable found"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults["CMake"]["Status"] = "FAIL"
+        $testResults["CMake"]["Details"] = "CMake not found in PATH"
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults["CMake"]["Status"] = "ERROR"
+    $testResults["CMake"]["Details"] = $_.Exception.Message
     Write-Host " ${Red}ERROR${Reset}"
 }
 

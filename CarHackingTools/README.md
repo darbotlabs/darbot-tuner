@@ -2,6 +2,11 @@
 
 CarHacking.Tools is a scripts collection of scripts to help jump start car research (and hacking?). All the scripts are designed and update to run on [Ubuntu 20.04](ubuntu.com).
 
+## Prerequisites
+
+These scripts are intended for a Linux environment (tested on Ubuntu 20.04).
+Ensure `git` and typical build tools are installed before running any setup scripts.
+
 ## How To Install
 
 ### Install Full Desktop
