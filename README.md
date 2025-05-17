@@ -50,53 +50,6 @@ To use Darbot Tuner, follow these steps:
    tuner.send_command('YOUR_COMMAND_HERE')
    ```
 
-### PowerShell
-
-1. Import the `DarbotTuner` module in your PowerShell script:
-   ```powershell
-   Import-Module DarbotTuner
-   ```
-
-2. Create an instance of the `DarbotTuner` class and connect to the OBD-II device:
-   ```powershell
-   $tuner = [DarbotTuner]::new()
-   $tuner.Connect()
-   ```
-
-3. Read data from the OBD-II device:
-   ```powershell
-   $data = $tuner.ReadData()
-   Write-Output $data
-   ```
-
-4. Send commands to the OBD-II device:
-   ```powershell
-   $tuner.SendCommand('YOUR_COMMAND_HERE')
-   ```
-
-### PowerFX
-
-1. Import the `DarbotTuner` module in your PowerFX script:
-   ```powerfx
-   Import-Module DarbotTuner
-   ```
-
-2. Create an instance of the `DarbotTuner` class and connect to the OBD-II device:
-   ```powerfx
-   $tuner = [DarbotTuner]::new()
-   $tuner.Connect()
-   ```
-
-3. Read data from the OBD-II device:
-   ```powerfx
-   $data = $tuner.ReadData()
-   Write-Output $data
-   ```
-
-4. Send commands to the OBD-II device:
-   ```powerfx
-   $tuner.SendCommand('YOUR_COMMAND_HERE')
-   ```
 
 ### Web App
 

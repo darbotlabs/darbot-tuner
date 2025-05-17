@@ -1,6 +1,5 @@
 import unittest
 from darbot_tuner import DarbotTuner
-from flask import Flask
 import threading
 import requests
 
@@ -37,17 +36,6 @@ class TestDarbotTuner(unittest.TestCase):
             self.tuner.connect()
             self.assertIn('Connected to OBD-II device', cm.output[0])
 
-    def test_expose_to_powershell(self):
-        try:
-            self.tuner.expose_to_powershell()
-        except Exception as e:
-            self.fail(f"Expose to PowerShell failed with exception: {e}")
-
-    def test_expose_to_powerfx(self):
-        try:
-            self.tuner.expose_to_powerfx()
-        except Exception as e:
-            self.fail(f"Expose to PowerFX failed with exception: {e}")
 
     def test_start_web_server(self):
         def run_server():
