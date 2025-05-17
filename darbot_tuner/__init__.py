@@ -5,6 +5,7 @@ import logging
 import os
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import obd
+from .tools import car_info, obd_info, run_scan, run_androbd
 
 try:
     from flask import Flask, request, jsonify
@@ -87,6 +88,38 @@ class DarbotTuner:
                 except Exception as e:
                     return jsonify({"error": str(e)}), 500
 
+            @app.route("/api/car_info")
+            def api_car_info():
+                try:
+                    output = car_info()
+                    return jsonify({"output": output})
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
+
+            @app.route("/api/obd_info")
+            def api_obd_info():
+                try:
+                    output = obd_info()
+                    return jsonify({"output": output})
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
+
+            @app.route("/api/freediag")
+            def api_freediag():
+                try:
+                    output = run_scan()
+                    return jsonify({"output": output})
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
+
+            @app.route("/api/androbd")
+            def api_androbd():
+                try:
+                    output = run_androbd()
+                    return jsonify({"output": output})
+                except Exception as e:
+                    return jsonify({"error": str(e)}), 500
+
             app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False)
         else:
             class Handler(SimpleHTTPRequestHandler):
@@ -106,6 +139,30 @@ class DarbotTuner:
                         self.send_header("Content-Type", "application/json")
                         self.end_headers()
                         self.wfile.write(payload)
+
+                def do_GET(self):
+                    if self.path == "/api/car_info":
+                        self._handle_tool(car_info)
+                    elif self.path == "/api/obd_info":
+                        self._handle_tool(obd_info)
+                    elif self.path == "/api/freediag":
+                        self._handle_tool(run_scan)
+                    elif self.path == "/api/androbd":
+                        self._handle_tool(run_androbd)
+                    else:
+                        super().do_GET()
+
+                def _handle_tool(self, func):
+                    try:
+                        output = func()
+                        payload = json.dumps({"output": output}).encode()
+                        self.send_response(200)
+                    except Exception as e:
+                        payload = json.dumps({"error": str(e)}).encode()
+                        self.send_response(500)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(payload)
 
             handler_cls = functools.partial(Handler, directory=web_dir)
             HTTPServer.allow_reuse_address = True
