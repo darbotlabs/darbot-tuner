@@ -39,6 +39,18 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
+    "Freediag Binary" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "AndrOBD JAR" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "CarHackingTools Scripts" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
 }
 
 # ANSI color codes for rich output
@@ -151,6 +163,66 @@ foreach ($repo in $repos) {
         $testResults[$repo.Name]["Details"] = "Repository is not found. Clone from $($repo.RepoUrl)"
         Write-Host " ${Red}FAIL${Reset}"
     }
+}
+
+# Check for compiled freediag binary
+Write-Host "Testing freediag binary..." -NoNewline
+try {
+    $freediagDir = Join-Path $repoBaseDir 'freediag'
+    $bin = Get-ChildItem -Path $freediagDir -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and $_.Name -match '^freediag(\.exe)?$' } |
+        Select-Object -First 1
+    if ($bin) {
+        $testResults['Freediag Binary']['Status'] = 'PASS'
+        $testResults['Freediag Binary']['Details'] = "Found $($bin.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['Freediag Binary']['Status'] = 'FAIL'
+        $testResults['Freediag Binary']['Details'] = 'Compiled freediag binary not found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['Freediag Binary']['Status'] = 'ERROR'
+    $testResults['Freediag Binary']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check for AndrOBD JAR
+Write-Host "Testing AndrOBD JAR..." -NoNewline
+try {
+    $jar = Get-ChildItem -Path (Join-Path $repoBaseDir 'AndrOBD') -Recurse -Include *.jar -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($jar) {
+        $testResults['AndrOBD JAR']['Status'] = 'PASS'
+        $testResults['AndrOBD JAR']['Details'] = "Found $($jar.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['AndrOBD JAR']['Status'] = 'FAIL'
+        $testResults['AndrOBD JAR']['Details'] = 'AndrOBD JAR not found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['AndrOBD JAR']['Status'] = 'ERROR'
+    $testResults['AndrOBD JAR']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check for CarHackingTools scripts
+Write-Host "Testing CarHackingTools scripts..." -NoNewline
+try {
+    $chtScripts = Get-ChildItem -Path (Join-Path $repoBaseDir 'CarHackingTools') -Recurse -Include *.py -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($chtScripts) {
+        $testResults['CarHackingTools Scripts']['Status'] = 'PASS'
+        $testResults['CarHackingTools Scripts']['Details'] = "Found $($chtScripts.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['CarHackingTools Scripts']['Status'] = 'FAIL'
+        $testResults['CarHackingTools Scripts']['Details'] = 'No Python scripts found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['CarHackingTools Scripts']['Status'] = 'ERROR'
+    $testResults['CarHackingTools Scripts']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
 }
 
 # Try to execute a simple darbot_tuner operation

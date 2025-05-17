@@ -71,7 +71,14 @@ foreach ($tool in $Tools) {
     $script = Join-Path $PSScriptRoot "$tool/darbot/setup.ps1"
     if (Test-Path $script) {
         Write-Host "Running $script"
-        & $script
+        try {
+            & $script
+            if ($LASTEXITCODE -ne 0) {
+                throw "Setup script exited with code $LASTEXITCODE"
+            }
+        } catch {
+            Write-Warning "Failed to run setup script for $tool: $_"
+        }
     } else {
         Write-Host "Setup script not found: $script"
         
@@ -91,32 +98,24 @@ Write-Host "Configuring $tool for Darbot Tuner..."
             Write-Host "Created default setup script at $setupScript"
         }
     }
-}
 
-# Install Python dependencies if requirements.txt exists
-$requirements = Join-Path $PSScriptRoot 'requirements.txt'
-if (Test-Path $requirements) {
-    Write-Host "Installing Python dependencies from requirements.txt"
-    try {
-        python -m pip install -r $requirements
-    } catch {
-        Write-Host "Failed to install Python dependencies. Please ensure Python and pip are installed."
+    # Install dependencies from requirements.txt or DEPENDENCIES.txt if present
+    foreach ($depName in 'requirements.txt','DEPENDENCIES.txt') {
+        $depFiles = @(
+            Join-Path $toolPath $depName,
+            Join-Path $toolPath "darbot" $depName
+        )
+        foreach ($depFile in $depFiles) {
+            if (Test-Path $depFile) {
+                Write-Host "Installing dependencies for $tool from $depFile"
+                try {
+                    python -m pip install -r $depFile
+                } catch {
+                    Write-Warning "Failed to install dependencies from $depFile"
+                }
+            }
+        }
     }
-} else {
-    Write-Host "requirements.txt not found. Skipping Python dependencies installation."
-}
-
-# Run setup.py install if setup.py exists
-$setup = Join-Path $PSScriptRoot 'setup.py'
-if (Test-Path $setup) {
-    Write-Host "Running python setup.py install"
-    try {
-        python $setup install
-    } catch {
-        Write-Host "Failed to run setup.py install."
-    }
-} else {
-    Write-Host "setup.py not found. Skipping setup.py install."
 }
 
 # Install Python dependencies if requirements.txt exists

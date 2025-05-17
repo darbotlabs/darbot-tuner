@@ -83,8 +83,20 @@ The tests are located in the `tests/test_darbot_tuner.py` file.
 
 Darbot Tuner can integrate several third‑party projects for extended
 functionality. Each project includes a `darbot` folder with a PowerShell
-script for setup. Run `install_all_tools.ps1` to execute all scripts or
-specify a subset via the `-Tools` parameter.
+script for setup. Run `install_all_tools.ps1` to clone the repositories
+and execute each setup script. You can limit the process with the
+`-Tools` parameter if only a subset is required. During installation
+each tool's dependencies are installed from any `requirements.txt` or
+`DEPENDENCIES.txt` file found in that tool's directory.
+
+### Installer Workflow
+
+`install_all_tools.ps1` performs the following steps:
+
+1. Clone or update the external repositories.
+2. Run the `darbot/setup.ps1` script for each tool with error handling.
+3. Install Python dependencies for each tool when dependency files are present.
+4. Finally install top‑level Python requirements and run `setup.py install`.
 
 Integrated projects:
 
