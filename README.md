@@ -132,6 +132,10 @@ We welcome contributions to Darbot Tuner! To contribute, follow these steps:
 
 Please ensure that your code follows the project's coding standards and includes appropriate tests.
 
+## Style Guide
+
+For UI and documentation guidelines, see the [STYLE_GUIDE.md](STYLE_GUIDE.md) document.
+
 ## License
 
 This project is licensed under the MIT License. See the LICENSE file for more details.
