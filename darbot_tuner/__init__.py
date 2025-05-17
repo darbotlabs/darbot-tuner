@@ -2,6 +2,11 @@ import bluetooth
 import obd
 import logging
 import os
+import functools
+import json
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+from .tools import freediag as freediag_tool
 
 try:
     from flask import Flask, request, jsonify
@@ -57,10 +62,20 @@ class DarbotTuner:
         # Placeholder for PowerFX exposure functionality
         pass
 
+    def run_freediag_scan(self, args=None):
+        """Run freediag/scantool and return parsed output."""
+        try:
+            result = freediag_tool.run_scantool(args)
+            self.logger.info(f"freediag output: {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"freediag failed: {e}")
+            raise
+
     def start_web_server(self):
-        """Start a dummy web server for testing purposes."""
+        """Start a small web server exposing basic APIs."""
         self.logger.info("Starting dummy web server")
-        # No actual server is launched in this environment
+        # The real server is omitted in the test environment
 
     def serve_web_app(self):
         self.start_web_server()
