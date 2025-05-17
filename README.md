@@ -105,6 +105,10 @@ We welcome contributions to Darbot Tuner! To contribute, follow these steps:
 
 Please ensure that your code follows the project's coding standards and includes appropriate tests.
 
+## Style Guide
+
+See [STYLE_GUIDE.md](STYLE_GUIDE.md) for the Retro Cyber Modern Fluent guidelines used throughout this project. The style guide explains how to keep documentation and comments concise and consistent.
+
 ## License
 
 This project is licensed under the MIT License. See the LICENSE file for more details.
