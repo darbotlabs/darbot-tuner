@@ -39,6 +39,18 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
+    "Freediag Binary" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "AndrOBD JAR" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "CarHackingTools Scripts" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
 }
 
 # ANSI color codes for rich output
@@ -151,6 +163,69 @@ foreach ($repo in $repos) {
         $testResults[$repo.Name]["Details"] = "Repository is not found. Clone from $($repo.RepoUrl)"
         Write-Host " ${Red}FAIL${Reset}"
     }
+}
+
+# Additional checks for built artifacts
+Write-Host "Testing freediag binary..." -NoNewline
+$freediagDir = Join-Path $repoBaseDir 'freediag'
+if (Test-Path $freediagDir) {
+    $freediagBin = Get-ChildItem -Path $freediagDir -Recurse -Filter 'freediag*' -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and ($_.Name -match '^freediag(\.exe)?$') } |
+        Select-Object -First 1
+    if ($freediagBin) {
+        $testResults['Freediag Binary']['Status'] = 'PASS'
+        $testResults['Freediag Binary']['Details'] = "Found $($freediagBin.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['Freediag Binary']['Status'] = 'FAIL'
+        $testResults['Freediag Binary']['Details'] = 'Binary not found. Run freediag/darbot/setup.ps1.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} else {
+    $testResults['Freediag Binary']['Status'] = 'FAIL'
+    $testResults['Freediag Binary']['Details'] = 'freediag repository missing.'
+    Write-Host " ${Red}FAIL${Reset}"
+}
+
+Write-Host "Testing AndrOBD JAR..." -NoNewline
+$andDir = Join-Path $repoBaseDir 'AndrOBD'
+if (Test-Path $andDir) {
+    $jar = Get-ChildItem -Path $andDir -Recurse -Include *.jar -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match 'build' -and $_.FullName -notmatch 'wrapper' } |
+        Select-Object -First 1
+    if ($jar) {
+        $testResults['AndrOBD JAR']['Status'] = 'PASS'
+        $testResults['AndrOBD JAR']['Details'] = "Found $($jar.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['AndrOBD JAR']['Status'] = 'FAIL'
+        $testResults['AndrOBD JAR']['Details'] = 'JAR not found. Run AndrOBD/darbot/setup.ps1.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} else {
+    $testResults['AndrOBD JAR']['Status'] = 'FAIL'
+    $testResults['AndrOBD JAR']['Details'] = 'AndrOBD repository missing.'
+    Write-Host " ${Red}FAIL${Reset}"
+}
+
+Write-Host "Testing CarHackingTools scripts..." -NoNewline
+$chtDir = Join-Path $repoBaseDir 'CarHackingTools'
+if (Test-Path $chtDir) {
+    $scriptFile = Get-ChildItem -Path $chtDir -Recurse -Include *.py -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($scriptFile) {
+        $testResults['CarHackingTools Scripts']['Status'] = 'PASS'
+        $testResults['CarHackingTools Scripts']['Details'] = "Found $($scriptFile.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['CarHackingTools Scripts']['Status'] = 'FAIL'
+        $testResults['CarHackingTools Scripts']['Details'] = 'No Python scripts found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} else {
+    $testResults['CarHackingTools Scripts']['Status'] = 'FAIL'
+    $testResults['CarHackingTools Scripts']['Details'] = 'CarHackingTools repository missing.'
+    Write-Host " ${Red}FAIL${Reset}"
 }
 
 # Try to execute a simple darbot_tuner operation

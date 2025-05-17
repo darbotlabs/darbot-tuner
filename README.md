@@ -93,6 +93,18 @@ Integrated projects:
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
+### Installer Workflow
+
+1. `install_all_tools.ps1` verifies Git is available and clones any missing
+   repositories (or re-clones them when `-Force` is supplied). Existing `darbot`
+   folders are backed up before cloning.
+2. For each tool, dependencies defined in `requirements.txt` or
+   `DEPENDENCIES.txt` are installed if the files are present.
+3. The tool's `darbot/setup.ps1` script is executed with error handling to build
+   binaries or perform additional configuration.
+4. After all tools run, the script installs root Python requirements and calls
+   `setup.py install` to register the package.
+
 ## Contributing
 
 We welcome contributions to Darbot Tuner! To contribute, follow these steps:

@@ -3,144 +3,108 @@ param(
     [switch]$Force = $false
 )
 
-# Define repository URLs for each tool
+# Repository URLs
 $repoUrls = @{
-    'awesome-canbus' = 'https://github.com/iDoka/awesome-canbus'
-    'freediag' = 'https://github.com/fenugrec/freediag'
+    'awesome-canbus'  = 'https://github.com/iDoka/awesome-canbus'
+    'freediag'        = 'https://github.com/fenugrec/freediag'
     'CarHackingTools' = 'https://github.com/jgamblin/CarHackingTools'
-    'AndrOBD' = 'https://github.com/fr3ts0n/AndrOBD'
+    'AndrOBD'         = 'https://github.com/fr3ts0n/AndrOBD'
 }
 
-# Check if git is installed
+# Ensure git exists
 try {
-    $null = git --version
-    Write-Host "Git is installed and will be used to clone repositories."
+    git --version | Out-Null
 } catch {
-    Write-Error "Git is not installed or not in PATH. Please install Git to continue."
+    Write-Error 'Git is required but not found in PATH.'
     exit 1
 }
 
 foreach ($tool in $Tools) {
     $toolPath = Join-Path $PSScriptRoot $tool
-    $readmePath = Join-Path $toolPath "README.md"
-    $needsCloning = $Force -or -not (Test-Path $readmePath)
-    
-    # Backup any existing darbot folder
-    $darbotPath = Join-Path $toolPath "darbot"
-    $darbotBackupPath = Join-Path $toolPath "darbot.bak"
-    if ((Test-Path $darbotPath) -and $needsCloning) {
-        if (Test-Path $darbotBackupPath) {
-            Remove-Item -Path $darbotBackupPath -Recurse -Force
-        }
+    $readmePath = Join-Path $toolPath 'README.md'
+    $needsClone = $Force -or -not (Test-Path $readmePath)
+
+    # Backup existing darbot folder
+    $darbotPath = Join-Path $toolPath 'darbot'
+    $darbotBackup = Join-Path $toolPath 'darbot.bak'
+    if ($needsClone -and (Test-Path $darbotPath)) {
+        if (Test-Path $darbotBackup) { Remove-Item $darbotBackup -Recurse -Force }
         Write-Host "Backing up existing darbot folder for $tool"
-        Move-Item -Path $darbotPath -Destination $darbotBackupPath -Force
+        Move-Item $darbotPath $darbotBackup -Force
     }
-    
-    # Clone or re-clone the repository
-    if ($needsCloning) {
-        if (Test-Path $toolPath) {
-            Write-Host "Repository directory for $tool exists but is incomplete. Removing and re-cloning..."
-            Remove-Item -Path $toolPath -Recurse -Force
-        }
-        
-        Write-Host "Cloning $tool repository from $($repoUrls[$tool])..."
+
+    if ($needsClone) {
+        if (Test-Path $toolPath) { Remove-Item $toolPath -Recurse -Force }
+        Write-Host "Cloning $tool from $($repoUrls[$tool])..."
         try {
             git clone $repoUrls[$tool] $toolPath
-            if (-not $?) {
-                Write-Error "Failed to clone $tool repository."
-                continue
-            }
         } catch {
-            Write-Error "Error cloning $tool repository: $_"
+            Write-Error "Failed to clone $tool : $_"
             continue
         }
-        
-        # Restore darbot folder if it was backed up
-        if (Test-Path $darbotBackupPath) {
+        if (Test-Path $darbotBackup) {
             Write-Host "Restoring darbot folder for $tool"
-            if (-not (Test-Path $darbotPath)) {
-                New-Item -ItemType Directory -Path $darbotPath -Force | Out-Null
+            New-Item -ItemType Directory -Path $darbotPath -Force | Out-Null
+            Copy-Item "$darbotBackup/*" $darbotPath -Recurse -Force
+        }
+    } else {
+        Write-Host "$tool repository already present."
+    }
+
+    # Install tool specific dependencies
+    $reqFiles = @(
+        Join-Path $toolPath 'requirements.txt',
+        Join-Path $toolPath 'DEPENDENCIES.txt',
+        Join-Path $toolPath 'darbot/requirements.txt',
+        Join-Path $toolPath 'darbot/DEPENDENCIES.txt'
+    )
+    foreach ($req in $reqFiles) {
+        if (Test-Path $req) {
+            Write-Host "Installing dependencies from $req"
+            try {
+                python -m pip install -r $req
+                if ($LASTEXITCODE -ne 0) { Write-Warning "pip install returned $LASTEXITCODE" }
+            } catch {
+                Write-Warning "Failed to install dependencies from $req : $_"
             }
-            Copy-Item -Path "$darbotBackupPath\*" -Destination $darbotPath -Recurse -Force
         }
-    } else {
-        Write-Host "Repository for $tool already exists and appears to be properly cloned."
     }
-    
-    # Run the setup script if it exists, or create it if it doesn't
-    $script = Join-Path $PSScriptRoot "$tool/darbot/setup.ps1"
-    if (Test-Path $script) {
-        Write-Host "Running $script"
-        & $script
+
+    # Run setup script if available
+    $setupScript = Join-Path $toolPath 'darbot/setup.ps1'
+    if (Test-Path $setupScript) {
+        Write-Host "Running $setupScript"
+        try {
+            & $setupScript
+            if ($LASTEXITCODE -ne 0) {
+                Write-Warning "$tool setup script exited with code $LASTEXITCODE"
+            }
+        } catch {
+            Write-Warning "Error running setup for $tool : $_"
+        }
     } else {
-        Write-Host "Setup script not found: $script"
-        
-        # Create darbot directory and setup.ps1 if they don't exist
-        $darbotDir = Join-Path $toolPath "darbot"
-        if (-not (Test-Path $darbotDir)) {
-            New-Item -ItemType Directory -Path $darbotDir -Force | Out-Null
-        }
-        
-        $setupScript = Join-Path $darbotDir "setup.ps1"
-        if (-not (Test-Path $setupScript)) {
-            @"
-# Auto-generated setup script for $tool
-Write-Host "Configuring $tool for Darbot Tuner..."
-# Add any tool-specific configuration steps here
-"@ | Out-File -FilePath $setupScript -Encoding utf8
-            Write-Host "Created default setup script at $setupScript"
-        }
+        Write-Host "Setup script not found for $tool"
     }
 }
 
-# Install Python dependencies if requirements.txt exists
-$requirements = Join-Path $PSScriptRoot 'requirements.txt'
-if (Test-Path $requirements) {
-    Write-Host "Installing Python dependencies from requirements.txt"
+# Install root Python dependencies
+$rootReq = Join-Path $PSScriptRoot 'requirements.txt'
+if (Test-Path $rootReq) {
+    Write-Host 'Installing root Python requirements...'
     try {
-        python -m pip install -r $requirements
+        python -m pip install -r $rootReq
     } catch {
-        Write-Host "Failed to install Python dependencies. Please ensure Python and pip are installed."
+        Write-Warning 'Failed to install root Python dependencies.'
     }
-} else {
-    Write-Host "requirements.txt not found. Skipping Python dependencies installation."
 }
 
-# Run setup.py install if setup.py exists
+# Install the package via setup.py
 $setup = Join-Path $PSScriptRoot 'setup.py'
 if (Test-Path $setup) {
-    Write-Host "Running python setup.py install"
+    Write-Host 'Running setup.py install'
     try {
         python $setup install
     } catch {
-        Write-Host "Failed to run setup.py install."
+        Write-Warning 'setup.py install failed.'
     }
-} else {
-    Write-Host "setup.py not found. Skipping setup.py install."
-}
-
-# Install Python dependencies if requirements.txt exists
-$requirements = Join-Path $PSScriptRoot 'requirements.txt'
-if (Test-Path $requirements) {
-    Write-Host "Installing Python dependencies from requirements.txt"
-    try {
-        python -m pip install -r $requirements
-    } catch {
-        Write-Host "Failed to install Python dependencies. Please ensure Python and pip are installed."
-    }
-} else {
-    Write-Host "requirements.txt not found. Skipping Python dependencies installation."
-}
-
-# Run setup.py install if setup.py exists
-$setup = Join-Path $PSScriptRoot 'setup.py'
-if (Test-Path $setup) {
-    Write-Host "Running python setup.py install"
-    try {
-        python $setup install
-    } catch {
-        Write-Host "Failed to run setup.py install."
-    }
-} else {
-    Write-Host "setup.py not found. Skipping setup.py install."
 }
