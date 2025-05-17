@@ -1,0 +1,1100 @@
+{
+  "sections": [
+    {
+      "title": "Contents",
+      "items": [
+        {
+          "text": "Hacking and Reverse Engineering tools",
+          "link": "#hacking-and-reverse-engineering-tools"
+        },
+        {
+          "text": "Test equipment and simulators",
+          "link": "#test-equipment-and-simulators"
+        },
+        {
+          "text": "Protocols",
+          "link": "#protocols"
+        },
+        {
+          "text": "OBD-II tools",
+          "link": "#obd-ii-tools"
+        },
+        {
+          "text": "UDS",
+          "link": "#uds"
+        },
+        {
+          "text": "ISO-TP",
+          "link": "#iso-tp"
+        },
+        {
+          "text": "J1939 Tools",
+          "link": "#j1939-tools"
+        },
+        {
+          "text": "J2534 Tools",
+          "link": "#j2534-tools"
+        },
+        {
+          "text": "Utils",
+          "link": "#utils"
+        },
+        {
+          "text": "Common",
+          "link": "#common"
+        },
+        {
+          "text": "Linux related",
+          "link": "#linux-related"
+        },
+        {
+          "text": "GUI Tools",
+          "link": "#gui-tools"
+        },
+        {
+          "text": "Python Tools",
+          "link": "#python-tools"
+        },
+        {
+          "text": "CAN-over-IP",
+          "link": "#can-over-ip"
+        },
+        {
+          "text": "Other Utils",
+          "link": "#other-utils"
+        },
+        {
+          "text": "Libraries",
+          "link": "#libraries"
+        },
+        {
+          "text": "Examples",
+          "link": "#examples"
+        },
+        {
+          "text": "CAN Database",
+          "link": "#can-database"
+        },
+        {
+          "text": "Formats (DBC, KCD)",
+          "link": "#formats-dbc-kcd"
+        },
+        {
+          "text": "Converters and Parsers",
+          "link": "#converters-and-parsers"
+        },
+        {
+          "text": "DBC only",
+          "link": "#dbc-only"
+        },
+        {
+          "text": "Hardware",
+          "link": "#hardware"
+        },
+        {
+          "text": "ARM",
+          "link": "#arm"
+        },
+        {
+          "text": "Arduino",
+          "link": "#arduino"
+        },
+        {
+          "text": "Espressif Systems (ESP8266, ESP32)",
+          "link": "#espressif-systems-esp8266-esp32"
+        },
+        {
+          "text": "SBC",
+          "link": "#sbc"
+        },
+        {
+          "text": "Others HW",
+          "link": "#others-hw"
+        },
+        {
+          "text": "Hardware related tools",
+          "link": "#hardware-related-tools"
+        }
+      ]
+    },
+    {
+      "title": "Hacking and Reverse Engineering tools",
+      "items": [
+        {
+          "text": "CarHackingTools",
+          "link": "https://github.com/jgamblin/CarHackingTools"
+        },
+        {
+          "text": "Caring Caribou",
+          "link": "https://github.com/CaringCaribou/caringcaribou"
+        },
+        {
+          "text": "CAN_Reverse_Engineering",
+          "link": "https://github.com/brent-stone/CAN_Reverse_Engineering"
+        },
+        {
+          "text": "carhacking",
+          "link": "https://github.com/daedalus/carhacking"
+        },
+        {
+          "text": "ReCAN",
+          "link": "https://github.com/Cyberdefence-Lab-Murcia/ReCAN"
+        },
+        {
+          "text": "parse_can_logs",
+          "link": "https://github.com/v-ivanyshyn/parse_can_logs"
+        },
+        {
+          "text": "reversegear",
+          "link": "https://github.com/linklayer/reversegear"
+        },
+        {
+          "text": "CANalyzat0r",
+          "link": "https://github.com/schutzwerk/CANalyzat0r"
+        },
+        {
+          "text": "CANToolz",
+          "link": "https://github.com/CANToolz/CANToolz"
+        },
+        {
+          "text": "GVRET",
+          "link": "https://github.com/collin80/GVRET"
+        },
+        {
+          "text": "UDSim",
+          "link": "https://github.com/zombieCraig/UDSim"
+        },
+        {
+          "text": "uds-server",
+          "link": "https://github.com/zombieCraig/uds-server"
+        },
+        {
+          "text": "CANalyse",
+          "link": "https://github.com/KartheekLade/CANalyse"
+        },
+        {
+          "text": "canhack",
+          "link": "https://github.com/kentindell/canhack"
+        },
+        {
+          "text": "canDrive",
+          "link": "https://github.com/adamtheone/canDrive"
+        },
+        {
+          "text": "Carpunk",
+          "link": "https://github.com/souravbaghz/Carpunk"
+        },
+        {
+          "text": "CANghost",
+          "link": "https://github.com/souravbaghz/CANghost"
+        },
+        {
+          "text": "canTot",
+          "link": "https://github.com/shipcod3/canTot"
+        },
+        {
+          "text": "CANanalyze",
+          "link": "https://github.com/renault/cananalyze"
+        },
+        {
+          "text": "Scapy",
+          "link": "https://github.com/secdev/scapy"
+        },
+        {
+          "text": "CAN-RE-Tool",
+          "link": "https://github.com/openvehicles/CAN-RE-Tool"
+        },
+        {
+          "text": "can-explorer",
+          "link": "https://github.com/Tbruno25/can-explorer"
+        }
+      ]
+    },
+    {
+      "title": "Test equipment and simulators",
+      "items": [
+        {
+          "text": "ECU-simulator",
+          "link": "https://github.com/lbenthins/ecu-simulator"
+        },
+        {
+          "text": "ELM327-emulator",
+          "link": "https://github.com/Ircama/ELM327-emulator"
+        }
+      ]
+    },
+    {
+      "title": "Protocols",
+      "items": [
+        {
+          "text": "DDT4All",
+          "link": "https://github.com/cedricp/ddt4all"
+        },
+        {
+          "text": "ELM327SLCAN",
+          "link": "https://github.com/qnx425/ELM327SLCAN"
+        },
+        {
+          "text": "Arduino-OBD2-Async",
+          "link": "https://github.com/v-ivanyshyn/Arduino-OBD2-Async"
+        },
+        {
+          "text": "CAN-Shark",
+          "link": "https://github.com/quantyle/CAN-Shark"
+        },
+        {
+          "text": "OBD2-Scantool",
+          "link": "https://github.com/AustinMurphy/OBD2-Scantool"
+        },
+        {
+          "text": "O2OO",
+          "link": "https://www.vanheusden.com/O2OO/"
+        },
+        {
+          "text": "freediag",
+          "link": "https://github.com/fenugrec/freediag"
+        },
+        {
+          "text": "pyvit",
+          "link": "https://github.com/linklayer/pyvit"
+        },
+        {
+          "text": "python-UDSonCAN",
+          "link": "https://github.com/pylessard/python-udsoncan"
+        },
+        {
+          "text": "uds-c",
+          "link": "https://github.com/openxc/uds-c"
+        },
+        {
+          "text": "iso14229",
+          "link": "https://github.com/driftregion/iso14229"
+        },
+        {
+          "text": "isotp-c",
+          "link": "https://github.com/openxc/isotp-c"
+        },
+        {
+          "text": "python-can-IsoTP",
+          "link": "https://github.com/pylessard/python-can-isotp"
+        },
+        {
+          "text": "CanTp",
+          "link": "https://github.com/Sauci/CanTp"
+        },
+        {
+          "text": "aioisotp",
+          "link": "https://github.com/christiansandberg/aioisotp"
+        },
+        {
+          "text": "J1939-CANBUS",
+          "link": "https://github.com/taha842/J1939-CANBUS"
+        },
+        {
+          "text": "J1939-Framework",
+          "link": "https://github.com/famez/J1939-Framework"
+        },
+        {
+          "text": "python-j1939",
+          "link": "https://github.com/milhead2/python-j1939"
+        },
+        {
+          "text": "can-utils with J1939 support",
+          "link": "https://github.com/kurt-vd/can-utils/tree/j1939-v6"
+        },
+        {
+          "text": "test-can-j1939",
+          "link": "https://github.com/kurt-vd/test-can-j1939"
+        },
+        {
+          "text": "libj1939",
+          "link": "https://github.com/paoloteti/libj1939"
+        },
+        {
+          "text": "Pretty-J1939",
+          "link": "https://github.com/nmfta-repo/pretty_j1939"
+        },
+        {
+          "text": "TruckDevil",
+          "link": "https://github.com/LittleBlondeDevil/TruckDevil"
+        },
+        {
+          "text": "python-can-j1939",
+          "link": "https://github.com/juergenH87/python-can-j1939"
+        },
+        {
+          "text": "Open-SAE-J1939",
+          "link": "https://github.com/DanielMartensson/Open-SAE-J1939"
+        },
+        {
+          "text": "embr::j1939",
+          "link": "https://github.com/malachi-iot/j1939"
+        },
+        {
+          "text": "~~JCanalog~~",
+          "link": "https://github.com/ZacharyWalsh57/JCanalog"
+        },
+        {
+          "text": "j2534-tcp",
+          "link": "https://github.com/brandonros/j2534-tcp"
+        },
+        {
+          "text": "SharpWrap2534",
+          "link": "https://github.com/MEAT-Inc/SharpWrap2534"
+        },
+        {
+          "text": "gocanflasher",
+          "link": "https://github.com/roffe/gocanflasher"
+        }
+      ]
+    },
+    {
+      "title": "Utils",
+      "items": [
+        {
+          "text": "cantools",
+          "link": "https://github.com/mwkpe/cantools"
+        },
+        {
+          "text": "BUSMASTER",
+          "link": "https://github.com/rbei-etas/busmaster"
+        },
+        {
+          "text": "signalbroker-server",
+          "link": "https://github.com/AleksandarFilipov/signalbroker-server"
+        },
+        {
+          "text": "CANiBUS",
+          "link": "https://github.com/Hive13/CANiBUS/"
+        },
+        {
+          "text": "Linux CAN Utils",
+          "link": "https://github.com/linux-can/can-utils"
+        },
+        {
+          "text": "CAN support in Linux",
+          "link": "https://elinux.org/CAN_Bus#CAN_Support_in_Linux"
+        },
+        {
+          "text": "SocketCAN",
+          "link": "https://docs.kernel.org/networking/can.html"
+        },
+        {
+          "text": "J1939",
+          "link": "https://docs.kernel.org/networking/j1939.html"
+        },
+        {
+          "text": "elmcan",
+          "link": "https://github.com/norly/elmcan"
+        },
+        {
+          "text": "can-isotp",
+          "link": "https://github.com/hartkopp/can-isotp"
+        },
+        {
+          "text": "gs_usb",
+          "link": "https://github.com/ryedwards/gs_usb"
+        },
+        {
+          "text": "CANdevStudio from GENIVI",
+          "link": "https://github.com/GENIVI/CANdevStudio"
+        },
+        {
+          "text": "CANAL-View",
+          "link": "https://github.com/rusoku/CANAL-View"
+        },
+        {
+          "text": "wxCAN-Sniffer",
+          "link": "https://github.com/KruFFT/wxCAN-Sniffer"
+        },
+        {
+          "text": "CANLogger",
+          "link": "https://github.com/olegel/CANLogger"
+        },
+        {
+          "text": "Seeed-USB-CAN-Analyzer",
+          "link": "https://github.com/SeeedDocument/USB-CAN-Analyzer/"
+        },
+        {
+          "text": "CANtact-app",
+          "link": "https://github.com/linklayer/cantact-app"
+        },
+        {
+          "text": "SavvyCAN",
+          "link": "https://github.com/collin80/SavvyCAN"
+        },
+        {
+          "text": "openCanSuite",
+          "link": "https://github.com/sebi2k1/openCanSuite"
+        },
+        {
+          "text": "Plotter and Scanner from SmartGauges",
+          "link": "https://github.com/smartgauges/obd2-bt-stm32/tree/master/qt"
+        },
+        {
+          "text": "ICSim",
+          "link": "https://github.com/zombieCraig/ICSim"
+        },
+        {
+          "text": "CANgaroo",
+          "link": "https://github.com/HubertD/cangaroo"
+        },
+        {
+          "text": "CAN-X",
+          "link": "https://github.com/karlyamashita/CAN-X"
+        },
+        {
+          "text": "CAN-Monitor-qt",
+          "link": "https://github.com/tixiv/CAN-Monitor-qt"
+        },
+        {
+          "text": "CANBUS-Analyzer",
+          "link": "https://github.com/amund7/CANBUS-Analyzer"
+        },
+        {
+          "text": "SLSS-CANAnalyser",
+          "link": "https://github.com/SeppHansen/SLSS-CANAnalyser"
+        },
+        {
+          "text": "TSMaster",
+          "link": "https://github.com/TOSUN-Shanghai/TSMaster"
+        },
+        {
+          "text": "CAN++",
+          "link": "https://github.com/TDahlmann/canpp"
+        },
+        {
+          "text": "CANcool",
+          "link": "https://github.com/MHS-Elektronik/CANcool"
+        },
+        {
+          "text": "Kayak",
+          "link": "https://github.com/dschanoeh/Kayak"
+        },
+        {
+          "text": "PlotJuggler",
+          "link": "https://github.com/facontidavide/PlotJuggler"
+        },
+        {
+          "text": "PlotJuggler::CAN-dbs",
+          "link": "https://github.com/PlotJuggler/plotjuggler-CAN-dbs"
+        },
+        {
+          "text": "OpenSourceLogger",
+          "link": "https://github.com/DanielMartensson/OpenSourceLogger"
+        },
+        {
+          "text": "cantools",
+          "link": "https://github.com/cantools/cantools"
+        },
+        {
+          "text": "python-can",
+          "link": "https://github.com/hardbyte/python-can"
+        },
+        {
+          "text": "strym",
+          "link": "https://github.com/jmscslgroup/strym"
+        },
+        {
+          "text": "canviewer",
+          "link": "https://github.com/tsabelmann/canviewer"
+        },
+        {
+          "text": "can4python",
+          "link": "https://github.com/caran/can4python"
+        },
+        {
+          "text": "Python-Vector-CANoe",
+          "link": "https://github.com/hmq2018/Python-Vector-CANoe"
+        },
+        {
+          "text": "CanCat",
+          "link": "https://github.com/atlas0fd00m/CanCat"
+        },
+        {
+          "text": "Pyfuzz_can",
+          "link": "https://github.com/bhass1/pyfuzz_can"
+        },
+        {
+          "text": "Robotell-USB-CAN-Python",
+          "link": "https://github.com/nopnop2002/Robotell-USB-CAN-Python"
+        },
+        {
+          "text": "python-socketcan-monitor",
+          "link": "https://github.com/P1kachu/python-socketcan-monitor"
+        },
+        {
+          "text": "CanoPy",
+          "link": "https://github.com/tbruno25/canopy"
+        },
+        {
+          "text": "PythonVectorXL",
+          "link": "https://github.com/Prindl/PythonVectorXL"
+        },
+        {
+          "text": "py4can",
+          "link": "https://github.com/SikkandarSulaiman/py4can"
+        },
+        {
+          "text": "cannelloni",
+          "link": "https://github.com/mguentner/cannelloni"
+        },
+        {
+          "text": "tincan",
+          "link": "https://github.com/mwkpe/tincan"
+        },
+        {
+          "text": "pican",
+          "link": "https://github.com/ovravna/pican"
+        },
+        {
+          "text": "canny",
+          "link": "https://github.com/m10k/canny"
+        },
+        {
+          "text": "Seeed-USB-CAN-Linux",
+          "link": "https://github.com/alexmohr/usb-can"
+        },
+        {
+          "text": "opendlv-device-can-replay",
+          "link": "https://github.com/chalmers-revere/opendlv-device-can-replay"
+        },
+        {
+          "text": "c0f",
+          "link": "https://github.com/zombieCraig/c0f/"
+        },
+        {
+          "text": "canqv",
+          "link": "https://github.com/kurt-vd/canqv"
+        },
+        {
+          "text": "Candle.NET",
+          "link": "https://github.com/elliotwoods/Candle.NET"
+        },
+        {
+          "text": "canSerializer",
+          "link": "https://github.com/zainahm3d/canSerializer"
+        },
+        {
+          "text": "libwecan",
+          "link": "https://github.com/nisennenmondai/libwecan"
+        },
+        {
+          "text": "VCAN",
+          "link": "https://github.com/TheMatjaz/VCAN"
+        },
+        {
+          "text": "IMCTFD",
+          "link": "https://github.com/tonton81/IMCTFD"
+        },
+        {
+          "text": "go-socketcan",
+          "link": "https://github.com/linklayer/go-socketcan"
+        },
+        {
+          "text": "Qt CAN Bus",
+          "link": "https://doc.qt.io/qt-5/qtcanbus-backends.html"
+        },
+        {
+          "text": "JavaCAN",
+          "link": "https://github.com/pschichtel/JavaCAN"
+        },
+        {
+          "text": "iso15765-canbus",
+          "link": "https://github.com/devcoons/iso15765-canbus"
+        },
+        {
+          "text": "CAN-Examples",
+          "link": "https://github.com/craigpeacock/CAN-Examples"
+        },
+        {
+          "text": "socketcan-demo",
+          "link": "https://github.com/zhanglongqi/socketcan-demo"
+        }
+      ]
+    },
+    {
+      "title": "CAN Database",
+      "items": [
+        {
+          "text": "DBC Format Specification v1.0",
+          "link": "http://read.pudn.com/downloads766/ebook/3041455/DBC_File_Format_Documentation.pdf"
+        },
+        {
+          "text": "DBC Format",
+          "link": "http://socialledge.com/sjsu/index.php/DBC_Format"
+        },
+        {
+          "text": "DBC File Explained",
+          "link": "https://www.csselectronics.com/screen/page/can-dbc-file-database-intro/language/en"
+        },
+        {
+          "text": "J1939 and DBC introduction",
+          "link": "https://www.kvaser.com/developer-blog/an-introduction-j1939-and-dbc-files/"
+        },
+        {
+          "text": "cabana",
+          "link": "https://github.com/commaai/cabana"
+        },
+        {
+          "text": "KCD",
+          "link": "https://github.com/julietkilo/kcd"
+        },
+        {
+          "text": "cantools by Erik Moqvist",
+          "link": "https://github.com/eerimoq/cantools"
+        },
+        {
+          "text": "cantools by Andreas Heitmann",
+          "link": "https://github.com/aheit/cantools"
+        },
+        {
+          "text": "CanDB",
+          "link": "https://github.com/skysky97/Candb"
+        },
+        {
+          "text": "canmatrix",
+          "link": "https://github.com/ebroecker/canmatrix"
+        },
+        {
+          "text": "CANBabel",
+          "link": "https://github.com/julietkilo/CANBabel"
+        },
+        {
+          "text": "can4python",
+          "link": "https://github.com/caran/can4python"
+        },
+        {
+          "text": "dbcc",
+          "link": "https://github.com/howerj/dbcc"
+        },
+        {
+          "text": "convert_dbc_to_cpp_file",
+          "link": "https://github.com/jobgeodev/convert_dbc_to_cpp_file"
+        },
+        {
+          "text": "Vector DBC",
+          "link": "https://bitbucket.org/tobylorenz/vector_dbc"
+        },
+        {
+          "text": "dbcppp",
+          "link": "https://github.com/xR3b0rn/dbcppp"
+        },
+        {
+          "text": "can_decoder",
+          "link": "https://github.com/CSS-Electronics/can_decoder"
+        },
+        {
+          "text": "CANdb from GENIVI",
+          "link": "https://github.com/GENIVI/CANdb"
+        },
+        {
+          "text": "dbc-parser",
+          "link": "https://github.com/msalau/dbc-parser"
+        },
+        {
+          "text": "Vector CANdb++ DBC file parser",
+          "link": "https://github.com/kdschlosser/vector_dbc"
+        },
+        {
+          "text": "dbc_reader",
+          "link": "https://github.com/autti/dbc_reader"
+        },
+        {
+          "text": "CAN_BUS_DBC_VIEWER",
+          "link": "https://github.com/akshaych92/CAN_BUS_DBC_VIEWER"
+        },
+        {
+          "text": "dbcview",
+          "link": "https://github.com/driftregion/dbcview"
+        },
+        {
+          "text": "VectorDbcChecker",
+          "link": "https://github.com/Golyshkin/VectorDbcChecker"
+        },
+        {
+          "text": "pydbc",
+          "link": "https://github.com/Sauci/pydbc"
+        },
+        {
+          "text": "pydbc",
+          "link": "https://github.com/christoph2/pydbc"
+        }
+      ]
+    },
+    {
+      "title": "Hardware",
+      "items": [
+        {
+          "text": "USB_CAN-FD on ATSAME51",
+          "link": "https://github.com/RudolphRiedel/USB_CAN-FD"
+        },
+        {
+          "text": "SuperCAN",
+          "link": "https://github.com/jgressmann/supercan"
+        },
+        {
+          "text": "FlexCAN",
+          "link": "https://github.com/collin80/FlexCAN_Library"
+        },
+        {
+          "text": "ELM327",
+          "link": "https://github.com/ObdDiag-Net/allpro"
+        },
+        {
+          "text": "Open-OBD2-datalogger",
+          "link": "https://github.com/arturlangner/Open-OBD2-datalogger"
+        },
+        {
+          "text": "CANBootloader",
+          "link": "https://github.com/596142041/CANBootloader-Qt"
+        },
+        {
+          "text": "PiCCANTE",
+          "link": "https://github.com/Alia5/PiCCANTE"
+        },
+        {
+          "text": "panda",
+          "link": "https://github.com/commaai/panda"
+        },
+        {
+          "text": "STM32duino_CAN_Library",
+          "link": "https://github.com/adamczykpiotr/STM32duino_CAN_Library"
+        },
+        {
+          "text": "pcan_pro_x",
+          "link": "https://github.com/moonglow/pcan_pro_x"
+        },
+        {
+          "text": "CANnon",
+          "link": "https://github.com/mxcd/CANnon"
+        },
+        {
+          "text": "hadoucan-fw on STM32H750",
+          "link": "https://github.com/suburbanembedded/hadoucan-fw"
+        },
+        {
+          "text": "CANCAN",
+          "link": "https://github.com/DDolphin/CANCAN"
+        },
+        {
+          "text": "stm32-CAN-bus-example-HAL-API",
+          "link": "https://github.com/timsonater/stm32-CAN-bus-example-HAL-API"
+        },
+        {
+          "text": "CAN-to-USB-lawicel-for-stm32",
+          "link": "https://github.com/kolyandex/CAN-to-USB-lawicel-for-stm32"
+        },
+        {
+          "text": "stm32-slcan",
+          "link": "https://github.com/walmis/stm32-slcan"
+        },
+        {
+          "text": "cantact-pro-hw",
+          "link": "https://github.com/linklayer/cantact-pro-hw"
+        },
+        {
+          "text": "STM32-CAN-Busadapter",
+          "link": "https://github.com/IvanDev2018/STM32-CAN-Busadapter"
+        },
+        {
+          "text": "Ethernet-CAN converter",
+          "link": "https://github.com/MikhailBerezhanov/cncu-01"
+        },
+        {
+          "text": "CANBUS_UART",
+          "link": "https://github.com/Oktay97/Canbus_Uart"
+        },
+        {
+          "text": "Arduino-STM32-CAN",
+          "link": "https://github.com/nopnop2002/Arduino-STM32-CAN"
+        },
+        {
+          "text": "eXoCAN",
+          "link": "https://github.com/exothink/eXoCAN"
+        },
+        {
+          "text": "CAN-BUS-Man-In-The-Middle",
+          "link": "https://github.com/damienmaguire/CAN-BUS-Man-In-The-Middle"
+        },
+        {
+          "text": "CAN-Bus-Arduino_Core_STM32",
+          "link": "https://github.com/seeers/CAN-Bus-Arduino_Core_STM32/blob/master/CanLowlevel.ino"
+        },
+        {
+          "text": "BudgetCANv2",
+          "link": "https://github.com/ryedwards/budgetcan_fw"
+        },
+        {
+          "text": "CanDybugFW",
+          "link": "https://github.com/IntergatedCircuits/CanDybugFW"
+        },
+        {
+          "text": "CAN-USB-dongle-fw",
+          "link": "https://github.com/cvra/CAN-USB-dongle-fw"
+        },
+        {
+          "text": "zubax_babel",
+          "link": "https://github.com/Zubax/zubax_babel"
+        },
+        {
+          "text": "CAN-RS485-adapter",
+          "link": "https://github.com/YuriyLogvin/CAN-RS485-adapter"
+        },
+        {
+          "text": "vector_can",
+          "link": "https://github.com/moonglow/vector_can"
+        },
+        {
+          "text": "CAN_OMEGA",
+          "link": "https://github.com/zjlywjh001/CAN_OMEGA"
+        },
+        {
+          "text": "candleLight_fw",
+          "link": "https://github.com/candle-usb/candleLight_fw"
+        },
+        {
+          "text": "CANsniffer on STM32F042",
+          "link": "https://github.com/majbthrd/CANsniffer"
+        },
+        {
+          "text": "candleLight",
+          "link": "https://github.com/HubertD/candleLight"
+        },
+        {
+          "text": "cantact-hw",
+          "link": "https://github.com/linklayer/cantact-hw"
+        },
+        {
+          "text": "cantact",
+          "link": "https://github.com/linklayer/cantact/"
+        },
+        {
+          "text": "USB2CAN",
+          "link": "https://github.com/roboterclubaachen/usb2can"
+        },
+        {
+          "text": "CANAlyze",
+          "link": "https://kkuchera.github.io/canalyze/"
+        },
+        {
+          "text": "Cantact FW",
+          "link": "https://github.com/x893/cantact-fw"
+        },
+        {
+          "text": "ELM329",
+          "link": "https://github.com/ObdDiag-Net/elm329"
+        },
+        {
+          "text": "OBD2CAN",
+          "link": "https://github.com/autosportlabs/OBD2CAN"
+        },
+        {
+          "text": "pcan_cantact",
+          "link": "https://github.com/moonglow/pcan_cantact"
+        },
+        {
+          "text": "kvaser_cantact",
+          "link": "https://github.com/moonglow/kvaser_cantact"
+        },
+        {
+          "text": "arduino-canhacker",
+          "link": "https://github.com/autowp/arduino-canhacker"
+        },
+        {
+          "text": "open-usb-can from Fabio Baltieri",
+          "link": "https://github.com/fabiobaltieri/open-usb-can"
+        },
+        {
+          "text": "Arduino-CAN-bus-SD-logger",
+          "link": "https://github.com/DieselDuz42/Arduino-CAN-bus-SD-logger"
+        },
+        {
+          "text": "Arduino-canbus-monitor",
+          "link": "https://github.com/latonita/arduino-canbus-monitor"
+        },
+        {
+          "text": "Arduino-psa-comfort-can-adapter",
+          "link": "https://github.com/ludwig-v/arduino-psa-comfort-can-adapter"
+        },
+        {
+          "text": "epasuino",
+          "link": "https://github.com/srenner/epasuino"
+        },
+        {
+          "text": "carfuino",
+          "link": "https://github.com/srenner/carfuino"
+        },
+        {
+          "text": "W203-canbus",
+          "link": "https://github.com/rnd-ash/W203-canbus"
+        },
+        {
+          "text": "CANBus-Triple",
+          "link": "https://github.com/CANBus-Triple/CANBus-Triple-Hardware"
+        },
+        {
+          "text": "GVRET",
+          "link": "https://github.com/collin80/GVRET"
+        },
+        {
+          "text": "open-source-can-bridge",
+          "link": "https://bitbucket.org/emile_nijssen/open-source-can-bridge"
+        },
+        {
+          "text": "arduino-mcp2515",
+          "link": "https://github.com/autowp/arduino-mcp2515"
+        },
+        {
+          "text": "slcanuino",
+          "link": "https://github.com/kahiroka/slcanuino"
+        },
+        {
+          "text": "CITM02",
+          "link": "https://github.com/BXProject/CITM02"
+        },
+        {
+          "text": "arduino-OBD2",
+          "link": "https://github.com/sandeepmistry/arduino-OBD2"
+        },
+        {
+          "text": "arduino-ecu-logger",
+          "link": "https://github.com/ihaque/arduino-ecu-logger"
+        },
+        {
+          "text": "ESP-IDF-CANBus-Monitor",
+          "link": "https://github.com/nopnop2002/esp-idf-CANBus-Monitor"
+        },
+        {
+          "text": "connected-car",
+          "link": "https://github.com/marmotton/connected-car"
+        },
+        {
+          "text": "PSASteeringWheelAdapter",
+          "link": "https://github.com/morcibacsi/PSASteeringWheelAdapter"
+        },
+        {
+          "text": "esp32-slcan",
+          "link": "https://github.com/mintynet/esp32-slcan"
+        },
+        {
+          "text": "esp32s3-slcan",
+          "link": "https://github.com/Pacerino/TWAI_SLCAN"
+        },
+        {
+          "text": "ESP32-Arduino-CAN",
+          "link": "https://github.com/miwagner/ESP32-Arduino-CAN"
+        },
+        {
+          "text": "ESP32_CAN_Interface",
+          "link": "https://github.com/PhilippFux/ESP32_CAN_Interface"
+        },
+        {
+          "text": "esp32_canbus_gateway",
+          "link": "https://github.com/vigoballak/esp32_canbus_gateway"
+        },
+        {
+          "text": "esp32-cantroller",
+          "link": "https://github.com/neg2led/esp32-cantroller"
+        },
+        {
+          "text": "esp32-canbus-logger",
+          "link": "https://github.com/scipioni/esp32-canbus-logger"
+        },
+        {
+          "text": "ESP32_CANViewer",
+          "link": "https://github.com/Cellgalvano/ESP32_CANViewer"
+        },
+        {
+          "text": "esp-idf-can2http",
+          "link": "https://github.com/nopnop2002/esp-idf-can2http"
+        },
+        {
+          "text": "esp32-obd2-emulator",
+          "link": "https://github.com/limiter121/esp32-obd2-emulator"
+        },
+        {
+          "text": "ESP32RET",
+          "link": "https://github.com/collin80/ESP32RET"
+        },
+        {
+          "text": "ESP32S3RET",
+          "link": "https://github.com/MagnusThome/ESP32S3RET"
+        },
+        {
+          "text": "esp32_obd2",
+          "link": "https://github.com/MagnusThome/esp32_obd2"
+        },
+        {
+          "text": "ESP32_OBD2_Emulator",
+          "link": "https://github.com/MagnusThome/ESP32_OBD2_Emulator"
+        },
+        {
+          "text": "RejsaCAN-ESP32",
+          "link": "https://github.com/MagnusThome/RejsaCAN-ESP32"
+        },
+        {
+          "text": "RejsaCAN-ESP32-C6",
+          "link": "https://github.com/MagnusThome/RejsaCAN-ESP32/tree/main/Code%20Examples/RejsaCAN%20v6.x%20-%20ESP32-C6%20-%20DUAL%20CAN%20self%20test"
+        },
+        {
+          "text": "CAN-wizard",
+          "link": "https://github.com/okhsunrog/can_wizard"
+        },
+        {
+          "text": "beaglebone_black_socketcan",
+          "link": "https://github.com/BlueAndi/beaglebone_black_socketcan"
+        },
+        {
+          "text": "rpi-can-logger",
+          "link": "https://github.com/JonnoFTW/rpi-can-logger"
+        },
+        {
+          "text": "CANoPi",
+          "link": "https://github.com/SushiBits/CANoPi"
+        },
+        {
+          "text": "Michrochip CAN BUS Analyzer on PIC18F2550/PIC18F2680 Firmware",
+          "link": "https://github.com/rkollataj/mcba_firmware"
+        },
+        {
+          "text": "Michrochip CAN BUS Analyzer on PIC18F2550/PIC18F2680 Driver",
+          "link": "https://github.com/rkollataj/mcba_usb"
+        },
+        {
+          "text": "BB-to-STM32",
+          "link": "https://github.com/mvollrath/canbus_bbone_stm32"
+        },
+        {
+          "text": "elm327_clone",
+          "link": "https://github.com/darkspr1te/elm327_clone"
+        },
+        {
+          "text": "CAN Bus Bit Timing Calculator",
+          "link": "https://www.kvaser.com/support/calculators/bit-timing-calculator/"
+        },
+        {
+          "text": "STM8S208 CAN Speed Calculator",
+          "link": "https://github.com/iDoka/STM8S208-CAN-Speed-Calculator"
+        }
+      ]
+    },
+    {
+      "title": "Contributing",
+      "items": [
+        {
+          "text": "contribution guidelines",
+          "link": "contributing.md"
+        }
+      ]
+    },
+    {
+      "title": "Footnotes",
+      "items": []
+    },
+    {
+      "title": "Tags",
+      "items": []
+    }
+  ]
+}
