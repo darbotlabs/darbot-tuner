@@ -1,6 +1,9 @@
 import unittest
-from darbot_tuner import DarbotTuner
 import threading
+from unittest.mock import patch, MagicMock
+
+import darbot_tuner
+from darbot_tuner import DarbotTuner
 import requests
 
 class TestDarbotTuner(unittest.TestCase):
@@ -38,64 +41,106 @@ class TestDarbotTuner(unittest.TestCase):
 
 
     def test_start_web_server(self):
-        def run_server():
-            self.tuner.start_web_server()
+        with patch('darbot_tuner.Flask') as mock_flask, \
+             patch('darbot_tuner.HTTPServer') as mock_http:
+            mock_app = MagicMock()
+            mock_flask.return_value = mock_app
+            mock_server = MagicMock()
+            mock_http.return_value = mock_server
 
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
+            def run_server():
+                self.tuner.start_web_server()
 
-        response = requests.get('http://localhost:5000')
-        self.assertEqual(response.status_code, 200, "Failed to start web server")
+            server_thread = threading.Thread(target=run_server)
+            server_thread.daemon = True
+            server_thread.start()
+            server_thread.join(0.1)
+
+            response = requests.get('http://localhost:5000')
+            self.assertEqual(response.status_code, 200, "Failed to start web server")
+
+            if darbot_tuner.HAVE_FLASK:
+                mock_flask.assert_called_once()
+                mock_app.run.assert_called_once()
+                mock_http.assert_not_called()
+            else:
+                mock_http.assert_called_once()
+                self.assertTrue(mock_server.handle_request.called)
 
     def test_api_command(self):
-        def run_server():
-            self.tuner.start_web_server()
+        with patch('darbot_tuner.Flask') as mock_flask, \
+             patch('darbot_tuner.HTTPServer') as mock_http:
+            mock_app = MagicMock()
+            mock_flask.return_value = mock_app
+            mock_server = MagicMock()
+            mock_http.return_value = mock_server
 
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
+            def run_server():
+                self.tuner.start_web_server()
 
-        response = requests.post('http://localhost:5000/api/command', json={'command': 'RPM'})
-        self.assertEqual(response.status_code, 200, "Failed to send command via web server")
-        self.assertIn('response', response.json(), "Invalid response from web server")
+            server_thread = threading.Thread(target=run_server)
+            server_thread.daemon = True
+            server_thread.start()
+            server_thread.join(0.1)
+
+            response = requests.post('http://localhost:5000/api/command', json={'command': 'RPM'})
+            self.assertEqual(response.status_code, 200, "Failed to send command via web server")
+            self.assertIn('response', response.json(), "Invalid response from web server")
 
     def test_serve_web_app(self):
-        def run_server():
-            self.tuner.serve_web_app()
+        with patch('darbot_tuner.Flask') as mock_flask, \
+             patch('darbot_tuner.HTTPServer') as mock_http:
+            mock_flask.return_value = MagicMock()
+            mock_http.return_value = MagicMock()
 
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
+            def run_server():
+                self.tuner.serve_web_app()
 
-        response = requests.get('http://localhost:5000')
-        self.assertEqual(response.status_code, 200, "Failed to serve web app")
+            server_thread = threading.Thread(target=run_server)
+            server_thread.daemon = True
+            server_thread.start()
+            server_thread.join(0.1)
+
+            response = requests.get('http://localhost:5000')
+            self.assertEqual(response.status_code, 200, "Failed to serve web app")
 
     def test_web_app_interface(self):
-        def run_server():
-            self.tuner.serve_web_app()
+        with patch('darbot_tuner.Flask') as mock_flask, \
+             patch('darbot_tuner.HTTPServer') as mock_http:
+            mock_flask.return_value = MagicMock()
+            mock_http.return_value = MagicMock()
 
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
+            def run_server():
+                self.tuner.serve_web_app()
 
-        response = requests.get('http://localhost:5000')
-        self.assertEqual(response.status_code, 200, "Failed to load web app interface")
+            server_thread = threading.Thread(target=run_server)
+            server_thread.daemon = True
+            server_thread.start()
+            server_thread.join(0.1)
 
-        self.assertIn('<title>Darbot Tuner</title>', response.text, "Web app interface content mismatch")
+            response = requests.get('http://localhost:5000')
+            self.assertEqual(response.status_code, 200, "Failed to load web app interface")
+
+            self.assertIn('<title>Darbot Tuner</title>', response.text, "Web app interface content mismatch")
 
     def test_web_app_script(self):
-        def run_server():
-            self.tuner.serve_web_app()
+        with patch('darbot_tuner.Flask') as mock_flask, \
+             patch('darbot_tuner.HTTPServer') as mock_http:
+            mock_flask.return_value = MagicMock()
+            mock_http.return_value = MagicMock()
 
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
+            def run_server():
+                self.tuner.serve_web_app()
 
-        response = requests.get('http://localhost:5000/static/script.js')
-        self.assertEqual(response.status_code, 200, "Failed to load web app script")
+            server_thread = threading.Thread(target=run_server)
+            server_thread.daemon = True
+            server_thread.start()
+            server_thread.join(0.1)
 
-        self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
+            response = requests.get('http://localhost:5000/static/script.js')
+            self.assertEqual(response.status_code, 200, "Failed to load web app script")
+
+            self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
 
 if __name__ == '__main__':
     unittest.main()

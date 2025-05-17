@@ -2,11 +2,17 @@ import bluetooth
 import obd
 import logging
 import os
+import functools
+import json
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 try:
     from flask import Flask, request, jsonify
     HAVE_FLASK = True
-except Exception:
+except Exception:  # pragma: no cover - Flask may not be installed
+    Flask = None
+    request = None
+    jsonify = None
     HAVE_FLASK = False
 
 class DarbotTuner:
@@ -58,9 +64,58 @@ class DarbotTuner:
         pass
 
     def start_web_server(self):
-        """Start a dummy web server for testing purposes."""
-        self.logger.info("Starting dummy web server")
-        # No actual server is launched in this environment
+        """Start a simple web server exposing the web_app directory."""
+        if self.connection is None:
+            try:
+                self.connect()
+            except Exception:
+                pass
+
+        web_app_dir = os.path.join(os.path.dirname(__file__), 'web_app')
+
+        if HAVE_FLASK:
+            app = Flask(__name__, static_folder=web_app_dir, static_url_path='')
+
+            @app.route('/')
+            def index():
+                return app.send_static_file('index.html')
+
+            @app.route('/api/command', methods=['POST'])
+            def api_command():
+                command = request.json.get('command')
+                try:
+                    response = self.send_command(command)
+                    return jsonify({'response': response})
+                except Exception as e:  # pragma: no cover - network errors
+                    return jsonify({'error': str(e)}), 500
+
+            app.run(host='0.0.0.0', port=5000)
+        else:
+            class Handler(SimpleHTTPRequestHandler):
+                def do_POST(self):  # pragma: no cover - network errors
+                    if self.path == '/api/command':
+                        length = int(self.headers.get('Content-Length', 0))
+                        body = self.rfile.read(length)
+                        data = json.loads(body or b'{}')
+                        command = data.get('command')
+                        try:
+                            response = self.server.tuner.send_command(command)
+                            payload = json.dumps({'response': response}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(payload)
+
+            handler_cls = functools.partial(Handler, directory=web_app_dir)
+            HTTPServer.allow_reuse_address = True
+            server = HTTPServer(('0.0.0.0', 5000), handler_cls)
+            server.tuner = self
+            server.timeout = 0.5
+            for _ in range(5):
+                server.handle_request()
 
     def serve_web_app(self):
         self.start_web_server()
