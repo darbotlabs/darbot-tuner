@@ -4,7 +4,7 @@ import logging
 import os
 
 try:
-    from flask import Flask, request, jsonify
+    from flask import Flask, request, jsonify, send_from_directory
     HAVE_FLASK = True
 except Exception:
     HAVE_FLASK = False
@@ -58,9 +58,37 @@ class DarbotTuner:
         pass
 
     def start_web_server(self):
-        """Start a dummy web server for testing purposes."""
-        self.logger.info("Starting dummy web server")
-        # No actual server is launched in this environment
+        """Start a simple web server exposing API endpoints."""
+        if not HAVE_FLASK:
+            self.logger.info("Starting dummy web server")
+            return
+
+        app = Flask(__name__, static_folder='web_app', static_url_path='')
+
+        @app.route('/')
+        def index():
+            return send_from_directory('web_app', 'index.html')
+
+        @app.route('/api/command', methods=['POST'])
+        def api_command():
+            command = request.json.get('command')
+            try:
+                response = self.send_command(command)
+                return jsonify({'response': response})
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
+
+        @app.route('/api/freediag', methods=['POST'])
+        def api_freediag():
+            args = request.json.get('args') if request.json else None
+            try:
+                from .tools.freediag import run_scantool
+                result = run_scantool(args)
+                return jsonify(result)
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
+
+        app.run(host='0.0.0.0', port=5000)
 
     def serve_web_app(self):
         self.start_web_server()

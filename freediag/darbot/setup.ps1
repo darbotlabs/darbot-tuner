@@ -63,6 +63,14 @@ if ($allPrereqs) {
 }
 
 if ($success) {
+    # Try to locate the built scantool binary and output its path
+    $exe = Get-ChildItem -Path $build -Recurse -Filter freediag.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $exe) {
+        $exe = Get-ChildItem -Path $build -Recurse -Filter freediag -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer } | Select-Object -First 1
+    }
+    if ($exe) {
+        Write-Host "scantool path: $($exe.FullName)" -ForegroundColor Cyan
+    }
     Write-Host "freediag ready.`n" -ForegroundColor Green
 } else {
     Write-Host "freediag setup incomplete. See warnings and errors above.`n" -ForegroundColor Yellow
