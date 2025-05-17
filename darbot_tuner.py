@@ -77,6 +77,17 @@ class DarbotTuner:
             def index():
                 return app.send_static_file('index.html')
 
+            @app.route('/reference/canbus')
+            def canbus_reference():
+                return app.send_static_file('reference/canbus.html')
+
+            @app.route('/reference/canbus/data')
+            def canbus_reference_data():
+                path = os.path.join('web_app', 'reference', 'canbus.json')
+                with open(path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                return jsonify(data)
+
             @app.route('/api/command', methods=['POST'])
             def api_command():
                 command = request.json.get('command')
