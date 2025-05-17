@@ -93,6 +93,10 @@ Integrated projects:
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
+## Style Guide
+
+Darbot Tuner follows a [Retro Cyber Modern Fluent](STYLE_GUIDE.md) design aesthetic. Consult the style guide when creating documentation or visuals so that contributions remain consistent.
+
 ## Contributing
 
 We welcome contributions to Darbot Tuner! To contribute, follow these steps:
