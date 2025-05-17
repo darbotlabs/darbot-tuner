@@ -1,8 +1,25 @@
+import json
+import logging
+import functools
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+import obd
+
+try:
+    from flask import Flask, request, jsonify, send_from_directory
+    HAVE_FLASK = True
+except Exception:
+    HAVE_FLASK = False
+
+from darbot_tuner.tools.androbd import AndrOBDWrapper
+
+
 class DarbotTuner:
     def __init__(self):
         self.connection = None
         self.logger = logging.getLogger('DarbotTuner')
         logging.basicConfig(level=logging.INFO)
+        self.androbd = AndrOBDWrapper()
 
     def connect(self):
         try:
@@ -86,6 +103,15 @@ class DarbotTuner:
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
 
+            @app.route('/api/androbd', methods=['POST'])
+            def api_androbd():
+                cmd = request.json.get('command')
+                try:
+                    result = self.androbd.run(cmd)
+                    return jsonify({'response': result})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
             app.run(host='0.0.0.0', port=5000)
         else:
             class Handler(SimpleHTTPRequestHandler):
@@ -98,6 +124,21 @@ class DarbotTuner:
                         try:
                             response = self.server.tuner.send_command(command)
                             payload = json.dumps({'response': response}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(payload)
+                    elif self.path == '/api/androbd':
+                        length = int(self.headers.get('Content-Length', 0))
+                        body = self.rfile.read(length)
+                        data = json.loads(body or b'{}')
+                        cmd = data.get('command')
+                        try:
+                            result = self.server.tuner.androbd.run(cmd)
+                            payload = json.dumps({'response': result}).encode()
                             self.send_response(200)
                         except Exception as e:
                             payload = json.dumps({'error': str(e)}).encode()

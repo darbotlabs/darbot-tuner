@@ -41,6 +41,19 @@ if ($success) {
         $success = $false
     }
 
+    if ($success) {
+        Write-Host "`nPackaging headless JAR..."
+        $jarSrc = Join-Path $src "library\build\libs\library.jar"
+        $jarDst = Join-Path $root "AndrOBD-headless.jar"
+        if (Test-Path $jarSrc) {
+            Copy-Item $jarSrc $jarDst -Force
+            Write-Host "Created $jarDst"
+        }
+        else {
+            Write-Warning "Headless JAR not found at $jarSrc"
+        }
+    }
+
     if (-not $SkipAndroid) {
         Write-Host "`nChecking Android SDK environment..."
         $androidHome = $env:ANDROID_HOME -or $env:ANDROID_SDK_ROOT
