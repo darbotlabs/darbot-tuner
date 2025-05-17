@@ -61,7 +61,13 @@ To use Darbot Tuner, follow these steps:
 
 2. Open your web browser and navigate to `http://localhost:5000`.
 
-3. Use the web app to input OBD-II commands and view the results.
+3. Use the web app to input OBD-II commands and run built-in actions such as `car_info`, `obd_info`, `freediag` and `androbd`.
+
+4. The server also exposes helper routes:
+   - `/car_info` – show vehicle details.
+   - `/obd_info` – list supported OBD-II PIDs.
+   - `/freediag` – run a freediag scan.
+   - `/androbd` – launch the AndrOBD interface.
 
 ### WinUI Desktop App
 
