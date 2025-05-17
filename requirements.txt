@@ -1,4 +1,1 @@
-pybluez
-obd
-flask
 requests

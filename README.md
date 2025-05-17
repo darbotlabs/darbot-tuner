@@ -12,7 +12,7 @@ To install Darbot Tuner, follow these steps:
    cd darbot-tuner
    ```
 
-2. Install the required libraries:
+2. Install the required libraries (only `requests` is needed for testing):
    ```
    pip install -r requirements.txt
    ```
@@ -78,6 +78,20 @@ To run the automated unit tests, follow these steps:
    ```
 
 The tests are located in the `tests/test_darbot_tuner.py` file.
+
+## Additional Tools
+
+Darbot Tuner can integrate several third‑party projects for extended
+functionality. Each project includes a `darbot` folder with a PowerShell
+script for setup. Run `install_all_tools.ps1` to execute all scripts or
+specify a subset via the `-Tools` parameter.
+
+Integrated projects:
+
+* [awesome-canbus](https://github.com/iDoka/awesome-canbus)
+* [freediag](https://github.com/fenugrec/freediag)
+* [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
+* [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
 ## Contributing
 
