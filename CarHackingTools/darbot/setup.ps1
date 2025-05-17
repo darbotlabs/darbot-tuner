@@ -7,6 +7,16 @@ param(
 Write-Host "`n=== CarHackingTools setup ==="
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $root ".."
+$success = $true
+
+# Read package list from requirements.txt if present
+$reqFile = Join-Path $root 'requirements.txt'
+if (Test-Path $reqFile) {
+    $pkgs = Get-Content $reqFile | Where-Object { $_ -and ($_ -notmatch '^#') }
+} else {
+    # ── Minimal set of Python helpers used by MiscScripts ──
+    $pkgs = @('requests','pyserial','python-can','cantools','prettytable')
+}
 
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
     Write-Warning "Python is required.  Install Python3 and ensure it is on PATH."
@@ -21,8 +31,6 @@ if ($UpdatePip) {
     }
 }
 
-# ── Minimal set of Python helpers used by MiscScripts ──
-$pkgs = @('requests','pyserial','python-can','cantools','prettytable')
 $failedPackages = @()
 
 foreach ($p in $pkgs) { 
