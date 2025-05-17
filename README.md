@@ -134,7 +134,11 @@ Please ensure that your code follows the project's coding standards and includes
 
 ## Style Guide
 
+codex/add-style-guide-md-and-update-readme-md
+See [STYLE_GUIDE.md](STYLE_GUIDE.md) for the Retro Cyber Modern Fluent guidelines used throughout this project. The style guide explains how to keep documentation and comments concise and consistent.
+=======
 For UI and documentation guidelines, see the [STYLE_GUIDE.md](STYLE_GUIDE.md) document.
+
 
 ## License
 
