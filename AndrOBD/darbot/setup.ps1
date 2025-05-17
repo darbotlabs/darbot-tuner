@@ -75,6 +75,3 @@ if ($success) {
 } else {
     Write-Host "AndrOBD setup incomplete. See warnings and errors above.`n" -ForegroundColor Yellow
 }
-# Auto-generated setup script for AndrOBD
-Write-Host "Configuring AndrOBD for Darbot Tuner..."
-# Add any tool-specific configuration steps here

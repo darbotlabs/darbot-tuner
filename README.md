@@ -93,6 +93,33 @@ Integrated projects:
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
+### Tool Dependencies
+
+Each tool has a `darbot` folder containing a setup script and, where
+applicable, a `requirements.txt` or `DEPENDENCIES.txt` file listing
+its prerequisites.
+
+* **awesome-canbus** – no additional dependencies.
+* **freediag** – requires CMake, Make and a C compiler such as GCC or
+  MinGW (see `DEPENDENCIES.txt`).
+* **CarHackingTools** – Python packages listed in
+  `darbot/requirements.txt`.
+* **AndrOBD** – Java JDK 11+ and Android SDK to build the Android APK
+  (see `DEPENDENCIES.txt`).
+
+### MCP Capabilities
+
+Darbot Tuner exposes these utilities as [MCP](https://github.com/darbotlabs/mcp) capabilities.  
+The capability manifest is provided in `mcp.json`.
+
+| Capability ID | Category | Description |
+|---------------|----------|-------------|
+| `darbot.car_info` | CarHackingTools | Retrieve vehicle information |
+| `darbot.obd_info` | CarHackingTools | Get supported OBD‑II PIDs |
+| `darbot.freediag_scan` | freediag | Run freediag scanning tool |
+| `darbot.androbd` | AndrOBD | Invoke AndrOBD diagnostics |
+| `darbot.can_reference` | awesome-canbus | Browse CAN bus reference docs |
+
 ## Contributing
 
 We welcome contributions to Darbot Tuner! To contribute, follow these steps:
@@ -107,7 +134,11 @@ Please ensure that your code follows the project's coding standards and includes
 
 ## Style Guide
 
+codex/add-style-guide-md-and-update-readme-md
 See [STYLE_GUIDE.md](STYLE_GUIDE.md) for the Retro Cyber Modern Fluent guidelines used throughout this project. The style guide explains how to keep documentation and comments concise and consistent.
+=======
+For UI and documentation guidelines, see the [STYLE_GUIDE.md](STYLE_GUIDE.md) document.
+
 
 ## License
 

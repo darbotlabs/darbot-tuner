@@ -28,6 +28,3 @@ if ($success) {
 } else {
     Write-Host "awesome-canbus setup incomplete. See warnings above.`n" -ForegroundColor Yellow
 }
-# Auto-generated setup script for awesome-canbus
-Write-Host "Configuring awesome-canbus for Darbot Tuner..."
-# Add any tool-specific configuration steps here
