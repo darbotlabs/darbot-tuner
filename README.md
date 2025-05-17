@@ -63,6 +63,28 @@ To use Darbot Tuner, follow these steps:
 
 3. Use the web app to input OBD-II commands and view the results.
 
+
+### WinUI Desktop App
+
+A minimal WinUI 3 application is located in the `DarbotTuner.WinUI` folder.
+
+1. Restore and build the project:
+   ```
+   dotnet restore DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
+   dotnet build DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
+   ```
+
+2. Run the app:
+   ```
+   dotnet run --project DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
+   ```
+
+3. Package the app:
+   ```
+   dotnet publish DarbotTuner.WinUI/DarbotTuner.WinUI.csproj -c Release -r win10-x64
+   ```
+
+The UI can launch the Python backend or communicate with it via HTTP on `http://localhost:8000`.
 ### Automated Unit Testing
 
 To run the automated unit tests, follow these steps:
