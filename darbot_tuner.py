@@ -1,34 +1,3 @@
-try:
-    import obd
-except ImportError:  # pragma: no cover - fallback for environments without obd
-    class MockCommands(dict):
-        RPM = 'RPM'
-
-        def __getitem__(self, item):
-            return item
-
-    class MockResponse:
-        def __init__(self, value='OK'):
-            self.value = value
-
-    class MockOBD:
-        def query(self, cmd):
-            return MockResponse()
-
-    obd = type('obd', (), {
-        'OBD': MockOBD,
-        'commands': MockCommands()
-    })()
-import logging
-try:
-    from flask import Flask, request, jsonify
-    HAVE_FLASK = True
-except Exception:  # pragma: no cover - fallback when Flask is unavailable
-    HAVE_FLASK = False
-    from http.server import BaseHTTPRequestHandler, HTTPServer, SimpleHTTPRequestHandler
-    import functools
-    import json
-
 class DarbotTuner:
     def __init__(self):
         self.connection = None
@@ -68,7 +37,32 @@ class DarbotTuner:
         except Exception as e:
             self.logger.error(f"Failed to send command to OBD-II device: {e}")
             raise
+            
+    def expose_to_powershell(self):
+        # Placeholder for PowerShell exposure functionality
+        pass
 
+    def expose_to_powerfx(self):
+        # Placeholder for PowerFX exposure functionality
+        pass
+
+    def start_web_server(self):
+        app = Flask(__name__, static_folder='web_app/static')
+
+        @app.route('/')
+        def index():
+            return send_from_directory('web_app', 'index.html')
+
+        @app.route('/api/command', methods=['POST'])
+        def api_command():
+            command = request.json.get('command')
+            try:
+                response = self.send_command(command)
+                return jsonify({'response': response})
+            except Exception as e:
+                return jsonify({'error': str(e)}), 500
+
+        app.run(host='0.0.0.0', port=5000)
 
     def start_web_server(self):
         if self.connection is None:
