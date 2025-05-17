@@ -1,0 +1,37 @@
+{
+  "name": "Darbot Tuner",
+  "version": "0.1",
+  "description": "Expose car diagnostics and CAN tools as MCP capabilities",
+  "capabilities": [
+    {
+      "id": "darbot.car_info",
+      "category": "CarHackingTools",
+      "script": "CarHackingTools/MiscScipts/CarInfo.py",
+      "description": "Retrieve vehicle information"
+    },
+    {
+      "id": "darbot.obd_info",
+      "category": "CarHackingTools",
+      "script": "CarHackingTools/MiscScipts/obd_info.py",
+      "description": "Get supported OBD-II PIDs"
+    },
+    {
+      "id": "darbot.freediag_scan",
+      "category": "freediag",
+      "script": "freediag/scantool/scantool_cli",
+      "description": "Run freediag scanning tool"
+    },
+    {
+      "id": "darbot.androbd",
+      "category": "AndrOBD",
+      "script": "AndrOBD/build/libs/AndrOBD.jar",
+      "description": "Invoke AndrOBD diagnostics"
+    },
+    {
+      "id": "darbot.can_reference",
+      "category": "awesome-canbus",
+      "script": "awesome-canbus/README.md",
+      "description": "Browse CAN bus reference docs"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Java JDK 11 or newer
+Android SDK (for APK build)

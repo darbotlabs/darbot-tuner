@@ -67,6 +67,3 @@ if ($success) {
 } else {
     Write-Host "freediag setup incomplete. See warnings and errors above.`n" -ForegroundColor Yellow
 }
-# Auto-generated setup script for freediag
-Write-Host "Configuring freediag for Darbot Tuner..."
-# Add any tool-specific configuration steps here

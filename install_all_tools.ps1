@@ -91,9 +91,19 @@ Write-Host "Configuring $tool for Darbot Tuner..."
             Write-Host "Created default setup script at $setupScript"
         }
     }
+    # Install per-tool Python dependencies
+    $toolReq = Join-Path $toolPath 'darbot\requirements.txt'
+    if (Test-Path $toolReq) {
+        Write-Host "Installing dependencies for $tool"
+        try {
+            python -m pip install -r $toolReq
+        } catch {
+            Write-Warning "Failed to install dependencies for $tool"
+        }
+    }
 }
 
-# Install Python dependencies if requirements.txt exists
+# Install Python dependencies for Darbot Tuner
 $requirements = Join-Path $PSScriptRoot 'requirements.txt'
 if (Test-Path $requirements) {
     Write-Host "Installing Python dependencies from requirements.txt"
@@ -106,33 +116,7 @@ if (Test-Path $requirements) {
     Write-Host "requirements.txt not found. Skipping Python dependencies installation."
 }
 
-# Run setup.py install if setup.py exists
-$setup = Join-Path $PSScriptRoot 'setup.py'
-if (Test-Path $setup) {
-    Write-Host "Running python setup.py install"
-    try {
-        python $setup install
-    } catch {
-        Write-Host "Failed to run setup.py install."
-    }
-} else {
-    Write-Host "setup.py not found. Skipping setup.py install."
-}
-
-# Install Python dependencies if requirements.txt exists
-$requirements = Join-Path $PSScriptRoot 'requirements.txt'
-if (Test-Path $requirements) {
-    Write-Host "Installing Python dependencies from requirements.txt"
-    try {
-        python -m pip install -r $requirements
-    } catch {
-        Write-Host "Failed to install Python dependencies. Please ensure Python and pip are installed."
-    }
-} else {
-    Write-Host "requirements.txt not found. Skipping Python dependencies installation."
-}
-
-# Run setup.py install if setup.py exists
+# Run setup.py install for Darbot Tuner
 $setup = Join-Path $PSScriptRoot 'setup.py'
 if (Test-Path $setup) {
     Write-Host "Running python setup.py install"
