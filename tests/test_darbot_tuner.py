@@ -73,6 +73,22 @@ class TestDarbotTuner(unittest.TestCase):
         self.assertEqual(response.status_code, 200, "Failed to send command via web server")
         self.assertIn('response', response.json(), "Invalid response from web server")
 
+    def test_api_connect(self):
+        response = self._run_with_server(
+            self.tuner.start_web_server,
+            lambda: requests.post('http://localhost:5000/api/connect')
+        )
+        self.assertEqual(response.status_code, 200, "Failed to connect via web server")
+        self.assertIn('response', response.json(), "Invalid response from web server")
+
+    def test_api_read_data(self):
+        response = self._run_with_server(
+            self.tuner.start_web_server,
+            lambda: requests.post('http://localhost:5000/api/read_data')
+        )
+        self.assertEqual(response.status_code, 200, "Failed to read data via web server")
+        self.assertIn('response', response.json(), "Invalid response from web server")
+
     def test_serve_web_app(self):
         response = self._run_with_server(
             self.tuner.serve_web_app,
