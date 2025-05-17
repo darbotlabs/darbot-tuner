@@ -35,6 +35,10 @@ This curated list helps a reverse engineering CAN bus devices with lightly speci
 
 Permanent URL to this list: https://github.com/iDoka/awesome-canbus
 
+## Prerequisites
+
+- Git is required to clone this repository.
+
 
 ## Contents
 

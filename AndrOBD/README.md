@@ -25,6 +25,10 @@ It is open source and completely free. The application also has a built in Demo 
 
 [<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/com.fr3ts0n.ecu.gui.androbd/)
 
+### Prerequisites
+
+- Java 8 or newer must be installed and available in your `PATH`.
+
 ##  Features
 
 #### Connection types
