@@ -1,7 +1,16 @@
+:root {
+    --neon-bg: #1e1e1e;
+    --neon-surface: #252526;
+    --neon-border: #3c3c3c;
+    --neon-text: #d4d4d4;
+    --neon-accent: #0078d4;
+    --neon-accent-hover: #005a9e;
+}
+
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #1e1e1e;
-    color: #d4d4d4;
+    font-family: 'Inter', sans-serif;
+    background-color: var(--neon-bg);
+    color: var(--neon-text);
     margin: 0;
     padding: 0;
     display: flex;
@@ -11,8 +20,8 @@ body {
 }
 
 .container {
-    background-color: #252526;
-    border: 1px solid #3c3c3c;
+    background-color: var(--neon-surface);
+    border: 1px solid var(--neon-border);
     border-radius: 8px;
     padding: 20px;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
@@ -37,10 +46,11 @@ label {
 
 input[type="text"] {
     padding: 10px;
-    border: 1px solid #3c3c3c;
+    border: 1px solid var(--neon-border);
     border-radius: 4px;
-    background-color: #1e1e1e;
-    color: #d4d4d4;
+    background-color: var(--neon-bg);
+    color: var(--neon-text);
+    font-family: 'IBM Plex Mono', monospace;
     margin-bottom: 20px;
     width: 100%;
     max-width: 300px;
@@ -50,15 +60,16 @@ button {
     padding: 10px 20px;
     border: none;
     border-radius: 4px;
-    background-color: #0078d4;
-    color: #ffffff;
+    background-color: var(--neon-accent);
+    color: var(--neon-text);
+    font-family: 'IBM Plex Mono', monospace;
     font-size: 1em;
     cursor: pointer;
     transition: background-color 0.3s;
 }
 
 button:hover {
-    background-color: #005a9e;
+    background-color: var(--neon-accent-hover);
 }
 
 #result {

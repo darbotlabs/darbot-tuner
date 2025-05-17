@@ -93,6 +93,10 @@ Integrated projects:
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
+## Style Guide
+
+See [STYLE_GUIDE.md](STYLE_GUIDE.md) for interface design guidelines.
+
 ## Contributing
 
 We welcome contributions to Darbot Tuner! To contribute, follow these steps:
