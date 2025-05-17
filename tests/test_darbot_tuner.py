@@ -1,6 +1,16 @@
+import sys
 import unittest
-from darbot_tuner import DarbotTuner
 import threading
+
+from tests.stubs import bluetooth as bluetooth_stub
+from tests.stubs import obd as obd_stub
+from tests.stubs import requests as requests_stub
+
+sys.modules['bluetooth'] = bluetooth_stub
+sys.modules['obd'] = obd_stub
+sys.modules['requests'] = requests_stub
+
+from darbot_tuner import DarbotTuner
 import requests
 
 class TestDarbotTuner(unittest.TestCase):
