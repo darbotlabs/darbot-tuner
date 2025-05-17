@@ -50,6 +50,12 @@ To use Darbot Tuner, follow these steps:
    tuner.send_command('YOUR_COMMAND_HERE')
    ```
 
+5. Run the bundled car hacking helpers:
+   ```python
+   from darbot_tuner.tools import carhacking
+   print(carhacking.carinfo())
+   ```
+
 
 ### Web App
 
@@ -62,6 +68,14 @@ To use Darbot Tuner, follow these steps:
 2. Open your web browser and navigate to `http://localhost:5000`.
 
 3. Use the web app to input OBD-II commands and view the results.
+
+### API Endpoints
+
+When the server is running, the following endpoints are available:
+
+* `POST /api/command` - Execute an OBD-II command.
+* `GET /api/carinfo` - Run `CarInfo.py` and return its output.
+* `GET /api/obdinfo` - Run `obd_info.py` and return its output.
 
 ### Automated Unit Testing
 

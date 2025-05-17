@@ -1,3 +1,19 @@
+import json
+import logging
+import functools
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+try:
+    from flask import Flask, request, jsonify, send_from_directory
+    HAVE_FLASK = True
+except Exception:
+    HAVE_FLASK = False
+
+import obd
+
+from darbot_tuner.tools import carhacking
+
+
 class DarbotTuner:
     def __init__(self):
         self.connection = None
@@ -86,6 +102,14 @@ class DarbotTuner:
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
 
+            @app.route('/api/carinfo')
+            def api_carinfo():
+                return jsonify(carhacking.carinfo())
+
+            @app.route('/api/obdinfo')
+            def api_obdinfo():
+                return jsonify(carhacking.obdinfo())
+
             app.run(host='0.0.0.0', port=5000)
         else:
             class Handler(SimpleHTTPRequestHandler):
@@ -105,6 +129,22 @@ class DarbotTuner:
                         self.send_header('Content-Type', 'application/json')
                         self.end_headers()
                         self.wfile.write(payload)
+
+                def do_GET(self):
+                    if self.path == '/api/carinfo':
+                        payload = json.dumps(carhacking.carinfo()).encode()
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(payload)
+                    elif self.path == '/api/obdinfo':
+                        payload = json.dumps(carhacking.obdinfo()).encode()
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(payload)
+                    else:
+                        super().do_GET()
 
             handler_cls = functools.partial(Handler, directory='web_app')
             HTTPServer.allow_reuse_address = True
