@@ -12,6 +12,7 @@ sys.modules['requests'] = requests_stub
 
 from darbot_tuner import DarbotTuner
 import requests
+import time
 
 class TestDarbotTuner(unittest.TestCase):
 
@@ -47,62 +48,52 @@ class TestDarbotTuner(unittest.TestCase):
             self.assertIn('Connected to OBD-II device', cm.output[0])
 
 
-    def test_start_web_server(self):
-        def run_server():
-            self.tuner.start_web_server()
-
-        server_thread = threading.Thread(target=run_server)
+    def _run_with_server(self, target, request_func):
+        server_thread = threading.Thread(target=target)
         server_thread.daemon = True
         server_thread.start()
+        time.sleep(0.5)
+        try:
+            return request_func()
+        finally:
+            server_thread.join(timeout=3)
 
-        response = requests.get('http://localhost:5000')
+    def test_start_web_server(self):
+        response = self._run_with_server(
+            self.tuner.start_web_server,
+            lambda: requests.get('http://localhost:5000')
+        )
         self.assertEqual(response.status_code, 200, "Failed to start web server")
 
     def test_api_command(self):
-        def run_server():
-            self.tuner.start_web_server()
-
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
-
-        response = requests.post('http://localhost:5000/api/command', json={'command': 'RPM'})
+        response = self._run_with_server(
+            self.tuner.start_web_server,
+            lambda: requests.post('http://localhost:5000/api/command', json={'command': 'RPM'})
+        )
         self.assertEqual(response.status_code, 200, "Failed to send command via web server")
         self.assertIn('response', response.json(), "Invalid response from web server")
 
     def test_serve_web_app(self):
-        def run_server():
-            self.tuner.serve_web_app()
-
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
-
-        response = requests.get('http://localhost:5000')
+        response = self._run_with_server(
+            self.tuner.serve_web_app,
+            lambda: requests.get('http://localhost:5000')
+        )
         self.assertEqual(response.status_code, 200, "Failed to serve web app")
 
     def test_web_app_interface(self):
-        def run_server():
-            self.tuner.serve_web_app()
-
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
-
-        response = requests.get('http://localhost:5000')
+        response = self._run_with_server(
+            self.tuner.serve_web_app,
+            lambda: requests.get('http://localhost:5000')
+        )
         self.assertEqual(response.status_code, 200, "Failed to load web app interface")
 
         self.assertIn('<title>Darbot Tuner</title>', response.text, "Web app interface content mismatch")
 
     def test_web_app_script(self):
-        def run_server():
-            self.tuner.serve_web_app()
-
-        server_thread = threading.Thread(target=run_server)
-        server_thread.daemon = True
-        server_thread.start()
-
-        response = requests.get('http://localhost:5000/static/script.js')
+        response = self._run_with_server(
+            self.tuner.serve_web_app,
+            lambda: requests.get('http://localhost:5000/static/script.js')
+        )
         self.assertEqual(response.status_code, 200, "Failed to load web app script")
 
         self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
