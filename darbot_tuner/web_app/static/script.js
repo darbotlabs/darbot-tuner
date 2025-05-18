@@ -1,10 +1,22 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', () => {
+    const pages = document.querySelectorAll('.page');
+    const navItems = document.querySelectorAll('#nav-pane li');
+
+    function showPage(id) {
+        pages.forEach(p => p.classList.toggle('active', p.id === id));
+        navItems.forEach(li => li.classList.toggle('active', li.dataset.page === id));
+    }
+
+    navItems.forEach(li => {
+        li.addEventListener('click', () => showPage(li.dataset.page));
+    });
+
     const form = document.getElementById('command-form');
     const resultDiv = document.getElementById('result');
 
     function callApi(endpoint, options) {
         fetch(endpoint, options)
-            .then(response => response.json())
+            .then(r => r.json())
             .then(data => {
                 if (data.error) {
                     resultDiv.textContent = `Error: ${data.error}`;
@@ -18,38 +30,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     resultDiv.textContent = JSON.stringify(data);
                 }
             })
-            .catch(error => {
-                resultDiv.textContent = `Error: ${error}`;
+            .catch(err => {
+                resultDiv.textContent = `Error: ${err}`;
             });
     }
 
-    form.addEventListener('submit', function(event) {
-        event.preventDefault();
-        const command = document.getElementById('command').value;
-        callApi('/api/command', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ command })
+    if (form) {
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const command = document.getElementById('command-input').value;
+            callApi('/api/command', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ command })
+            });
         });
-    });
-
-    document.getElementById('car-info-btn').addEventListener('click', function() {
-        callApi('/api/car_info', { method: 'POST' });
-    });
-
-    document.getElementById('obd-info-btn').addEventListener('click', function() {
-        callApi('/api/obd_info', { method: 'POST' });
-    });
-
-    document.getElementById('scan-btn').addEventListener('click', function() {
-        callApi('/api/freediag_scan', { method: 'POST' });
-    });
-
-    document.getElementById('androbd-btn').addEventListener('click', function() {
-        callApi('/api/androbd', { method: 'POST' });
-    });
-
-    document.getElementById('can-ref-btn').addEventListener('click', function() {
-        callApi('/api/can_reference', { method: 'POST' });
-    });
+    }
 });

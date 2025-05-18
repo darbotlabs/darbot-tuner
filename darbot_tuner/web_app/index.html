@@ -6,26 +6,100 @@
     <title>Darbot Tuner</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Darbot Tuner</h1>
-        <form id="command-form">
-            <label for="command">Enter OBD-II Command:</label>
-            <input type="text" id="command" name="command" required>
-            <button type="submit">Send Command</button>
-        </form>
-
-        <div id="actions">
-            <button id="car-info-btn" type="button">Car Info</button>
-            <button id="obd-info-btn" type="button">OBD Info</button>
-            <button id="scan-btn" type="button">Run Scan</button>
-            <button id="androbd-btn" type="button">Run AndrOBD</button>
-            <button id="can-ref-btn" type="button">CAN Reference</button>
-        </div>
-        <div id="result"></div>
+    <div id="app">
+        <nav id="nav-pane">
+            <div class="title">DARBoT TUNER</div>
+            <ul>
+                <li data-page="dashboard" class="active">Dashboard</li>
+                <li data-page="live-data">Live Data</li>
+                <li data-page="diagnostics">Diagnostics</li>
+                <li data-page="commands">Commands</li>
+                <li data-page="settings">Settings</li>
+                <li data-page="tools">Tools</li>
+            </ul>
+            <div id="status">● Connected</div>
+        </nav>
+        <main id="page-frame">
+            <section id="dashboard" class="page active">
+                <div class="gauges">
+                    <div class="gauge" id="rpm-gauge">
+                        <div class="digital">0000</div>
+                        <span class="label">RPM</span>
+                    </div>
+                    <div class="gauge" id="speed-gauge">
+                        <div class="digital">0</div>
+                        <span class="label">Speed</span>
+                    </div>
+                </div>
+                <div class="mini-cards">
+                    <div class="mini-card">Coolant</div>
+                    <div class="mini-card">Fuel</div>
+                    <div class="mini-card">Intake Temp</div>
+                    <div class="mini-card">MAF</div>
+                </div>
+                <div class="command-bar">
+                    <input type="text" id="command" placeholder="YOUR_COMMAND_HERE">
+                    <button id="connect-btn">Connect</button>
+                    <button id="disconnect-btn">Disconnect</button>
+                </div>
+            </section>
+            <section id="live-data" class="page">
+                <table id="live-data-grid">
+                    <thead>
+                        <tr><th>PID</th><th>Value</th><th>Units</th><th>Last Updated</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+            <section id="diagnostics" class="page">
+                <div class="diag-container">
+                    <div class="dtc-list"></div>
+                    <div class="dtc-detail">
+                        <button id="clear-codes">Clear Codes</button>
+                    </div>
+                </div>
+            </section>
+            <section id="commands" class="page">
+                <form id="command-form">
+                    <label for="command-input">Enter OBD-II Command:</label>
+                    <input type="text" id="command-input" required>
+                    <button type="submit">Send</button>
+                </form>
+                <div id="result"></div>
+            </section>
+            <section id="settings" class="page">
+                <details open>
+                    <summary>Connection</summary>
+                    <div class="setting">COM port, baud, device name</div>
+                </details>
+                <details>
+                    <summary>Display</summary>
+                    <div class="setting">Light/Dark, Units, Font scaling</div>
+                </details>
+                <details>
+                    <summary>Themes</summary>
+                    <div class="setting">Preset swatches</div>
+                </details>
+                <details>
+                    <summary>Telemetry</summary>
+                    <div class="setting">Toggle anonymous analytics</div>
+                </details>
+            </section>
+            <section id="tools" class="page">
+                <div class="tools-grid">
+                    <div class="tool-card">Live Log Viewer</div>
+                    <div class="tool-card">CAN Sniffer</div>
+                    <div class="tool-card">Fuel Calc</div>
+                    <div class="tool-card">Virtual Dyno</div>
+                    <div class="tool-card">Firmware Updater</div>
+                </div>
+            </section>
+        </main>
     </div>
     <script src="static/script.js"></script>
 </body>
