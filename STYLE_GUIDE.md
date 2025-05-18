@@ -42,4 +42,3 @@ The palette is expressed through CSS variables prefixed with `--neon-`:
 ### Layout
 
 Designs should have generous spacing with a dark background and glowing neon accents to evoke a retro cyber feel while remaining clean and modern.
-

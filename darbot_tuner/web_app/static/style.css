@@ -52,6 +52,7 @@ input[type="text"] {
     border-radius: 4px;
     background-color: var(--neon-bg);
     color: var(--neon-text);
+    font-family: 'IBM Plex Mono', monospace;
     margin-bottom: 20px;
     width: 100%;
     max-width: 300px;
@@ -63,7 +64,8 @@ button {
     border: none;
     border-radius: 4px;
     background-color: var(--neon-accent);
-    color: #ffffff;
+    color: var(--neon-text);
+    font-family: 'IBM Plex Mono', monospace;
     font-size: 1em;
     cursor: pointer;
     transition: background-color 0.3s;
