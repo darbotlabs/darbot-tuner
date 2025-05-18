@@ -64,6 +64,9 @@ if ($allPrereqs) {
 
 if ($success) {
     Write-Host "freediag ready.`n" -ForegroundColor Green
+    $scantoolPath = Join-Path $build "scantool\freediag.exe"
+    if (-not (Test-Path $scantoolPath)) { $scantoolPath = Join-Path $build "scantool/freediag" }
+    Write-Host "Built scantool path: $scantoolPath" -ForegroundColor Cyan
 } else {
     Write-Host "freediag setup incomplete. See warnings and errors above.`n" -ForegroundColor Yellow
 }

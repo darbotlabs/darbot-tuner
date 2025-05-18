@@ -7,6 +7,7 @@ import obd
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 from .tools.androbd import AndrOBDRunner
+from .tools import freediag as freediag_tool
 
 try:
     from flask import Flask, request, jsonify
@@ -74,6 +75,16 @@ class DarbotTuner:
     def expose_to_powerfx(self):
         # Placeholder for PowerFX exposure functionality
         pass
+
+    def run_freediag_scan(self, args=None):
+        """Run freediag/scantool and return parsed output."""
+        try:
+            result = freediag_tool.run_scantool(args)
+            self.logger.info(f"freediag output: {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"freediag failed: {e}")
+            raise
 
     def start_web_server(self):
         """Start the web interface for the tuner."""
