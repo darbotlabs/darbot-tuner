@@ -1,22 +1,35 @@
 """CarHackingTools wrappers."""
+import json
 import subprocess
 from pathlib import Path
 
-def _script_path(name: str) -> str:
-    return str(Path(__file__).resolve().parents[2] / f"CarHackingTools/MiscScipts/{name}")
 
-def car_info() -> str:
-    """Run CarInfo.py and return output."""
-    script = _script_path("CarInfo.py")
-    try:
-        return subprocess.check_output(["python", script], text=True)
-    except Exception as e:
-        return f"Error running CarInfo.py: {e}"
+ROOT_DIR = Path(__file__).resolve().parents[2]
+SCRIPTS_DIR = ROOT_DIR / "CarHackingTools" / "MiscScipts"
+CARINFO_SCRIPT = SCRIPTS_DIR / "CarInfo.py"
+OBDINFO_SCRIPT = SCRIPTS_DIR / "obd_info.py"
 
-def obd_info() -> str:
-    """Run obd_info.py and return output."""
-    script = _script_path("obd_info.py")
+
+def _run_script(script_path):
+    """Execute a script and return its output or an error."""
     try:
-        return subprocess.check_output(["python", script], text=True)
+        result = subprocess.run(
+            ["python", str(script_path)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        output = result.stdout.strip() + result.stderr.strip()
+        return {"output": output, "returncode": result.returncode}
     except Exception as e:
-        return f"Error running obd_info.py: {e}"
+        return {"error": str(e)}
+
+
+def carinfo():
+    """Run CarInfo.py and return its output."""
+    return _run_script(CARINFO_SCRIPT)
+
+
+def obdinfo():
+    """Run obd_info.py and return its output."""
+    return _run_script(OBDINFO_SCRIPT)
