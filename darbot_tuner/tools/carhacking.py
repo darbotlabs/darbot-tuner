@@ -33,3 +33,13 @@ def carinfo():
 def obdinfo():
     """Run obd_info.py and return its output."""
     return _run_script(OBDINFO_SCRIPT)
+
+
+def car_info():
+    """Alias for carinfo() used by tests and public API."""
+    return carinfo()
+
+
+def obd_info():
+    """Alias for obdinfo() used by tests and public API."""
+    return obdinfo()

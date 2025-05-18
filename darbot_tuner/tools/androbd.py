@@ -21,3 +21,9 @@ class AndrOBDRunner:
         cmd.extend(list(args))
         proc = subprocess.run(cmd, capture_output=True, text=True)
         return proc.stdout.strip()
+
+
+def run_androbd(args: Iterable[str] | str = ("--help",)) -> str:
+    """Convenience wrapper used by tests and CLI."""
+    runner = AndrOBDRunner()
+    return runner.run(args)

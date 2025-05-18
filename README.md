@@ -53,6 +53,16 @@ To install Darbot Tuner, follow these steps:
 2. Open your browser to `http://localhost:5000`.
 3. Use the web app to input OBD-II commands and run built-in actions such as `car_info`, `obd_info`, `freediag`, and `androbd`.
 
+### Building the Web App
+
+Run the build script to refresh the reference data:
+
+```sh
+python scripts/build_web_app.py
+```
+
+The **Build Web App** workflow executes this command on every push and uploads the result as an artifact.
+
 ### WinUI Desktop App
 
 The `DarbotTuner.WinUI` directory contains a WinUI 3 application targeting .NET 9.
