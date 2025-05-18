@@ -288,7 +288,9 @@ try {
 # Check for AndrOBD JAR
 Write-Host "Testing AndrOBD JAR..." -NoNewline
 try {
-    $jar = Get-ChildItem -Path (Join-Path $repoBaseDir 'AndrOBD') -Recurse -Include *.jar -ErrorAction SilentlyContinue | Select-Object -First 1
+    $jar = Get-ChildItem -Path (Join-Path $repoBaseDir 'AndrOBD') -Recurse -Include *.jar -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match 'build' -and $_.FullName -notmatch 'wrapper' } |
+        Select-Object -First 1
     if ($jar) {
         $testResults['AndrOBD JAR']['Status'] = 'PASS'
         $testResults['AndrOBD JAR']['Details'] = "Found $($jar.FullName)"
