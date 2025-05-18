@@ -1,15 +1,12 @@
 import sys
 import unittest
 import threading
-
 from tests.stubs import bluetooth as bluetooth_stub
 from tests.stubs import obd as obd_stub
 from tests.stubs import requests as requests_stub
-
 sys.modules['bluetooth'] = bluetooth_stub
 sys.modules['obd'] = obd_stub
 sys.modules['requests'] = requests_stub
-
 from darbot_tuner import DarbotTuner
 import requests
 import time
@@ -46,7 +43,6 @@ class TestDarbotTuner(unittest.TestCase):
         with self.assertLogs('DarbotTuner', level='INFO') as cm:
             self.tuner.connect()
             self.assertIn('Connected to OBD-II device', cm.output[0])
-
 
     def _run_with_server(self, target, request_func):
         server_thread = threading.Thread(target=target)
@@ -102,7 +98,6 @@ class TestDarbotTuner(unittest.TestCase):
             lambda: requests.get('http://localhost:5000')
         )
         self.assertEqual(response.status_code, 200, "Failed to load web app interface")
-
         self.assertIn('<title>Darbot Tuner</title>', response.text, "Web app interface content mismatch")
 
     def test_web_app_script(self):
@@ -111,7 +106,6 @@ class TestDarbotTuner(unittest.TestCase):
             lambda: requests.get('http://localhost:5000/static/script.js')
         )
         self.assertEqual(response.status_code, 200, "Failed to load web app script")
-
         self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
 
 if __name__ == '__main__':
