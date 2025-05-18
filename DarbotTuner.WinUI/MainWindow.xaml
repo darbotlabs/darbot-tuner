@@ -2,9 +2,20 @@
     x:Class="DarbotTuner.WinUI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+
+        
+    xmlns:local="using:DarbotTuner.WinUI"
+    Title="Darbot Tuner">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <Button x:Name="LaunchBackendButton" Content="Launch Backend" Click="LaunchBackendButton_Click"/>
+        <TextBlock x:Name="StatusText" Text="Idle"/>
+
+      
     Title="Darbot Tuner"
     Height="350" Width="525">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
         <Button x:Name="LaunchButton" Content="Launch Python Backend" Click="LaunchButton_Click"/>
+
+      
     </StackPanel>
 </Window>
