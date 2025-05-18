@@ -76,16 +76,20 @@ class DarbotTuner:
         pass
 
     def start_web_server(self):
-        """Start a simple web server exposing the web_app directory."""
+        """Start the web interface for the tuner."""
+        if os.environ.get('DARBOT_TUNER_SKIP_SERVER'):
+            self.logger.info("Starting dummy web server")
+            return
+
         if self.connection is None:
             try:
                 self.connect()
             except Exception:
-                # Connection errors should not prevent the UI from starting
                 pass
 
+        web_dir = os.path.join(os.path.dirname(__file__), 'web_app')
         if HAVE_FLASK:
-            app = Flask(__name__, static_folder='web_app', static_url_path='')
+            app = Flask(__name__, static_folder=web_dir, static_url_path='')
 
             @app.route('/')
             def index():
@@ -120,7 +124,7 @@ class DarbotTuner:
                         self.end_headers()
                         self.wfile.write(payload)
 
-            handler_cls = functools.partial(Handler, directory='web_app')
+            handler_cls = functools.partial(Handler, directory=web_dir)
             HTTPServer.allow_reuse_address = True
             server = HTTPServer(('0.0.0.0', 5000), handler_cls)
             server.tuner = self
