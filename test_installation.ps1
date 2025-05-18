@@ -39,23 +39,11 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
-<<<<<<< HEAD
     "Java Runtime" = @{
         "Status" = "Not checked"
         "Details" = ""
     }
     "CMake" = @{
-=======
-    "AndrOBD Prerequisites" = @{
-        "Status" = "Not checked"
-        "Details" = ""
-    }
-    "Freediag Prerequisites" = @{
-        "Status" = "Not checked"
-        "Details" = ""
-    }
-    "CarHackingTools Prerequisites" = @{
->>>>>>> origin/codex/update-installation-scripts-and-documentation
         "Status" = "Not checked"
         "Details" = ""
     }
@@ -84,7 +72,6 @@ function Test-PythonPackage {
     }
 }
 
-<<<<<<< HEAD
 # Check if Java is installed
 function Test-Java {
     try {
@@ -103,7 +90,8 @@ function Test-CMake {
     } catch {
         return $false
     }
-=======
+}
+
 # Function to verify tool-specific prerequisites
 function Test-ToolPrerequisites {
     param(
@@ -128,7 +116,6 @@ function Test-ToolPrerequisites {
     }
 
     return $true
->>>>>>> origin/codex/update-installation-scripts-and-documentation
 }
 
 # Check Python dependencies
@@ -274,6 +261,66 @@ foreach ($prereq in $prereqList) {
         $testResults[$prereq.Name]['Details'] = "Missing prerequisites for $($prereq.Tool)"
         Write-Host " ${Red}FAIL${Reset}"
     }
+}
+
+# Check for compiled freediag binary
+Write-Host "Testing freediag binary..." -NoNewline
+try {
+    $freediagDir = Join-Path $repoBaseDir 'freediag'
+    $bin = Get-ChildItem -Path $freediagDir -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and $_.Name -match '^freediag(\.exe)?$' } |
+        Select-Object -First 1
+    if ($bin) {
+        $testResults['Freediag Binary']['Status'] = 'PASS'
+        $testResults['Freediag Binary']['Details'] = "Found $($bin.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['Freediag Binary']['Status'] = 'FAIL'
+        $testResults['Freediag Binary']['Details'] = 'Compiled freediag binary not found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['Freediag Binary']['Status'] = 'ERROR'
+    $testResults['Freediag Binary']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check for AndrOBD JAR
+Write-Host "Testing AndrOBD JAR..." -NoNewline
+try {
+    $jar = Get-ChildItem -Path (Join-Path $repoBaseDir 'AndrOBD') -Recurse -Include *.jar -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($jar) {
+        $testResults['AndrOBD JAR']['Status'] = 'PASS'
+        $testResults['AndrOBD JAR']['Details'] = "Found $($jar.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['AndrOBD JAR']['Status'] = 'FAIL'
+        $testResults['AndrOBD JAR']['Details'] = 'AndrOBD JAR not found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['AndrOBD JAR']['Status'] = 'ERROR'
+    $testResults['AndrOBD JAR']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
+}
+
+# Check for CarHackingTools scripts
+Write-Host "Testing CarHackingTools scripts..." -NoNewline
+try {
+    $chtScripts = Get-ChildItem -Path (Join-Path $repoBaseDir 'CarHackingTools') -Recurse -Include *.py -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($chtScripts) {
+        $testResults['CarHackingTools Scripts']['Status'] = 'PASS'
+        $testResults['CarHackingTools Scripts']['Details'] = "Found $($chtScripts.FullName)"
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults['CarHackingTools Scripts']['Status'] = 'FAIL'
+        $testResults['CarHackingTools Scripts']['Details'] = 'No Python scripts found.'
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+} catch {
+    $testResults['CarHackingTools Scripts']['Status'] = 'ERROR'
+    $testResults['CarHackingTools Scripts']['Details'] = $_.Exception.Message
+    Write-Host " ${Red}ERROR${Reset}"
 }
 
 # Try to execute a simple darbot_tuner operation
