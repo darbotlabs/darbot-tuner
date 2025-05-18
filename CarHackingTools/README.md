@@ -9,6 +9,10 @@ Ensure `git` and typical build tools are installed before running any setup scri
 
 ## How To Install
 
+### Prerequisites
+
+- A Bash shell environment (e.g. WSL or Git Bash) is required to run the provided scripts.
+
 ### Install Full Desktop
 
 To Install The Full Desktop:

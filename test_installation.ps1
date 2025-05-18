@@ -39,11 +39,23 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
+<<<<<<< HEAD
     "Java Runtime" = @{
         "Status" = "Not checked"
         "Details" = ""
     }
     "CMake" = @{
+=======
+    "AndrOBD Prerequisites" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "Freediag Prerequisites" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "CarHackingTools Prerequisites" = @{
+>>>>>>> origin/codex/update-installation-scripts-and-documentation
         "Status" = "Not checked"
         "Details" = ""
     }
@@ -72,6 +84,7 @@ function Test-PythonPackage {
     }
 }
 
+<<<<<<< HEAD
 # Check if Java is installed
 function Test-Java {
     try {
@@ -90,6 +103,32 @@ function Test-CMake {
     } catch {
         return $false
     }
+=======
+# Function to verify tool-specific prerequisites
+function Test-ToolPrerequisites {
+    param(
+        [string]$Tool
+    )
+
+    switch ($Tool) {
+        'AndrOBD' {
+            try {
+                java -version > $null 2>&1
+                return $true
+            } catch {
+                return $false
+            }
+        }
+        'freediag' {
+            if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { return $false }
+        }
+        'CarHackingTools' {
+            if (-not (Get-Command bash -ErrorAction SilentlyContinue)) { return $false }
+        }
+    }
+
+    return $true
+>>>>>>> origin/codex/update-installation-scripts-and-documentation
 }
 
 # Check Python dependencies
@@ -213,6 +252,26 @@ foreach ($repo in $repos) {
     } else {
         $testResults[$repo.Name]["Status"] = "FAIL"
         $testResults[$repo.Name]["Details"] = "Repository is not found. Clone from $($repo.RepoUrl)"
+        Write-Host " ${Red}FAIL${Reset}"
+    }
+}
+
+# Verify tool prerequisites
+$prereqList = @(
+    @{ Name = 'AndrOBD Prerequisites'; Tool = 'AndrOBD' },
+    @{ Name = 'Freediag Prerequisites'; Tool = 'freediag' },
+    @{ Name = 'CarHackingTools Prerequisites'; Tool = 'CarHackingTools' }
+)
+
+foreach ($prereq in $prereqList) {
+    Write-Host "Testing $($prereq.Name)..." -NoNewline
+    if (Test-ToolPrerequisites -Tool $prereq.Tool) {
+        $testResults[$prereq.Name]['Status'] = 'PASS'
+        $testResults[$prereq.Name]['Details'] = 'All prerequisites found'
+        Write-Host " ${Green}PASS${Reset}"
+    } else {
+        $testResults[$prereq.Name]['Status'] = 'FAIL'
+        $testResults[$prereq.Name]['Details'] = "Missing prerequisites for $($prereq.Tool)"
         Write-Host " ${Red}FAIL${Reset}"
     }
 }

@@ -11,6 +11,39 @@ $repoUrls = @{
     'AndrOBD' = 'https://github.com/fr3ts0n/AndrOBD'
 }
 
+# Validate prerequisites for each tool
+function Test-ToolPrerequisites {
+    param(
+        [string]$Tool
+    )
+
+    switch ($Tool) {
+        'AndrOBD' {
+            try {
+                java -version > $null 2>&1
+                return $true
+            } catch {
+                Write-Error 'Java is required for AndrOBD. Please install a JDK or JRE.'
+                return $false
+            }
+        }
+        'CarHackingTools' {
+            if (-not (Get-Command bash -ErrorAction SilentlyContinue)) {
+                Write-Error 'CarHackingTools requires Bash. Please install Bash to continue.'
+                return $false
+            }
+        }
+        'freediag' {
+            if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+                Write-Error 'freediag requires CMake. Install CMake and a C/C++ compiler.'
+                return $false
+            }
+        }
+    }
+
+    return $true
+}
+
 # Check if git is installed
 try {
     $null = git --version
@@ -42,6 +75,11 @@ function Test-CMake {
 foreach ($tool in $Tools) {
     $toolPath = Join-Path $PSScriptRoot $tool
     $readmePath = Join-Path $toolPath "README.md"
+
+    if (-not (Test-ToolPrerequisites -Tool $tool)) {
+        Write-Host "Skipping $tool due to missing prerequisites."
+        continue
+    }
     $needsCloning = $Force -or -not (Test-Path $readmePath)
 
     # Validate tool specific prerequisites
