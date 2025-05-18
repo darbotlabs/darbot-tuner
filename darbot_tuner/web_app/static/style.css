@@ -1,82 +1,169 @@
 :root {
-    --neon-bg: #0d0d0d;
-    --neon-surface: #1e1e1e;
-    --neon-border: #3c3c3c;
-    --neon-accent: #39ff14;
-    --neon-accent-hover: #2ec10b;
-    --neon-text: #d4d4d4;
+    --bg: #0E0E0E;
+    --surface: #1b1b1b;
+    --border: #2a2a2a;
+    --primary-neon: #00E4FF;
+    --secondary-neon: #FF00E6;
+    --accent: #B8FF00;
+    --text: #FFFFFFE0;
 }
 
 body {
-    font-family: 'Inter', sans-serif;
-    background-color: var(--neon-bg);
-    color: var(--neon-text);
+    font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
     margin: 0;
     padding: 0;
+    height: 100vh;
+    display: flex;
+}
+
+#nav-pane {
+    width: 220px;
+    background-color: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+}
+
+#nav-pane .title {
+    font-family: 'Press Start 2P', monospace;
+    color: var(--primary-neon);
+    margin-bottom: 24px;
+    font-size: 0.8rem;
+}
+
+#nav-pane ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex: 1;
+}
+
+#nav-pane li {
+    padding: 8px 4px;
+    cursor: pointer;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.7rem;
+}
+
+#nav-pane li.active {
+    color: var(--primary-neon);
+}
+
+#status {
+    font-family: 'Press Start 2P', monospace;
+    color: var(--accent);
+    font-size: 0.7rem;
+    margin-top: auto;
+}
+
+#page-frame {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+.gauges {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.gauge {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 2px solid var(--primary-neon);
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
-}
-
-.container {
-    background-color: var(--neon-surface);
-    border: 1px solid var(--neon-border);
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    text-align: center;
-}
-
-h1 {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 2em;
-    margin-bottom: 20px;
-}
-
-form {
-    display: flex;
     flex-direction: column;
-    align-items: center;
 }
 
-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1.2em;
-    margin-bottom: 10px;
+.gauge .digital {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 1rem;
+    color: var(--secondary-neon);
 }
 
-input[type="text"] {
-    padding: 10px;
-    border: 1px solid var(--neon-border);
-    border-radius: 4px;
-    background-color: var(--neon-bg);
-    color: var(--neon-text);
-    font-family: 'IBM Plex Mono', monospace;
+.mini-cards {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
     margin-bottom: 20px;
-    width: 100%;
-    max-width: 300px;
 }
 
-button {
-    font-family: 'IBM Plex Mono', monospace;
-    padding: 10px 20px;
+.mini-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    width: 160px;
+    height: 90px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.6rem;
+}
+
+.command-bar {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+.command-bar input {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.command-bar button {
+    background: var(--accent);
     border: none;
-    border-radius: 4px;
-    background-color: var(--neon-accent);
-    color: var(--neon-text);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 1em;
+    padding: 8px 12px;
+    font-family: 'Press Start 2P', monospace;
     cursor: pointer;
-    transition: background-color 0.3s;
 }
 
-button:hover {
-    background-color: var(--neon-accent-hover);
+#live-data-grid {
+    width: 100%;
+    border-collapse: collapse;
+}
+#live-data-grid th, #live-data-grid td {
+    border-bottom: 1px solid var(--border);
+    padding: 4px 8px;
+    font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+}
+#live-data-grid th {
+    text-align: left;
+    color: var(--primary-neon);
 }
 
-#result {
-    font-family: 'IBM Plex Mono', monospace;
-    margin-top: 20px;
-    font-size: 1.2em;
+.diag-container { display: flex; gap: 20px; }
+.dtc-list { width: 40%; border-right: 1px solid var(--border); }
+.dtc-detail { flex: 1; }
+
+.tool-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.7rem;
+}
+
+.tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
 }
