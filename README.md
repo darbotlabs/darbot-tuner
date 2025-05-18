@@ -7,24 +7,20 @@ Darbot Tuner is a tool designed to extend the capabilities of Bluetooth OBD-II r
 To install Darbot Tuner, follow these steps:
 
 1. Clone the repository:
-   ```
+   ```sh
    git clone https://github.com/darbotlabs/darbot-tuner.git
    cd darbot-tuner
    ```
-
-2. Install the required libraries (only `requests` is needed for testing):
-   ```
+2. Install the required libraries:
+   ```sh
    pip install -r requirements.txt
    ```
-
 3. Install the package:
-   ```
+   ```sh
    python setup.py install
    ```
 
 ## Usage
-
-To use Darbot Tuner, follow these steps:
 
 ### Python
 
@@ -32,24 +28,20 @@ To use Darbot Tuner, follow these steps:
    ```python
    from darbot_tuner import DarbotTuner
    ```
-
-2. Create an instance of the `DarbotTuner` class and connect to the OBD-II device:
+2. Create an instance and connect:
    ```python
    tuner = DarbotTuner()
    tuner.connect()
    ```
-
-3. Read data from the OBD-II device:
+3. Read data:
    ```python
    data = tuner.read_data()
    print(data)
    ```
-
-4. Send commands to the OBD-II device:
+4. Send commands:
    ```python
    tuner.send_command('YOUR_COMMAND_HERE')
    ```
-
 
 ### Web App
 
@@ -58,10 +50,20 @@ To use Darbot Tuner, follow these steps:
    tuner = DarbotTuner()
    tuner.serve_web_app()
    ```
+2. Open your browser to `http://localhost:5000`.
+3. Use the web app to input OBD-II commands and run built-in actions such as `car_info`, `obd_info`, `freediag`, and `androbd`.
 
-2. Open your web browser and navigate to `http://localhost:5000`.
+### WinUI Desktop App
 
-3. Use the web app to input OBD-II commands and view the results.
+The `DarbotTuner.WinUI` directory contains a WinUI 3 application targeting .NET 9.
+To run the desktop app:
+```sh
+dotnet run --project DarbotTuner.WinUI
+```
+To package as an MSIX installer:
+```sh
+dotnet publish -c Release -p:PublishProfile=DefaultAppx -o publish DarbotTuner.WinUI
+```
 
 
 ### WinUI Desktop App
@@ -87,26 +89,15 @@ A minimal WinUI 3 application is located in the `DarbotTuner.WinUI` folder.
 The UI can launch the Python backend or communicate with it via HTTP on `http://localhost:8000`.
 ### Automated Unit Testing
 
-To run the automated unit tests, follow these steps:
-
-1. Ensure you have installed the required libraries:
-   ```
-   pip install -r requirements.txt
-   ```
-
-2. Run the tests using the following command:
-   ```
-   python -m unittest discover tests
-   ```
-
-The tests are located in the `tests/test_darbot_tuner.py` file.
+To run the automated unit tests:
+```sh
+pip install -r requirements.txt
+python -m unittest discover tests
+```
 
 ## Additional Tools
 
-Darbot Tuner can integrate several third‑party projects for extended
-functionality. Each project includes a `darbot` folder with a PowerShell
-script for setup. Run `install_all_tools.ps1` to execute all scripts or
-specify a subset via the `-Tools` parameter.
+Darbot Tuner can integrate several third‑party projects for extended functionality. Each project includes a `darbot` folder with a PowerShell script for setup. Run `install_all_tools.ps1` to execute all scripts or specify a subset via the `-Tools` parameter.
 
 Integrated projects:
 
@@ -115,17 +106,9 @@ Integrated projects:
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
 
-## Contributing
+## Style Guide
 
-We welcome contributions to Darbot Tuner! To contribute, follow these steps:
-
-1. Fork the repository.
-2. Create a new branch for your feature or bugfix.
-3. Make your changes and commit them with a clear message.
-4. Push your changes to your forked repository.
-5. Create a pull request to the main repository.
-
-Please ensure that your code follows the project's coding standards and includes appropriate tests.
+See [STYLE_GUIDE.md](STYLE_GUIDE.md) for the Retro Cyber Modern Fluent guidelines used throughout this project. The style guide explains how to keep documentation and comments concise and consistent.
 
 ## License
 

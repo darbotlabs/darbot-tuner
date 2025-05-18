@@ -1,12 +1,21 @@
 import bluetooth
-import obd
+import functools
+import json
 import logging
 import os
+import obd
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+from .tools.androbd import AndrOBDRunner
+from .tools import freediag as freediag_tool
 
 try:
     from flask import Flask, request, jsonify
     HAVE_FLASK = True
-except Exception:
+except Exception:  # pragma: no cover - Flask may not be installed
+    Flask = None
+    request = None
+    jsonify = None
     HAVE_FLASK = False
 
 class DarbotTuner:
@@ -14,6 +23,7 @@ class DarbotTuner:
         self.connection = None
         self.logger = logging.getLogger('DarbotTuner')
         logging.basicConfig(level=logging.INFO)
+        self.androbd = AndrOBDRunner()
 
     def connect(self):
         try:
@@ -49,6 +59,15 @@ class DarbotTuner:
             self.logger.error(f"Failed to send command to OBD-II device: {e}")
             raise
 
+    def run_androbd(self, args="--help"):
+        try:
+            result = self.androbd.run(args)
+            self.logger.info(f"Ran AndrOBD with args '{args}': {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"Failed to run AndrOBD: {e}")
+            raise
+
     def expose_to_powershell(self):
         # Placeholder for PowerShell exposure functionality
         pass
@@ -57,10 +76,72 @@ class DarbotTuner:
         # Placeholder for PowerFX exposure functionality
         pass
 
+    def run_freediag_scan(self, args=None):
+        """Run freediag/scantool and return parsed output."""
+        try:
+            result = freediag_tool.run_scantool(args)
+            self.logger.info(f"freediag output: {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"freediag failed: {e}")
+            raise
+
     def start_web_server(self):
-        """Start a dummy web server for testing purposes."""
-        self.logger.info("Starting dummy web server")
-        # No actual server is launched in this environment
+        """Start the web interface for the tuner."""
+        if os.environ.get('DARBOT_TUNER_SKIP_SERVER'):
+            self.logger.info("Starting dummy web server")
+            return
+
+        if self.connection is None:
+            try:
+                self.connect()
+            except Exception:
+                pass
+
+        web_dir = os.path.join(os.path.dirname(__file__), 'web_app')
+        if HAVE_FLASK:
+            app = Flask(__name__, static_folder=web_dir, static_url_path='')
+
+            @app.route('/')
+            def index():
+                return app.send_static_file('index.html')
+
+            @app.route('/api/command', methods=['POST'])
+            def api_command():
+                command = request.json.get('command')
+                try:
+                    response = self.send_command(command)
+                    return jsonify({'response': response})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
+            app.run(host='0.0.0.0', port=5000)
+        else:
+            class Handler(SimpleHTTPRequestHandler):
+                def do_POST(self):
+                    if self.path == '/api/command':
+                        length = int(self.headers.get('Content-Length', 0))
+                        body = self.rfile.read(length)
+                        data = json.loads(body or b'{}')
+                        command = data.get('command')
+                        try:
+                            response = self.server.tuner.send_command(command)
+                            payload = json.dumps({'response': response}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                        self.send_header('Content-Type', 'application/json')
+                        self.end_headers()
+                        self.wfile.write(payload)
+
+            handler_cls = functools.partial(Handler, directory=web_dir)
+            HTTPServer.allow_reuse_address = True
+            server = HTTPServer(('0.0.0.0', 5000), handler_cls)
+            server.tuner = self
+            server.timeout = 0.5
+            for _ in range(5):
+                server.handle_request()
 
     def serve_web_app(self):
         self.start_web_server()

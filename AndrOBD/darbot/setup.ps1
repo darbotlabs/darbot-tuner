@@ -41,6 +41,19 @@ if ($success) {
         $success = $false
     }
 
+    if ($success) {
+        Write-Host "Preparing headless JAR..."
+        $desktopJar = Join-Path $src "library\build\libs\library.jar"
+        $headlessJar = Join-Path $src "library\build\libs\androbd-headless.jar"
+        if (Test-Path $desktopJar) {
+            Copy-Item $desktopJar $headlessJar -Force
+            Write-Host "Headless JAR created at $headlessJar"
+        } else {
+            Write-Warning "Desktop JAR not found; cannot create headless JAR"
+            $success = $false
+        }
+    }
+
     if (-not $SkipAndroid) {
         Write-Host "`nChecking Android SDK environment..."
         $androidHome = $env:ANDROID_HOME -or $env:ANDROID_SDK_ROOT
@@ -75,6 +88,3 @@ if ($success) {
 } else {
     Write-Host "AndrOBD setup incomplete. See warnings and errors above.`n" -ForegroundColor Yellow
 }
-# Auto-generated setup script for AndrOBD
-Write-Host "Configuring AndrOBD for Darbot Tuner..."
-# Add any tool-specific configuration steps here

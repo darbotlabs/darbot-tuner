@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Darbot Tuner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
@@ -14,6 +17,14 @@
             <input type="text" id="command" name="command" required>
             <button type="submit">Send Command</button>
         </form>
+
+        <div id="actions">
+            <button id="car-info-btn" type="button">Car Info</button>
+            <button id="obd-info-btn" type="button">OBD Info</button>
+            <button id="scan-btn" type="button">Run Scan</button>
+            <button id="androbd-btn" type="button">Run AndrOBD</button>
+            <button id="can-ref-btn" type="button">CAN Reference</button>
+        </div>
         <div id="result"></div>
     </div>
     <script src="static/script.js"></script>

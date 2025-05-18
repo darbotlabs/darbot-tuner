@@ -28,6 +28,15 @@ As of 2021/02 , freediag should run at least on these setups:
 - Windows XP if compiled with mingw or borland compilers
 - Anything linux-based that supports serial ports (physical or USB-based)
 
+<<<<<<< HEAD
+## Prerequisites
+
+Building freediag requires `cmake` and a C/C++ compiler toolchain available in your `PATH`.
+=======
+### Prerequisites
+
+- CMake and a compatible C/C++ compiler must be installed to build the project.
+>>>>>>> origin/codex/update-installation-scripts-and-documentation
 
 ## Compilation/Installation
 

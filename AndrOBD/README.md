@@ -25,6 +25,17 @@ It is open source and completely free. The application also has a built in Demo 
 
 [<img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/com.fr3ts0n.ecu.gui.androbd/)
 
+<<<<<<< HEAD
+## Prerequisites
+
+AndrOBD requires a Java Runtime Environment (JRE) to build or run the application.
+Ensure `java` is available in your `PATH` before attempting to use the tool.
+=======
+### Prerequisites
+
+- Java 8 or newer must be installed and available in your `PATH`.
+>>>>>>> origin/codex/update-installation-scripts-and-documentation
+
 ##  Features
 
 #### Connection types
