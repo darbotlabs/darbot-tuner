@@ -132,5 +132,16 @@ class TestDarbotTuner(unittest.TestCase):
         self.assertEqual(response.status_code, 200, "Failed to load web app script")
         self.assertIn('document.addEventListener', response.text, "Web app script content mismatch")
 
+    def test_canbus_reference_page(self):
+        def run_server():
+            self.tuner.serve_web_app()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/reference/canbus')
+        self.assertEqual(response.status_code, 200, "Failed to load CAN bus reference page")
+
 if __name__ == '__main__':
     unittest.main()
