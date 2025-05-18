@@ -97,7 +97,7 @@ class TestDarbotTuner(unittest.TestCase):
         self.assertEqual(response.status_code, 200, "Failed to get car info via web server")
         self.assertIsInstance(response.json(), dict)
 
-    def test_api_obdinfo(self):
+    def test_api_androbd(self):
         def run_server():
             self.tuner.start_web_server()
 
@@ -105,9 +105,9 @@ class TestDarbotTuner(unittest.TestCase):
         server_thread.daemon = True
         server_thread.start()
 
-        response = requests.get('http://localhost:5000/api/obdinfo')
-        self.assertEqual(response.status_code, 200, "Failed to get obd info via web server")
-        self.assertIsInstance(response.json(), dict)
+        response = requests.post('http://localhost:5000/api/androbd', json={'args': '--version'})
+        self.assertEqual(response.status_code, 200, "Failed to access AndrOBD endpoint")
+        self.assertIn('response', response.json(), "Invalid AndrOBD endpoint response")
 
     def test_serve_web_app(self):
         response = self._run_with_server(

@@ -6,7 +6,7 @@ import os
 import obd
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
-from .tools import car_info, obd_info, run_scan, run_androbd
+from .tools.androbd import AndrOBDRunner
 
 try:
     from flask import Flask, request, jsonify
@@ -22,6 +22,7 @@ class DarbotTuner:
         self.connection = None
         self.logger = logging.getLogger('DarbotTuner')
         logging.basicConfig(level=logging.INFO)
+        self.androbd = AndrOBDRunner()
 
     def connect(self):
         try:
@@ -55,6 +56,15 @@ class DarbotTuner:
             return response.value
         except Exception as e:
             self.logger.error(f"Failed to send command to OBD-II device: {e}")
+            raise
+
+    def run_androbd(self, args="--help"):
+        try:
+            result = self.androbd.run(args)
+            self.logger.info(f"Ran AndrOBD with args '{args}': {result}")
+            return result
+        except Exception as e:
+            self.logger.error(f"Failed to run AndrOBD: {e}")
             raise
 
     def expose_to_powershell(self):
