@@ -84,10 +84,8 @@ class DarbotTuner:
                 # Connection errors should not prevent the UI from starting
                 pass
 
-        web_app_dir = os.path.join(os.path.dirname(__file__), 'web_app')
-
         if HAVE_FLASK:
-            app = Flask(__name__, static_folder=web_app_dir, static_url_path='')
+            app = Flask(__name__, static_folder='web_app', static_url_path='')
 
             @app.route('/')
             def index():
@@ -99,13 +97,13 @@ class DarbotTuner:
                 try:
                     response = self.send_command(command)
                     return jsonify({'response': response})
-                except Exception as e:  # pragma: no cover - network errors
+                except Exception as e:
                     return jsonify({'error': str(e)}), 500
 
             app.run(host='0.0.0.0', port=5000)
         else:
             class Handler(SimpleHTTPRequestHandler):
-                def do_POST(self):  # pragma: no cover - network errors
+                def do_POST(self):
                     if self.path == '/api/command':
                         length = int(self.headers.get('Content-Length', 0))
                         body = self.rfile.read(length)
@@ -122,7 +120,7 @@ class DarbotTuner:
                         self.end_headers()
                         self.wfile.write(payload)
 
-            handler_cls = functools.partial(Handler, directory=web_app_dir)
+            handler_cls = functools.partial(Handler, directory='web_app')
             HTTPServer.allow_reuse_address = True
             server = HTTPServer(('0.0.0.0', 5000), handler_cls)
             server.tuner = self
