@@ -1,10 +1,15 @@
-import bluetooth
 import functools
 import json
 import logging
 import os
 import obd
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+
+# Optional bluetooth import
+try:
+    import bluetooth
+except ImportError:
+    bluetooth = None
 
 from .tools.androbd import AndrOBDRunner
 from .tools import freediag as freediag_tool

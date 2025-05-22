@@ -21,6 +21,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#define strcasecmp _stricmp
+#endif
+#include <string.h>
+
 #include "libcli.h"
 
 #ifdef HAVE_LIBREADLINE

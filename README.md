@@ -4,21 +4,35 @@ Darbot Tuner is a tool designed to extend the capabilities of Bluetooth OBD-II r
 
 ## Installation
 
-To install Darbot Tuner, follow these steps:
+To install Darbot Tuner and all its dependencies, follow these steps:
 
 1. Clone the repository:
    ```sh
    git clone https://github.com/darbotlabs/darbot-tuner.git
    cd darbot-tuner
    ```
-2. Install the required libraries:
-   ```sh
-   pip install -r requirements.txt
+
+2. Install prerequisites:
+   - Python 3.8 or higher
+   - Java Runtime Environment (JRE) for AndrOBD
+   - CMake for freediag
+   - Git with Git Bash for CarHackingTools
+
+3. Use the installation script to set up all components:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install_all_tools.ps1
    ```
-3. Install the package:
-   ```sh
-   python setup.py install
+     This script will:
+   - Clone all required repositories (AndrOBD, freediag, CarHackingTools, awesome-canbus)
+   - Install Python dependencies
+   - Install the darbot-tuner package
+
+4. Verify installation:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File test_installation.ps1
    ```
+
+For detailed installation instructions and troubleshooting tips, see [INSTALL.md](INSTALL.md).
 
 ## Usage
 
@@ -75,7 +89,6 @@ To package as an MSIX installer:
 dotnet publish -c Release -p:PublishProfile=DefaultAppx -o publish DarbotTuner.WinUI
 ```
 
-
 ### WinUI Desktop App
 
 A minimal WinUI 3 application is located in the `DarbotTuner.WinUI` folder.
@@ -97,6 +110,7 @@ A minimal WinUI 3 application is located in the `DarbotTuner.WinUI` folder.
    ```
 
 The UI can launch the Python backend or communicate with it via HTTP on `http://localhost:8000`.
+
 ### Automated Unit Testing
 
 To run the automated unit tests:

@@ -3,6 +3,9 @@ param(
     [switch]$Force = $false
 )
 
+# This script installs all the required tools and dependencies for darbot-tuner
+# It clones the required repositories, installs dependencies, and sets up the package
+
 # Repository URLs
 $repoUrls = @{
     'awesome-canbus'  = 'https://github.com/iDoka/awesome-canbus'
@@ -101,14 +104,12 @@ foreach ($tool in $Tools) {
         }
     } else {
         Write-Host "$tool repository already present."
-    }
-
-    # Install tool specific dependencies
+    }    # Install tool specific dependencies
     $reqFiles = @(
-        Join-Path $toolPath 'requirements.txt',
-        Join-Path $toolPath 'DEPENDENCIES.txt',
-        Join-Path $toolPath 'darbot/requirements.txt',
-        Join-Path $toolPath 'darbot/DEPENDENCIES.txt'
+        (Join-Path $toolPath 'requirements.txt'),
+        (Join-Path $toolPath 'DEPENDENCIES.txt'),
+        (Join-Path $toolPath 'darbot/requirements.txt'),
+        (Join-Path $toolPath 'darbot/DEPENDENCIES.txt')
     )
     foreach ($req in $reqFiles) {
         if (Test-Path $req) {

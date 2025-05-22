@@ -99,6 +99,7 @@ configure_file ( diag_config.c.in diag_config.c)
 if(WIN32)
 	set (OS_DIAGTTY "diag_tty_win.c")
 	set (OS_DIAGOS "diag_os_win.c")
+	set (OS_DIAGCOMPAT "win32_compat.c")
 	set (FREEDIAG_RC "freediag.rc")
 	set (DIAG_TEST_RC "diag_test.rc")
 	enable_language (RC)
@@ -113,7 +114,7 @@ endif()
 ### build source file lists (useful later)
 set (LIBDIAG_SRCS ${DL0_SRCS} ${DL2_SRCS}
 	${CMAKE_CURRENT_BINARY_DIR}/diag_config.c
-	${OS_DIAGTTY} ${OS_DIAGOS}
+	${OS_DIAGTTY} ${OS_DIAGOS} ${OS_DIAGCOMPAT}
 	diag_l0.c diag_l1.c diag_l2.c diag_l3.c
 	diag_l3_saej1979.c diag_l3_iso14230.c diag_l3_vag.c
 	diag_l7_d2.c diag_l7_kwp71.c
