@@ -56,6 +56,10 @@ For detailed installation instructions and troubleshooting tips, see [INSTALL.md
    ```python
    tuner.send_command('YOUR_COMMAND_HERE')
    ```
+5. Connect to a Holley Sniper EFI unit:
+   ```python
+   tuner.connect_sniper('00:11:22:33:44:55')
+   ```
 
 ### Web App
 
@@ -129,6 +133,7 @@ Integrated projects:
 * [freediag](https://github.com/fenugrec/freediag)
 * [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
 * [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
+* Holley Sniper Bluetooth support
 
 ## Style Guide
 
