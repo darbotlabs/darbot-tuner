@@ -2,20 +2,47 @@
     x:Class="DarbotTuner.WinUI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-
-        
     xmlns:local="using:DarbotTuner.WinUI"
-    Title="Darbot Tuner">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-        <Button x:Name="LaunchBackendButton" Content="Launch Backend" Click="LaunchBackendButton_Click"/>
-        <TextBlock x:Name="StatusText" Text="Idle"/>
-
-      
     Title="Darbot Tuner"
-    Height="350" Width="525">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Button x:Name="LaunchButton" Content="Launch Python Backend" Click="LaunchButton_Click"/>
-
-      
-    </StackPanel>
+    Height="450" Width="800">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <TextBlock 
+            Text="Darbot Tuner" 
+            Style="{StaticResource TitleTextBlockStyle}" 
+            Margin="20,20,20,10"
+            HorizontalAlignment="Center"/>
+            
+        <TabControl Grid.Row="1" Margin="20">
+            <TabItem Header="Dashboard">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="20">
+                    <Button x:Name="ConnectButton" Content="Connect to OBD-II" Click="ConnectButton_Click" Width="200"/>
+                    <Button x:Name="LaunchBackendButton" Content="Launch Python Backend" Click="LaunchBackendButton_Click" Width="200"/>
+                    <TextBlock x:Name="StatusText" Text="Idle" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="AndrOBD">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="AndrOBD Integration" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,20"/>
+                    <Button x:Name="LaunchAndrOBDButton" Content="Launch AndrOBD" Click="LaunchAndrOBDButton_Click" Width="200"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="FreeDiag">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="FreeDiag Integration" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,20"/>
+                    <Button x:Name="LaunchFreeDiagButton" Content="Launch FreeDiag" Click="LaunchFreeDiagButton_Click" Width="200"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Car Hacking Tools">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Car Hacking Tools" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,20"/>
+                    <Button x:Name="LaunchCarHackingButton" Content="Launch Car Hacking Tools" Click="LaunchCarHackingButton_Click" Width="200"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </Grid>
 </Window>

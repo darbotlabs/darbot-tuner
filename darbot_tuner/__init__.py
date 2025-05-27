@@ -135,6 +135,14 @@ class DarbotTuner:
             @app.route('/')
             def index():
                 return app.send_static_file('index.html')
+                
+            @app.route('/api/connect', methods=['GET'])
+            def api_connect():
+                try:
+                    self.connect()
+                    return jsonify({'status': 'connected'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
 
             @app.route('/api/command', methods=['POST'])
             def api_command():
@@ -144,6 +152,14 @@ class DarbotTuner:
                     return jsonify({'response': response})
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/status', methods=['GET'])
+            def api_status():
+                connected = self.connection is not None
+                return jsonify({
+                    'connected': connected,
+                    'device': str(self.connection.port) if connected else None
+                })
 
             app.run(host='0.0.0.0', port=5000)
         else:
