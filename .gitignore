@@ -34,3 +34,5 @@ ENV/
 # OS related
 .DS_Store
 Thumbs.db
+
+.fake

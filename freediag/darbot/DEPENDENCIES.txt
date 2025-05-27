@@ -1,3 +1,0 @@
-CMake
-Make
-GCC or MinGW

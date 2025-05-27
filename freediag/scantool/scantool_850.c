@@ -701,10 +701,9 @@ static void interpret_value(enum l7_namespace ns, uint16_t addr, UNUSED(int len)
 		/* Full scale should be 1023, although highest value seen in
 		   bench testing was 1020 */
 		volts = ((float)buf[0]*256+buf[1])*5/1023;
-		printf_livedata("ATF temperature sensor voltage: %.2f V", volts);
-		/* Avoid divide by zero below */
+		printf_livedata("ATF temperature sensor voltage: %.2f V", volts);		/* Avoid divide by zero below */
 		if (5.0f-volts == 0.0f) {
-			volts = 4.999;
+			volts = 4.999f;
 		}
 		/* Input has 1k to +5V, sensor acts as a potential divider */
 		printf_livedata("ATF temperature sensor resistance: %u ohms", (unsigned)((1000.0f*volts)/(5.0f-volts)));
