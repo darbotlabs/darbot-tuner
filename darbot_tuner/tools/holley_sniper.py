@@ -1,5 +1,27 @@
 """Simple Holley Sniper Bluetooth interface."""
-import bluetooth
+try:
+    import bluetooth
+    HAS_BLUETOOTH = True
+except ImportError:
+    HAS_BLUETOOTH = False
+    # Create a dummy bluetooth module for testing
+    class BluetoothSocket:
+        def __init__(self, *args):
+            pass
+        def connect(self, *args):
+            raise ConnectionError("Bluetooth module not available")
+        def send(self, *args):
+            raise ConnectionError("Bluetooth module not available")
+        def recv(self, *args):
+            raise ConnectionError("Bluetooth module not available")
+        def close(self):
+            pass
+            
+    class DummyBluetooth:
+        RFCOMM = 1
+        BluetoothSocket = BluetoothSocket
+        
+    bluetooth = DummyBluetooth()
 
 class HolleySniper:
     """Communicate with Holley Sniper EFI over Bluetooth."""
