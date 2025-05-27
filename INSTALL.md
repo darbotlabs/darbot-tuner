@@ -1,13 +1,13 @@
 # Darbot Tuner Installation Guide
 
-This document provides detailed instructions for installing and configuring darbot-tuner.
+This document provides detailed instructions for installing and configuring Darbot Tuner, a comprehensive vehicle diagnostics and tuning platform that integrates multiple tools.
 
 ## Prerequisites
 
-Before installing darbot-tuner, ensure you have the following prerequisites:
+Before installing Darbot Tuner, ensure you have the following prerequisites:
 
 1. **Python 3.8+**
-   - Required for running the darbot-tuner package
+   - Required for running the Darbot Tuner package
    - Download from [python.org](https://www.python.org/downloads/)
 
 2. **Java Runtime Environment (JRE) or JDK**
@@ -25,6 +25,11 @@ Before installing darbot-tuner, ensure you have the following prerequisites:
 5. **Visual Studio or Build Tools**
    - Required for compiling C/C++ code for freediag
    - Download Build Tools from [Visual Studio Downloads](https://visualstudio.microsoft.com/downloads/)
+
+6. **Bluetooth Support**
+   - Optional: For Bluetooth OBD-II and Holley Sniper connectivity
+   - Required packages: PyBluez (`pip install pybluez`)
+   - On Windows, you may need to install additional drivers for your Bluetooth adapter
 
 ## Installation Steps
 
@@ -58,13 +63,75 @@ If the automatic installation fails, follow these steps:
 
 3. Install Python dependencies:
    ```powershell
-   python -m pip install requests flask obd
+   python -m pip install -r requirements.txt
    ```
 
-4. Install darbot-tuner package:
+4. Install optional Bluetooth support:
+   ```powershell
+   python -m pip install pybluez
+   ```
+
+5. Install Darbot Tuner package:
    ```powershell
    python setup.py install
    ```
+
+## Running the Application
+
+### Web Interface
+
+1. Start the web server:
+   ```python
+   from darbot_tuner import DarbotTuner
+   tuner = DarbotTuner()
+   tuner.serve_web_app()
+   ```
+   
+2. Open your browser to `http://localhost:5000`
+
+3. Use the web app's navigation menu to access all integrated tools:
+   - Dashboard: Shows real-time vehicle data
+   - AndrOBD: Interface with the AndrOBD tool
+   - FreeDiag: Access the FreeDiag scanning tool
+   - Car Hacking: Tools from the CarHackingTools repository
+   - LLM Analysis: Natural language analysis of vehicle data
+
+### WinUI Desktop App
+
+1. Build the WinUI app:
+   ```powershell
+   dotnet build DarbotTuner.WinUI
+   ```
+
+2. Run the WinUI app:
+   ```powershell
+   dotnet run --project DarbotTuner.WinUI
+   ```
+
+## Connecting to OBD-II Devices
+
+### Bluetooth OBD-II Adapters
+
+1. In the web app, navigate to the Dashboard
+2. Click "Scan for Devices" to find Bluetooth OBD-II adapters
+3. Select your device from the dropdown list
+4. Click "Connect"
+
+### USB/Serial OBD-II Adapters
+
+1. Plug in your OBD-II adapter
+2. Go to Settings > Connection
+3. Enter the COM port (or leave as "Auto" to auto-detect)
+4. Click "Connect" on the Dashboard
+
+## Using the LLM Analysis Feature
+
+The LLM Analysis feature allows you to ask natural language questions about your vehicle's data:
+
+1. Make sure you're connected to your OBD-II device
+2. Go to the LLM Analysis tab
+3. Type a question like "How is my engine performing?" or "What's my fuel efficiency?"
+4. The system will analyze your vehicle data and provide insights
 
 ## Troubleshooting
 
@@ -86,6 +153,11 @@ If the automatic installation fails, follow these steps:
 5. **Git Bash not found**
    - Add Git's bin directory to your PATH: `$env:PATH += ";C:\Program Files\Git\bin"`
 
+6. **Bluetooth connectivity issues**
+   - Ensure your Bluetooth adapter is enabled and functioning correctly
+   - Some OBD-II adapters require pairing in the system Bluetooth settings before use
+   - Try reinstalling PyBluez or updating your Bluetooth drivers
+
 ### Testing the Installation
 
 Run the validation script to check if all components are correctly installed:
@@ -96,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File test_installation.ps1
 
 This script will check for:
 - Python dependencies
-- darbot-tuner package
+- Darbot Tuner package
 - Repository directories
 - Binary files
 - Prerequisites for each tool
