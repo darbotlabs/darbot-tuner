@@ -2,18 +2,22 @@ import functools
 import json
 import logging
 import os
+import subprocess
 import obd
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 # Optional bluetooth import
 try:
     import bluetooth
+    HAS_BLUETOOTH = True
 except ImportError:
     bluetooth = None
+    HAS_BLUETOOTH = False
 
 from .tools.androbd import AndrOBDRunner
 from .tools.holley_sniper import HolleySniper
 from .tools import freediag as freediag_tool
+from .tools import car_info, obd_info
 
 try:
     from flask import Flask, request, jsonify
@@ -31,14 +35,52 @@ class DarbotTuner:
         logging.basicConfig(level=logging.INFO)
         self.androbd = AndrOBDRunner()
         self.sniper = HolleySniper()
+        self.llm_prompt_template = "Analyze the following vehicle sensor data and provide insights: {data}"
+        self.bluetooth_devices = []
 
-    def connect(self):
+    def connect(self, port=None):
         try:
-            self.connection = obd.OBD()
-            self.logger.info("Connected to OBD-II device")
+            self.connection = obd.OBD(portstr=port)
+            self.logger.info(f"Connected to OBD-II device on {self.connection.port}")
+            return True
         except Exception as e:
             self.logger.error(f"Failed to connect to OBD-II device: {e}")
             raise
+
+    def disconnect(self):
+        try:
+            if self.connection:
+                # OBD library doesn't have an explicit disconnect method,
+                # but we can close the connection's port
+                if hasattr(self.connection, 'close'):
+                    self.connection.close()
+                elif hasattr(self.connection, '_port') and hasattr(self.connection._port, 'close'):
+                    self.connection._port.close()
+                self.connection = None
+                self.logger.info("Disconnected from OBD-II device")
+                return True
+            return False
+        except Exception as e:
+            self.logger.error(f"Error during disconnect: {e}")
+            raise
+
+    def scan_bluetooth(self):
+        """Scan for available Bluetooth devices."""
+        devices = []
+        try:
+            if HAS_BLUETOOTH:
+                self.logger.info("Scanning for Bluetooth devices...")
+                nearby_devices = bluetooth.discover_devices(duration=8, lookup_names=True)
+                for addr, name in nearby_devices:
+                    device = {"address": addr, "name": name or "Unknown"}
+                    devices.append(device)
+                    self.logger.info(f"Found Bluetooth device: {name} ({addr})")
+                self.bluetooth_devices = devices
+            else:
+                self.logger.warning("Bluetooth not available. Make sure pybluez is installed.")
+        except Exception as e:
+            self.logger.error(f"Error scanning for Bluetooth devices: {e}")
+        return devices
 
     def connect_sniper(self, address: str, port: int = 1):
         """Connect to a Holley Sniper EFI unit over Bluetooth."""
@@ -89,6 +131,57 @@ class DarbotTuner:
             self.logger.error(f"Failed to send command to OBD-II device: {e}")
             raise
 
+    def get_all_sensor_data(self):
+        """Get data from all available sensors."""
+        if not self.connection:
+            self.logger.error("No connection to OBD-II device")
+            raise Exception("No connection to OBD-II device")
+            
+        results = {}
+        for command in self.connection.supported_commands:
+            try:
+                response = self.connection.query(command)
+                if response.value is not None:
+                    results[command.name] = {
+                        'value': str(response.value),
+                        'unit': str(response.unit) if hasattr(response, 'unit') else None
+                    }
+            except Exception as e:
+                self.logger.debug(f"Failed to query {command.name}: {e}")
+                
+        return results
+
+    def analyze_with_llm(self, message, sensor_data=None):
+        """Analyze vehicle data with LLM integration."""
+        try:
+            if not sensor_data and self.connection:
+                sensor_data = self.get_all_sensor_data()
+                
+            # This is a simplified implementation. In a real app, you'd connect to an actual LLM API
+            # For now, we'll just return a simulated response
+            if not sensor_data:
+                return "I don't have any sensor data to analyze. Please connect to your vehicle first."
+                
+            # Simple response generation based on the data available
+            response = f"Based on your message: '{message}'\n\nHere's what I found in your vehicle data:\n"
+            
+            if sensor_data.get("RPM"):
+                rpm = sensor_data["RPM"]["value"]
+                response += f"- Engine RPM: {rpm}\n"
+                
+            if sensor_data.get("SPEED"):
+                speed = sensor_data["SPEED"]["value"]
+                response += f"- Vehicle speed: {speed}\n"
+                
+            if sensor_data.get("COOLANT_TEMP"):
+                temp = sensor_data["COOLANT_TEMP"]["value"]
+                response += f"- Coolant temperature: {temp}\n"
+                
+            return response
+        except Exception as e:
+            self.logger.error(f"LLM analysis failed: {e}")
+            raise
+
     def run_androbd(self, args="--help"):
         try:
             result = self.androbd.run(args)
@@ -109,7 +202,7 @@ class DarbotTuner:
     def run_freediag_scan(self, args=None):
         """Run freediag/scantool and return parsed output."""
         try:
-            result = freediag_tool.run_scantool(args)
+            result = freediag_tool.run_scan(args)
             self.logger.info(f"freediag output: {result}")
             return result
         except Exception as e:
@@ -143,6 +236,22 @@ class DarbotTuner:
                     return jsonify({'status': 'connected'})
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/disconnect', methods=['GET'])
+            def api_disconnect():
+                try:
+                    self.disconnect()
+                    return jsonify({'status': 'disconnected'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/scan', methods=['GET'])
+            def api_scan():
+                try:
+                    devices = self.scan_bluetooth()
+                    return jsonify({'devices': devices})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
 
             @app.route('/api/command', methods=['POST'])
             def api_command():
@@ -160,6 +269,65 @@ class DarbotTuner:
                     'connected': connected,
                     'device': str(self.connection.port) if connected else None
                 })
+                
+            @app.route('/api/sensors', methods=['GET'])
+            def api_sensors():
+                try:
+                    data = self.get_all_sensor_data()
+                    return jsonify({'data': data})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/launch/androbd', methods=['POST'])
+            def api_launch_androbd():
+                try:
+                    # Run in a new process so it doesn't block the server
+                    subprocess.Popen(["python", "-m", "darbot_tuner.tools.androbd"])
+                    return jsonify({'status': 'launched'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/launch/freediag', methods=['POST'])
+            def api_launch_freediag():
+                try:
+                    result = self.run_freediag_scan()
+                    return jsonify({'output': result})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/tools/car_info', methods=['GET'])
+            def api_car_info():
+                try:
+                    info = car_info()
+                    return jsonify({'info': info})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/tools/obd_info', methods=['GET'])
+            def api_obd_info():
+                try:
+                    info = obd_info()
+                    return jsonify({'info': info})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/tools/launch', methods=['POST'])
+            def api_launch_tool():
+                tool = request.json.get('tool')
+                try:
+                    # This would integrate with specific tools based on selection
+                    return jsonify({'status': f'Tool {tool} functionality not yet implemented'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/llm/analyze', methods=['POST'])
+            def api_llm_analyze():
+                message = request.json.get('message')
+                try:
+                    response = self.analyze_with_llm(message)
+                    return jsonify({'response': response})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
 
             app.run(host='0.0.0.0', port=5000)
         else:
