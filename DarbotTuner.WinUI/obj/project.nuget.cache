@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "dgSpecHash": "mWUJq3nQxPs=",
+  "success": true,
+  "projectFilePath": "G:\\Github\\new\\darbot-tuner\\darbot-tuner\\DarbotTuner.WinUI\\DarbotTuner.WinUI.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.windows.sdk.buildtools\\10.0.22621.756\\microsoft.windows.sdk.buildtools.10.0.22621.756.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.windowsappsdk\\1.5.240227000\\microsoft.windowsappsdk.1.5.240227000.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.netcore.app.ref\\9.0.3\\microsoft.netcore.app.ref.9.0.3.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\9.0.3\\microsoft.windowsdesktop.app.ref.9.0.3.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\9.0.3\\microsoft.aspnetcore.app.ref.9.0.3.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.netcore.app.host.win-x64\\9.0.3\\microsoft.netcore.app.host.win-x64.9.0.3.nupkg.sha512",
+    "C:\\Users\\darbot\\.nuget\\packages\\microsoft.windows.sdk.net.ref\\10.0.19041.57\\microsoft.windows.sdk.net.ref.10.0.19041.57.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1603",
+      "level": "Warning",
+      "message": "DarbotTuner.WinUI depends on Microsoft.WindowsAppSDK (>= 1.5.0) but Microsoft.WindowsAppSDK 1.5.0 was not found. Microsoft.WindowsAppSDK 1.5.240227000 was resolved instead.",
+      "projectPath": "G:\\Github\\new\\darbot-tuner\\darbot-tuner\\DarbotTuner.WinUI\\DarbotTuner.WinUI.csproj",
+      "warningLevel": 1,
+      "filePath": "G:\\Github\\new\\darbot-tuner\\darbot-tuner\\DarbotTuner.WinUI\\DarbotTuner.WinUI.csproj",
+      "libraryId": "Microsoft.WindowsAppSDK",
+      "targetGraphs": [
+        "net9.0-windows10.0.19041"
+      ]
+    }
+  ]
+}
