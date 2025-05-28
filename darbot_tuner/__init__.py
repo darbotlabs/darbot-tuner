@@ -1,4 +1,3 @@
-import bluetooth
 import functools
 import json
 import logging
@@ -6,7 +5,14 @@ import os
 import obd
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
+# Optional bluetooth import
+try:
+    import bluetooth
+except ImportError:
+    bluetooth = None
+
 from .tools.androbd import AndrOBDRunner
+from .tools.holley_sniper import HolleySniper
 from .tools import freediag as freediag_tool
 
 try:
@@ -24,6 +30,7 @@ class DarbotTuner:
         self.logger = logging.getLogger('DarbotTuner')
         logging.basicConfig(level=logging.INFO)
         self.androbd = AndrOBDRunner()
+        self.sniper = HolleySniper()
 
     def connect(self):
         try:
@@ -32,6 +39,29 @@ class DarbotTuner:
         except Exception as e:
             self.logger.error(f"Failed to connect to OBD-II device: {e}")
             raise
+
+    def connect_sniper(self, address: str, port: int = 1):
+        """Connect to a Holley Sniper EFI unit over Bluetooth."""
+        try:
+            self.sniper.connect(address, port)
+            self.logger.info("Connected to Holley Sniper")
+        except Exception as e:
+            self.logger.error(f"Failed to connect to Holley Sniper: {e}")
+            raise
+
+    def sniper_send(self, data: bytes) -> bytes:
+        """Send raw bytes to the Holley Sniper EFI."""
+        try:
+            resp = self.sniper.send(data)
+            self.logger.info("Sent data to Holley Sniper")
+            return resp
+        except Exception as e:
+            self.logger.error(f"Failed to send data to Holley Sniper: {e}")
+            raise
+
+    def disconnect_sniper(self) -> None:
+        """Disconnect from the Holley Sniper EFI."""
+        self.sniper.disconnect()
 
     def read_data(self):
         if not self.connection:

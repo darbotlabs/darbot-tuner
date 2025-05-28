@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DarbotTuner.WinUI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+211876940b0cf8c9fa742badff4511049c61ddbb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+df6316178063fb15317c5fb6f6f9b9c11e2d3961")]
 [assembly: System.Reflection.AssemblyProductAttribute("DarbotTuner.WinUI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DarbotTuner.WinUI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

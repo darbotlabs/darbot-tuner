@@ -8,11 +8,6 @@
 
 <p align="center"><img src="https://github.com/iDoka/awesome-canbus/raw/main/media/can_logo.png" alt="CAN logo"/></p>
 
-## Prerequisites
-
-This repository is a curated list of resources and does not require any special software.
-`git` is sufficient to clone the project locally.
-
 <!--<p align="center">
 <img src="https://github.com/iDoka/awesome-canbus/raw/main/media/can_logo.png" alt="CAN logo"/>
 </p>-->
@@ -39,10 +34,6 @@ This curated list helps a reverse engineering CAN bus devices with lightly speci
 > Items marked as "🔝" are highly recommended.
 
 Permanent URL to this list: https://github.com/iDoka/awesome-canbus
-
-## Prerequisites
-
-- Git is required to clone this repository.
 
 
 ## Contents

@@ -47,6 +47,30 @@ $testResults = @{
         "Status" = "Not checked"
         "Details" = ""
     }
+    "AndrOBD Prerequisites" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "Freediag Prerequisites" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "CarHackingTools Prerequisites" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "Freediag Binary" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
+    "AndrOBD JAR" = @{
+        "Status" = "Not checked" 
+        "Details" = ""
+    }
+    "CarHackingTools Scripts" = @{
+        "Status" = "Not checked"
+        "Details" = ""
+    }
 }
 
 # ANSI color codes for rich output
