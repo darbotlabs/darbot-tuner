@@ -13,6 +13,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        base.OnLaunched(args);
         window = new MainWindow();
         window.Activate();
     }
