@@ -1,65 +1,34 @@
 # Darbot Tuner
 
-Darbot Tuner is a tool designed to extend the capabilities of Bluetooth OBD-II readers to Large Language Models (LLMs). It provides full functionality covering the majority of Bluetooth OBD-II functionality as an MCP tool within this connector.
+Darbot Tuner is a comprehensive platform designed to extend the capabilities of OBD-II diagnostic systems by integrating multiple powerful tools into a single, unified interface with Large Language Model (LLM) integration. It provides full functionality covering the majority of OBD-II diagnostic capabilities as an MCP tool within this connector.
+
+## Features
+
+- **Unified Interface**: Combines multiple vehicle diagnostic tools into a single platform
+- **Bluetooth OBD-II**: Connect to your vehicle using Bluetooth OBD-II adapters
+- **LLM Integration**: Use natural language to analyze vehicle data and get meaningful insights
+- **Real-time Data**: Monitor vehicle sensors and performance in real-time
+- **Advanced Diagnostics**: Access specialized tools for deep vehicle analysis
+- **Cross-Platform**: Available as both a web app and a desktop application
 
 ## Installation
 
-To install Darbot Tuner and all its dependencies, follow these steps:
+See [INSTALL.md](INSTALL.md) for detailed installation instructions.
 
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/darbotlabs/darbot-tuner.git
-   cd darbot-tuner
-   ```
+Quick installation:
 
-2. Install prerequisites:
-   - Python 3.8 or higher
-   - Java Runtime Environment (JRE) for AndrOBD
-   - CMake for freediag
-   - Git with Git Bash for CarHackingTools
+```sh
+# Install Python dependencies
+pip install -r requirements.txt
 
-3. Use the installation script to set up all components:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File install_all_tools.ps1
-   ```
-     This script will:
-   - Clone all required repositories (AndrOBD, freediag, CarHackingTools, awesome-canbus)
-   - Install Python dependencies
-   - Install the darbot-tuner package
+# Install Darbot Tuner
+python setup.py install
 
-4. Verify installation:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File test_installation.ps1
-   ```
-
-For detailed installation instructions and troubleshooting tips, see [INSTALL.md](INSTALL.md).
+# Install all integrated tools
+powershell -ExecutionPolicy Bypass -File install_all_tools.ps1
+```
 
 ## Usage
-
-### Python
-
-1. Import the `DarbotTuner` class in your Python script:
-   ```python
-   from darbot_tuner import DarbotTuner
-   ```
-2. Create an instance and connect:
-   ```python
-   tuner = DarbotTuner()
-   tuner.connect()
-   ```
-3. Read data:
-   ```python
-   data = tuner.read_data()
-   print(data)
-   ```
-4. Send commands:
-   ```python
-   tuner.send_command('YOUR_COMMAND_HERE')
-   ```
-5. Connect to a Holley Sniper EFI unit:
-   ```python
-   tuner.connect_sniper('00:11:22:33:44:55')
-   ```
 
 ### Web App
 
@@ -69,7 +38,12 @@ For detailed installation instructions and troubleshooting tips, see [INSTALL.md
    tuner.serve_web_app()
    ```
 2. Open your browser to `http://localhost:5000`.
-3. Use the web app to input OBD-II commands and run built-in actions such as `car_info`, `obd_info`, `freediag`, and `androbd`.
+3. Use the web app's navigation menu to access all integrated tools:
+   - **Dashboard**: Real-time vehicle monitoring with gauges and statistics
+   - **AndrOBD**: Interface with the AndrOBD tool for advanced diagnostics
+   - **FreeDiag**: Access the FreeDiag scanning tool for detailed vehicle communication
+   - **Car Hacking**: Tools from the CarHackingTools repository
+   - **LLM Analysis**: Natural language analysis of vehicle data using LLM integration
 
 ### Building the Web App
 
@@ -93,47 +67,40 @@ To package as an MSIX installer:
 dotnet publish -c Release -p:PublishProfile=DefaultAppx -o publish DarbotTuner.WinUI
 ```
 
-### WinUI Desktop App
+## Integrated Tools
 
-A minimal WinUI 3 application is located in the `DarbotTuner.WinUI` folder.
+Darbot Tuner integrates several third‑party projects for extended functionality:
 
-1. Restore and build the project:
-   ```
-   dotnet restore DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
-   dotnet build DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
-   ```
+* **[awesome-canbus](https://github.com/iDoka/awesome-canbus)**: Comprehensive CAN bus information and resources
+* **[freediag](https://github.com/fenugrec/freediag)**: Vehicle diagnostic communication tool
+* **[CarHackingTools](https://github.com/jgamblin/CarHackingTools)**: Collection of tools for vehicle security analysis
+* **[AndrOBD](https://github.com/fr3ts0n/AndrOBD)**: OBD diagnostics Android application integrated into Darbot Tuner
+* **Holley Sniper Bluetooth support**: Connect to and control Holley Sniper EFI systems
 
-2. Run the app:
-   ```
-   dotnet run --project DarbotTuner.WinUI/DarbotTuner.WinUI.csproj
-   ```
+Each project includes a `darbot` folder with a PowerShell script for setup. Run `install_all_tools.ps1` to execute all scripts or specify a subset via the `-Tools` parameter.
 
-3. Package the app:
-   ```
-   dotnet publish DarbotTuner.WinUI/DarbotTuner.WinUI.csproj -c Release -r win10-x64
-   ```
+## Connectivity Options
 
-The UI can launch the Python backend or communicate with it via HTTP on `http://localhost:8000`.
+### OBD-II Connection
 
-### Automated Unit Testing
+Connect to your vehicle's OBD-II port using:
 
-To run the automated unit tests:
-```sh
-pip install -r requirements.txt
-python -m unittest discover tests
-```
+1. **Bluetooth adapters**:
+   - ELM327 Bluetooth adapters (widely available)
+   - Other OBD-II Bluetooth devices
 
-## Additional Tools
+2. **USB/Serial adapters**:
+   - ELM327 USB adapters
+   - Direct serial connections
 
-Darbot Tuner can integrate several third‑party projects for extended functionality. Each project includes a `darbot` folder with a PowerShell script for setup. Run `install_all_tools.ps1` to execute all scripts or specify a subset via the `-Tools` parameter.
+### LLM Integration as MCP
 
-Integrated projects:
+Darbot Tuner extends vehicle diagnostics capabilities with LLM integration:
 
-* [awesome-canbus](https://github.com/iDoka/awesome-canbus)
-* [freediag](https://github.com/fenugrec/freediag)
-* [CarHackingTools](https://github.com/jgamblin/CarHackingTools)
-* [AndrOBD](https://github.com/fr3ts0n/AndrOBD)
-* Holley Sniper Bluetooth support
+- Ask natural language questions about your vehicle's performance
+- Get intelligent analysis of sensor data
+- Identify potential issues through pattern recognition
+- Receive suggestions for maintenance or performance improvement
 
 ## Style Guide
 

@@ -14,16 +14,44 @@
     <div id="app">
         <nav id="nav-pane">
             <div class="title">DARBoT TUNER</div>
-            <ul>
+            <ul><<<<<<< copilot/fix-39
+                <li data-page="dashboard" class="active">Dashboard</li>
+                <li data-page="live-data">Live Data</li>
+                <li data-page="diagnostics">Diagnostics</li>
+                <li data-page="commands">Commands</li>
+                <li data-page="androbd">AndrOBD</li>
+                <li data-page="freediag">FreeDiag</li>
+                <li data-page="carhacking">Car Hacking</li>
+                <li data-page="llm">LLM Analysis</li>
+                <li data-page="settings">Settings</li>
+
                 <li data-page="tuner" class="active">Tuner</li>
                 <li data-page="carhacking">Car Hacking</li>
                 <li data-page="androbd">AndrOBD</li>
                 <li data-page="canbus">CAN Bus</li>
             </ul>
-            <div id="status">● Connected</div>
+            <div id="status">● Disconnected</div>
         </nav>
         <main id="page-frame">
+
+            <section id="dashboard" class="page active">
+                <div class="connection-panel">
+                    <h2>OBD-II Connection</h2>
+                    <div class="connection-controls">
+                        <select id="bluetooth-devices">
+                            <option value="">Select a device...</option>
+                        </select>
+                        <button id="scan-btn">Scan for Devices</button>
+                        <button id="connect-btn">Connect</button>
+                        <button id="disconnect-btn">Disconnect</button>
+                    </div>
+                    <div class="connection-status">
+                        Status: <span id="connection-status">Disconnected</span>
+                    </div>
+                </div>
+
             <section id="tuner" class="page active">
+
                 <div class="gauges">
                     <div class="gauge" id="rpm-gauge">
                         <div class="digital">0000</div>
@@ -40,20 +68,183 @@
                     <div class="mini-card">Intake Temp</div>
                     <div class="mini-card">MAF</div>
                 </div>
+<<<    <div class="command-bar">
+                    <input type="text" id="quick-command" placeholder="Enter OBD command...">
+                    <button id="send-command-btn">Send</button>
+                </div>
+            </section>
+            <section id="live-data" class="page">
+                <table id="live-data-grid">
+                    <thead>
+                        <tr><th>PID</th><th>Value</th><th>Units</th><th>Last Updated</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+            <section id="diagnostics" class="page">
+                <div class="diag-container">
+                    <div class="dtc-list"></div>
+                    <div class="dtc-detail">
+                        <button id="clear-codes">Clear Codes</button>
+                    </div>
+                </div>
+            </section>
+            <section id="commands" class="page">
+                <form id="command-form">
+                    <label for="command-input">Enter OBD-II Command:</label>
+                    <input type="text" id="command-input" required>
+
                 <form id="command-form" class="command-bar">
                     <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE">
+
                     <button type="submit">Send</button>
                     <button type="button" id="connect-btn">Connect</button>
                     <button type="button" id="disconnect-btn">Disconnect</button>
                 </form>
                 <pre id="result"></pre>
             </section>
+<ot/fix-39
+            <section id="androbd" class="page">
+                <h2>AndrOBD Integration</h2>
+                <div class="tool-description">
+                    <p>AndrOBD is an OBD-II diagnostic tool originally built for Android, now integrated into Darbot Tuner.</p>
+                </div>
+                <div class="button-container">
+                    <button id="start-androbd">Launch AndrOBD</button>
+                    <button id="androbd-connect">Connect via AndrOBD</button>
+                </div>
+                <div class="tool-output">
+                    <pre id="androbd-output"></pre>
+                </div>
+            </section>
+            <section id="freediag" class="page">
+                <h2>FreeDiag Integration</h2>
+                <div class="tool-description">
+                    <p>FreeDiag is a diagnostic tool for vehicles with diagnostic capabilities.</p>
+                </div>
+                <div class="button-container">
+                    <button id="start-freediag">Launch FreeDiag</button>
+                </div>
+                <div class="command-container">
+                    <input type="text" id="freediag-command" placeholder="FreeDiag command...">
+                    <button id="send-freediag-command">Send</button>
+                </div>
+                <div class="tool-output">
+                    <pre id="freediag-output"></pre>
+                </div>
+            </section>
+            <section id="carhacking" class="page">
+                <h2>Car Hacking Tools</h2>
+                <div class="tool-description">
+                    <p>Collection of tools for vehicle security analysis and diagnostics.</p>
+                </div>
+                <div class="button-container">
+                    <button id="get-car-info">Get Car Info</button>
+                    <button id="get-obd-info">Get OBD Info</button>
+                </div>
+                <div class="tool-select">
+                    <select id="carhacking-tool">
+                        <option value="">Select a tool...</option>
+                        <option value="canbus">CAN Bus Analysis</option>
+                        <option value="firmware">Firmware Analysis</option>
+                        <option value="security">Security Testing</option>
+                    </select>
+                    <button id="launch-carhacking-tool">Launch Tool</button>
+                </div>
+                <div class="tool-output">
+                    <pre id="carhacking-output"></pre>
+                </div>
+            </section>
+            <section id="llm" class="page">
+                <h2>LLM Sensor Analysis</h2>
+                <div class="tool-description">
+                    <p>Use natural language to interact with your vehicle data and get intelligent insights.</p>
+                </div>
+                <div class="chat-container">
+                    <div class="chat-messages" id="llm-chat">
+                        <div class="message system">
+                            Hello! I can help analyze your vehicle's sensor data. Connect to your OBD-II device first.
+                        </div>
+                    </div>
+                    <div class="chat-input">
+                        <input type="text" id="llm-input" placeholder="Ask about your vehicle data...">
+                        <button id="llm-send">Send</button>
+                    </div>
+                </div>
+            </section>
+            <section id="settings" class="page">
+                <details open>
+                    <summary>Connection</summary>
+                    <div class="setting">
+                        <label for="com-port">COM Port:</label>
+                        <input type="text" id="com-port" placeholder="Auto">
+                        
+                        <label for="baud-rate">Baud Rate:</label>
+                        <select id="baud-rate">
+                            <option value="9600">9600</option>
+                            <option value="19200">19200</option>
+                            <option value="38400" selected>38400</option>
+                            <option value="57600">57600</option>
+                            <option value="115200">115200</option>
+                        </select>
+                        
+                        <label for="device-name">Device Name:</label>
+                        <input type="text" id="device-name" placeholder="ELM327">
+                    </div>
+                </details>
+                <details>
+                    <summary>Display</summary>
+                    <div class="setting">
+                        <div class="theme-toggle">
+                            <label for="theme-mode">Theme:</label>
+                            <select id="theme-mode">
+                                <option value="light">Light</option>
+                                <option value="dark" selected>Dark</option>
+                                <option value="auto">Auto (System)</option>
+                            </select>
+                        </div>
+                        <div class="units-toggle">
+                            <label for="units">Units:</label>
+                            <select id="units">
+                                <option value="metric" selected>Metric</option>
+                                <option value="imperial">Imperial</option>
+                            </select>
+                        </div>
+                        <div class="font-scaling">
+                            <label for="font-scale">Font Scale:</label>
+                            <input type="range" id="font-scale" min="80" max="120" value="100">
+                            <span>100%</span>
+                        </div>
+                    </div>
+                </details>
+                <details>
+                    <summary>Themes</summary>
+                    <div class="setting">
+                        <div class="theme-swatches">
+                            <div class="theme-swatch" data-theme="retro-cyber">Retro Cyber</div>
+                            <div class="theme-swatch" data-theme="night-rider">Night Rider</div>
+                            <div class="theme-swatch" data-theme="electric-blue">Electric Blue</div>
+                            <div class="theme-swatch" data-theme="sunset-orange">Sunset Orange</div>
+                        </div>
+                    </div>
+                </details>
+                <details>
+                    <summary>Telemetry</summary>
+                    <div class="setting">
+                        <label class="toggle">
+                            <input type="checkbox" id="analytics-toggle" checked>
+                            <span class="toggle-label">Anonymous Analytics</span>
+                        </label>
+                        <p class="setting-description">Helps improve the application by sending anonymous usage data.</p>
+                    </div>
+                </details>
+
 
             <section id="carhacking" class="page">
                 <button id="carinfo-btn">Car Info</button>
                 <button id="obdinfo-btn">OBD Info</button>
                 <pre id="carhack-output"></pre>
-            </section>
+
 
             <section id="androbd" class="page">
                 <form id="androbd-form">
