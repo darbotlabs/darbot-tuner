@@ -1,5 +1,9 @@
-from darbot_tuner import DarbotTuner
+from tests.stubs import bluetooth as bluetooth_stub
+from tests.stubs import obd as obd_stub
 import sys
+sys.modules['bluetooth'] = bluetooth_stub
+sys.modules['obd'] = obd_stub
+from darbot_tuner import DarbotTuner
 
 def main():
     print('Starting Darbot Tuner functionality test')

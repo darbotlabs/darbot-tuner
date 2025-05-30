@@ -15,17 +15,15 @@
         <nav id="nav-pane">
             <div class="title">DARBoT TUNER</div>
             <ul>
-                <li data-page="dashboard" class="active">Dashboard</li>
-                <li data-page="live-data">Live Data</li>
-                <li data-page="diagnostics">Diagnostics</li>
-                <li data-page="commands">Commands</li>
-                <li data-page="settings">Settings</li>
-                <li data-page="tools">Tools</li>
+                <li data-page="tuner" class="active">Tuner</li>
+                <li data-page="carhacking">Car Hacking</li>
+                <li data-page="androbd">AndrOBD</li>
+                <li data-page="canbus">CAN Bus</li>
             </ul>
             <div id="status">● Connected</div>
         </nav>
         <main id="page-frame">
-            <section id="dashboard" class="page active">
+            <section id="tuner" class="page active">
                 <div class="gauges">
                     <div class="gauge" id="rpm-gauge">
                         <div class="digital">0000</div>
@@ -42,62 +40,31 @@
                     <div class="mini-card">Intake Temp</div>
                     <div class="mini-card">MAF</div>
                 </div>
-                <div class="command-bar">
-                    <input type="text" id="command" placeholder="YOUR_COMMAND_HERE">
-                    <button id="connect-btn">Connect</button>
-                    <button id="disconnect-btn">Disconnect</button>
-                </div>
-            </section>
-            <section id="live-data" class="page">
-                <table id="live-data-grid">
-                    <thead>
-                        <tr><th>PID</th><th>Value</th><th>Units</th><th>Last Updated</th></tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </section>
-            <section id="diagnostics" class="page">
-                <div class="diag-container">
-                    <div class="dtc-list"></div>
-                    <div class="dtc-detail">
-                        <button id="clear-codes">Clear Codes</button>
-                    </div>
-                </div>
-            </section>
-            <section id="commands" class="page">
-                <form id="command-form">
-                    <label for="command-input">Enter OBD-II Command:</label>
-                    <input type="text" id="command-input" required>
+                <form id="command-form" class="command-bar">
+                    <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE">
                     <button type="submit">Send</button>
+                    <button type="button" id="connect-btn">Connect</button>
+                    <button type="button" id="disconnect-btn">Disconnect</button>
                 </form>
-                <div id="result"></div>
+                <pre id="result"></pre>
             </section>
-            <section id="settings" class="page">
-                <details open>
-                    <summary>Connection</summary>
-                    <div class="setting">COM port, baud, device name</div>
-                </details>
-                <details>
-                    <summary>Display</summary>
-                    <div class="setting">Light/Dark, Units, Font scaling</div>
-                </details>
-                <details>
-                    <summary>Themes</summary>
-                    <div class="setting">Preset swatches</div>
-                </details>
-                <details>
-                    <summary>Telemetry</summary>
-                    <div class="setting">Toggle anonymous analytics</div>
-                </details>
+
+            <section id="carhacking" class="page">
+                <button id="carinfo-btn">Car Info</button>
+                <button id="obdinfo-btn">OBD Info</button>
+                <pre id="carhack-output"></pre>
             </section>
-            <section id="tools" class="page">
-                <div class="tools-grid">
-                    <div class="tool-card">Live Log Viewer</div>
-                    <div class="tool-card">CAN Sniffer</div>
-                    <div class="tool-card">Fuel Calc</div>
-                    <div class="tool-card">Virtual Dyno</div>
-                    <div class="tool-card">Firmware Updater</div>
-                </div>
+
+            <section id="androbd" class="page">
+                <form id="androbd-form">
+                    <input type="text" id="androbd-args" placeholder="--help">
+                    <button type="submit">Run AndrOBD</button>
+                </form>
+                <pre id="androbd-output"></pre>
+            </section>
+
+            <section id="canbus" class="page">
+                <a href="/reference/canbus">Open CAN Bus Reference</a>
             </section>
         </main>
     </div>
