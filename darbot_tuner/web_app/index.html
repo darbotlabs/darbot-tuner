@@ -14,7 +14,7 @@
     <div id="app">
         <nav id="nav-pane">
             <div class="title">DARBoT TUNER</div>
-            <ul><<<<<<< copilot/fix-39
+            <ul>
                 <li data-page="dashboard" class="active">Dashboard</li>
                 <li data-page="live-data">Live Data</li>
                 <li data-page="diagnostics">Diagnostics</li>
@@ -22,13 +22,11 @@
                 <li data-page="androbd">AndrOBD</li>
                 <li data-page="freediag">FreeDiag</li>
                 <li data-page="carhacking">Car Hacking</li>
+                <li data-page="canbus">CAN Bus</li>
+                <li data-page="holley-sniper">Holley Sniper</li>
+                <li data-page="holley-display">Holley 8" Display</li>
                 <li data-page="llm">LLM Analysis</li>
                 <li data-page="settings">Settings</li>
-
-                <li data-page="tuner" class="active">Tuner</li>
-                <li data-page="carhacking">Car Hacking</li>
-                <li data-page="androbd">AndrOBD</li>
-                <li data-page="canbus">CAN Bus</li>
             </ul>
             <div id="status">● Disconnected</div>
         </nav>
@@ -49,28 +47,88 @@
                         Status: <span id="connection-status">Disconnected</span>
                     </div>
                 </div>
-
-            <section id="tuner" class="page active">
-
-                <div class="gauges">
-                    <div class="gauge" id="rpm-gauge">
-                        <div class="digital">0000</div>
-                        <span class="label">RPM</span>
+                
+                <!-- Dashboard gauges -->
+                <div class="dashboard-overview">
+                    <div class="gauges">
+                        <div class="gauge" id="rpm-gauge">
+                            <div class="digital">0000</div>
+                            <span class="label">RPM</span>
+                        </div>
+                        <div class="gauge" id="speed-gauge">
+                            <div class="digital">0</div>
+                            <span class="label">Speed</span>
+                        </div>
                     </div>
-                    <div class="gauge" id="speed-gauge">
-                        <div class="digital">0</div>
-                        <span class="label">Speed</span>
+                    <div class="mini-cards">
+                        <div class="mini-card">Coolant</div>
+                        <div class="mini-card">Fuel</div>
+                        <div class="mini-card">Intake Temp</div>
+                        <div class="mini-card">MAF</div>
+                    </div>
+                    <div class="command-bar">
+                        <input type="text" id="quick-command" placeholder="Enter OBD command...">
+                        <button id="send-command-btn">Send</button>
                     </div>
                 </div>
-                <div class="mini-cards">
-                    <div class="mini-card">Coolant</div>
-                    <div class="mini-card">Fuel</div>
-                    <div class="mini-card">Intake Temp</div>
-                    <div class="mini-card">MAF</div>
+
+                <!-- Quick Tools Access -->
+                <div class="quick-tools">
+                    <h3>Quick Access Tools</h3>
+                    <div class="tool-grid">
+                        <button class="tool-card" data-tool="freediag">
+                            <h4>FreeDiag</h4>
+                            <p>Full OBD-II diagnostics</p>
+                        </button>
+                        <button class="tool-card" data-tool="androbd">
+                            <h4>AndrOBD</h4>
+                            <p>Advanced OBD analysis</p>
+                        </button>
+                        <button class="tool-card" data-tool="carhacking">
+                            <h4>Car Hacking Tools</h4>
+                            <p>Security & reverse engineering</p>
+                        </button>
+                        <button class="tool-card" data-tool="holley-sniper">
+                            <h4>Holley Sniper</h4>
+                            <p>EFI tuning & monitoring</p>
+                        </button>
+                    </div>
                 </div>
-<<<    <div class="command-bar">
-                    <input type="text" id="quick-command" placeholder="Enter OBD command...">
-                    <button id="send-command-btn">Send</button>
+            </section>
+
+            <section id="tuner" class="page">
+                <h2>Advanced Tuning</h2>
+                <div class="tuner-interface">
+                    <div class="tuning-gauges">
+                        <div class="gauge advanced" id="afr-tuning-gauge">
+                            <div class="digital">14.7</div>
+                            <span class="label">Target AFR</span>
+                        </div>
+                        <div class="gauge advanced" id="ignition-gauge">
+                            <div class="digital">15°</div>
+                            <span class="label">Ignition Timing</span>
+                        </div>
+                        <div class="gauge advanced" id="fuel-correction-gauge">
+                            <div class="digital">+2%</div>
+                            <span class="label">Fuel Correction</span>
+                        </div>
+                    </div>
+                    <div class="tuning-tables">
+                        <div class="table-section">
+                            <h3>Fuel Map</h3>
+                            <div class="fuel-table" id="fuel-table"></div>
+                        </div>
+                        <div class="table-section">
+                            <h3>Ignition Map</h3>
+                            <div class="ignition-table" id="ignition-table"></div>
+                        </div>
+                    </div>
+                    <div class="tuning-controls">
+                        <button id="load-tune">Load Tune</button>
+                        <button id="save-tune">Save Tune</button>
+                        <button id="reset-tune">Reset to Base</button>
+                        <button id="auto-tune">Auto Tune</button>
+                    </div>
                 </div>
             </section>
             <section id="live-data" class="page">
@@ -90,20 +148,15 @@
                 </div>
             </section>
             <section id="commands" class="page">
-                <form id="command-form">
-                    <label for="command-input">Enter OBD-II Command:</label>
-                    <input type="text" id="command-input" required>
-
                 <form id="command-form" class="command-bar">
-                    <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE">
-
+                    <label for="command-input">Enter OBD-II Command:</label>
+                    <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE" required>
                     <button type="submit">Send</button>
                     <button type="button" id="connect-btn">Connect</button>
                     <button type="button" id="disconnect-btn">Disconnect</button>
                 </form>
                 <pre id="result"></pre>
             </section>
-<ot/fix-39
             <section id="androbd" class="page">
                 <h2>AndrOBD Integration</h2>
                 <div class="tool-description">
@@ -238,24 +291,96 @@
                         <p class="setting-description">Helps improve the application by sending anonymous usage data.</p>
                     </div>
                 </details>
-
-
-            <section id="carhacking" class="page">
-                <button id="carinfo-btn">Car Info</button>
-                <button id="obdinfo-btn">OBD Info</button>
-                <pre id="carhack-output"></pre>
-
-
-            <section id="androbd" class="page">
-                <form id="androbd-form">
-                    <input type="text" id="androbd-args" placeholder="--help">
-                    <button type="submit">Run AndrOBD</button>
-                </form>
-                <pre id="androbd-output"></pre>
             </section>
 
             <section id="canbus" class="page">
+                <h2>CAN Bus Analysis</h2>
+                <div class="tool-description">
+                    <p>Comprehensive CAN bus monitoring and analysis tools with extensive protocol support.</p>
+                </div>
                 <a href="/reference/canbus">Open CAN Bus Reference</a>
+                <div class="canbus-tools">
+                    <button id="canbus-scan">Scan CAN Networks</button>
+                    <button id="canbus-monitor">Start Monitoring</button>
+                    <button id="canbus-inject">Inject Messages</button>
+                </div>
+                <div class="tool-output">
+                    <pre id="canbus-output"></pre>
+                </div>
+            </section>
+
+            <!-- New Holley Sniper sections -->
+            <section id="holley-sniper" class="page">
+                <h2>Holley Sniper EFI</h2>
+                <div class="sniper-dashboard">
+                    <div class="sniper-gauges">
+                        <div class="sniper-gauge" id="afr-gauge">
+                            <div class="gauge-value">14.7</div>
+                            <div class="gauge-label">AFR</div>
+                        </div>
+                        <div class="sniper-gauge" id="fuel-pressure-gauge">
+                            <div class="gauge-value">58.5</div>
+                            <div class="gauge-label">Fuel PSI</div>
+                        </div>
+                        <div class="sniper-gauge" id="tps-gauge">
+                            <div class="gauge-value">0%</div>
+                            <div class="gauge-label">TPS</div>
+                        </div>
+                    </div>
+                    <div class="sniper-controls">
+                        <button id="sniper-connect">Connect to Sniper</button>
+                        <button id="sniper-tune">Tuning Wizard</button>
+                        <button id="sniper-logs">View Logs</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="holley-display" class="page">
+                <h2>Holley 8" Digital Display</h2>
+                <div class="holley-8inch-display">
+                    <div class="display-screen">
+                        <div class="display-header">
+                            <span class="display-time">12:00 PM</span>
+                            <span class="display-temp">72°F</span>
+                        </div>
+                        <div class="display-main">
+                            <div class="main-gauge-cluster">
+                                <div class="main-gauge primary" id="display-rpm">
+                                    <div class="gauge-needle"></div>
+                                    <div class="gauge-face">
+                                        <div class="gauge-reading">2500</div>
+                                        <div class="gauge-units">RPM</div>
+                                    </div>
+                                </div>
+                                <div class="main-gauge secondary" id="display-speed">
+                                    <div class="gauge-reading">65</div>
+                                    <div class="gauge-units">MPH</div>
+                                </div>
+                            </div>
+                            <div class="sub-gauges">
+                                <div class="sub-gauge">
+                                    <span class="sub-value" id="coolant-temp">195°F</span>
+                                    <span class="sub-label">Coolant</span>
+                                </div>
+                                <div class="sub-gauge">
+                                    <span class="sub-value" id="oil-pressure">45 PSI</span>
+                                    <span class="sub-label">Oil Press</span>
+                                </div>
+                                <div class="sub-gauge">
+                                    <span class="sub-value" id="fuel-level">75%</span>
+                                    <span class="sub-label">Fuel</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="display-footer">
+                            <div class="display-tabs">
+                                <button class="tab-btn active" data-tab="gauges">Gauges</button>
+                                <button class="tab-btn" data-tab="performance">Performance</button>
+                                <button class="tab-btn" data-tab="diagnostics">Diagnostics</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </section>
         </main>
     </div>
