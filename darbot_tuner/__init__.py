@@ -14,6 +14,7 @@ except ImportError:
 from .tools.androbd import AndrOBDRunner
 from .tools.holley_sniper import HolleySniper
 from .tools import freediag as freediag_tool
+from .tools import carhacking
 
 try:
     from flask import Flask, request, jsonify
@@ -145,14 +146,57 @@ class DarbotTuner:
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
 
+            @app.route('/api/connect', methods=['POST'])
+            def api_connect():
+                try:
+                    self.connect()
+                    return jsonify({'response': 'connected'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
+            @app.route('/api/read_data', methods=['POST'])
+            def api_read_data():
+                try:
+                    data = self.read_data()
+                    return jsonify({'response': data})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
+            @app.route('/api/carinfo')
+            def api_carinfo():
+                return jsonify(carhacking.car_info())
+
+            @app.route('/api/obdinfo')
+            def api_obdinfo():
+                return jsonify(carhacking.obd_info())
+
+            @app.route('/api/androbd', methods=['POST'])
+            def api_androbd():
+                args = request.json.get('args', '')
+                try:
+                    result = self.run_androbd(args)
+                    return jsonify({'response': result})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
+            @app.route('/reference/canbus')
+            def reference_canbus():
+                return app.send_static_file('reference/canbus.html')
+
+            @app.route('/reference/canbus/data')
+            def reference_canbus_data():
+                with open(os.path.join(web_dir, 'reference', 'canbus.json'), 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                return jsonify(data)
+
             app.run(host='0.0.0.0', port=5000)
         else:
             class Handler(SimpleHTTPRequestHandler):
                 def do_POST(self):
+                    length = int(self.headers.get('Content-Length', 0))
+                    body = self.rfile.read(length)
+                    data = json.loads(body or b'{}')
                     if self.path == '/api/command':
-                        length = int(self.headers.get('Content-Length', 0))
-                        body = self.rfile.read(length)
-                        data = json.loads(body or b'{}')
                         command = data.get('command')
                         try:
                             response = self.server.tuner.send_command(command)
@@ -161,9 +205,57 @@ class DarbotTuner:
                         except Exception as e:
                             payload = json.dumps({'error': str(e)}).encode()
                             self.send_response(500)
+                    elif self.path == '/api/connect':
+                        try:
+                            self.server.tuner.connect()
+                            payload = json.dumps({'response': 'connected'}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                    elif self.path == '/api/read_data':
+                        try:
+                            resp = self.server.tuner.read_data()
+                            payload = json.dumps({'response': resp}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                    elif self.path == '/api/androbd':
+                        args = data.get('args', '')
+                        try:
+                            resp = self.server.tuner.run_androbd(args)
+                            payload = json.dumps({'response': resp}).encode()
+                            self.send_response(200)
+                        except Exception as e:
+                            payload = json.dumps({'error': str(e)}).encode()
+                            self.send_response(500)
+                    else:
+                        return super().do_POST()
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(payload)
+
+                def do_GET(self):
+                    if self.path == '/api/carinfo':
+                        payload = json.dumps(carhacking.car_info()).encode()
+                        self.send_response(200)
+                    elif self.path == '/api/obdinfo':
+                        payload = json.dumps(carhacking.obd_info()).encode()
+                        self.send_response(200)
+                    elif self.path == '/reference/canbus':
+                        self.path = '/reference/canbus.html'
+                        return super().do_GET()
+                    elif self.path == '/reference/canbus/data':
+                        with open(os.path.join(web_dir, 'reference', 'canbus.json'), 'r', encoding='utf-8') as f:
+                            data = json.load(f)
+                        payload = json.dumps(data).encode()
+                        self.send_response(200)
                         self.send_header('Content-Type', 'application/json')
                         self.end_headers()
                         self.wfile.write(payload)
+                    else:
+                        super().do_GET()
 
             handler_cls = functools.partial(Handler, directory=web_dir)
             HTTPServer.allow_reuse_address = True

@@ -16,6 +16,8 @@ def get(url):
         return Response(json_module.dumps({'output': 'carinfo'}))
     if url.endswith('/api/obdinfo'):
         return Response(json_module.dumps({'output': 'obdinfo'}))
+    if url.endswith('/reference/canbus/data'):
+        return Response(json_module.dumps({'items': []}))
     if url.endswith('/') or url.endswith('5000'):
         return Response('<title>Darbot Tuner</title>')
     return Response('')

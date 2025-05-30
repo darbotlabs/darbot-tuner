@@ -1,5 +1,9 @@
-from darbot_tuner import DarbotTuner
 import sys
+if 'pytest' in sys.modules:
+    import pytest
+    pytest.skip("manual test", allow_module_level=True)
+
+from darbot_tuner import DarbotTuner
 
 def main():
     print('Starting Darbot Tuner functionality test')
