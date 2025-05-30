@@ -85,6 +85,14 @@ class TestDarbotTuner(unittest.TestCase):
         self.assertEqual(response.status_code, 200, "Failed to read data via web server")
         self.assertIn('response', response.json(), "Invalid response from web server")
 
+    def test_api_disconnect(self):
+        response = self._run_with_server(
+            self.tuner.start_web_server,
+            lambda: requests.post('http://localhost:5000/api/disconnect')
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json().get('response'), 'disconnected')
+
     def test_api_carinfo(self):
         def run_server():
             self.tuner.start_web_server()
@@ -142,6 +150,35 @@ class TestDarbotTuner(unittest.TestCase):
 
         response = requests.get('http://localhost:5000/reference/canbus')
         self.assertEqual(response.status_code, 200, "Failed to load CAN bus reference page")
+
+    def test_canbus_data(self):
+        def run_server():
+            self.tuner.serve_web_app()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/reference/canbus/data')
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(response.json(), dict)
+
+    def test_api_obdinfo(self):
+        def run_server():
+            self.tuner.start_web_server()
+
+        server_thread = threading.Thread(target=run_server)
+        server_thread.daemon = True
+        server_thread.start()
+
+        response = requests.get('http://localhost:5000/api/obdinfo')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('output', response.json())
+
+    def test_nav_tab_count(self):
+        with open('darbot_tuner/web_app/index.html', 'r') as f:
+            html = f.read()
+        self.assertEqual(html.count('data-page'), 4)
 
 if __name__ == '__main__':
     unittest.main()

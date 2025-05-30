@@ -2,8 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Diagnostics;
-using System.Net.Http;
-using System.Threading.Tasks;
+using System.Net.Http
 
 namespace DarbotTuner.WinUI;
 
@@ -13,9 +12,7 @@ public sealed partial class MainWindow : Window
     private HttpClient httpClient;
 
     public MainWindow()
-    {
-        InitializeComponent();
-        httpClient = new HttpClient();
+
     }
 
     private void LaunchBackendButton_Click(object sender, RoutedEventArgs e)
@@ -55,8 +52,7 @@ public sealed partial class MainWindow : Window
             var response = await httpClient.GetAsync("http://localhost:5000/api/connect");
             if (response.IsSuccessStatusCode)
             {
-                StatusText.Text = "Connected to OBD-II device";
-            }
+
             else
             {
                 StatusText.Text = "Failed to connect: " + await response.Content.ReadAsStringAsync();
@@ -103,7 +99,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowErrorDialog("Car Hacking Tools Launch Failed", ex.Message);
+
         }
     }
 

@@ -1,6 +1,7 @@
 """Simple Holley Sniper Bluetooth interface."""
 try:
     import bluetooth
+
     HAS_BLUETOOTH = True
 except ImportError:
     HAS_BLUETOOTH = False
@@ -23,16 +24,21 @@ except ImportError:
         
     bluetooth = DummyBluetooth()
 
+except ImportError:
+
+
 class HolleySniper:
     """Communicate with Holley Sniper EFI over Bluetooth."""
 
     def __init__(self, address: str | None = None, port: int = 1):
         self.address = address
         self.port = port
-        self.socket: bluetooth.BluetoothSocket | None = None
+        self.socket = None
 
     def connect(self, address: str | None = None, port: int | None = None) -> None:
         """Establish a Bluetooth connection to the Sniper EFI."""
+        if bluetooth is None:
+            raise ImportError("bluetooth module not available. Install pybluez to use Holley Sniper functionality.")
         if address:
             self.address = address
         if port:

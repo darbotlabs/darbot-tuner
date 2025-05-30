@@ -33,15 +33,21 @@ def run_scantool(args: Union[str, Iterable[str], None] = None, tool_path: str | 
 
     executable = tool_path or os.environ.get("SCANTOOL_PATH", "freediag")
     cmd = [executable] + args_list
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or f"scantool failed with code {result.returncode}")
-    return parse_output(result.stdout)
+    try:
+        result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or f"scantool failed with code {result.returncode}")
+        return parse_output(result.stdout)
+    except FileNotFoundError:
+        raise RuntimeError(f"freediag/scantool executable not found at '{executable}'. Please build freediag or set SCANTOOL_PATH environment variable.")
 
 
 def run_scan(args=None) -> str:
     """Run the freediag scantool_cli if available."""
     binary = Path(__file__).resolve().parents[2] / "freediag/scantool/scantool_cli"
+    if not binary.exists():
+        return f"freediag not built. Run 'cd freediag && cmake . && make' to build freediag first."
+    
     cmd = [str(binary)]
     if args:
         cmd.extend(args)
