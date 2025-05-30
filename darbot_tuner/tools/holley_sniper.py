@@ -24,8 +24,6 @@ except ImportError:
         
     bluetooth = DummyBluetooth()
 
-except ImportError:
-
 
 class HolleySniper:
     """Communicate with Holley Sniper EFI over Bluetooth."""
