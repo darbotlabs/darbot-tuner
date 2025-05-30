@@ -1,24 +1,18 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System;
 using System.Diagnostics;
-
-
 using System.Net.Http;
-=======
-
-  
 
 namespace DarbotTuner.WinUI;
 
 public sealed partial class MainWindow : Window
 {
-
-
     private Process? backendProcess;
 
     public MainWindow()
     {
-        InitializeComponent();
+        this.InitializeComponent();
     }
 
     private async void LaunchBackendButton_Click(object sender, RoutedEventArgs e)
@@ -47,30 +41,6 @@ public sealed partial class MainWindow : Window
             {
                 StatusText.Text = "HTTP error: " + ex.Message;
             }
-=======
-    public MainWindow()
-    {
-        this.InitializeComponent();
-    }
-
-    private void LaunchButton_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Process.Start("python", "darbot_tuner.py");
-        }
-        catch (System.Exception ex)
-        {
-            var dialog = new ContentDialog
-            {
-                Title = "Error",
-                Content = ex.Message,
-                CloseButtonText = "OK",
-                XamlRoot = this.Content.XamlRoot
-            };
-            _ = dialog.ShowAsync();
-
-
         }
     }
 }
