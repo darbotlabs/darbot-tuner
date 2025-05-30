@@ -497,3 +497,550 @@ summary:hover {
         flex-wrap: wrap;
     }
 }
+
+/* Comprehensive Enhancements for New Features */
+
+/* Dashboard enhancements */
+.dashboard-overview {
+    margin-bottom: 24px;
+}
+
+.quick-tools {
+    margin-top: 24px;
+}
+
+.quick-tools h3 {
+    color: var(--primary-neon);
+    margin-bottom: 16px;
+    font-size: 1.1rem;
+}
+
+.tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.tool-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: left;
+}
+
+.tool-card:hover {
+    border-color: var(--primary-neon);
+    box-shadow: 0 0 10px rgba(0, 228, 255, 0.3);
+    transform: translateY(-2px);
+}
+
+.tool-card h4 {
+    color: var(--accent);
+    margin: 0 0 8px 0;
+    font-size: 1rem;
+}
+
+.tool-card p {
+    color: var(--text);
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+/* Holley Sniper Interface */
+.sniper-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.sniper-gauges {
+    display: flex;
+    gap: 24px;
+    justify-content: space-around;
+    flex-wrap: wrap;
+}
+
+.sniper-gauge {
+    background: radial-gradient(circle, var(--surface) 0%, var(--bg) 100%);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    width: 120px;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.sniper-gauge .gauge-value {
+    color: var(--primary-neon);
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-shadow: 0 0 10px currentColor;
+}
+
+.sniper-gauge .gauge-label {
+    color: var(--text);
+    font-size: 0.7rem;
+    margin-top: 4px;
+    text-transform: uppercase;
+}
+
+.sniper-controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sniper-controls button {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* Holley 8-inch Display */
+.holley-8inch-display {
+    background: #000;
+    border-radius: 20px;
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+    box-shadow: 0 0 30px rgba(0, 228, 255, 0.5);
+}
+
+.display-screen {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 500px;
+    border: 3px solid var(--primary-neon);
+}
+
+.display-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.display-time, .display-temp {
+    color: var(--primary-neon);
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.display-main {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.main-gauge-cluster {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 40px;
+}
+
+.main-gauge.primary {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--bg) 30%, var(--surface) 100%);
+    border: 4px solid var(--primary-neon);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0, 228, 255, 0.3);
+}
+
+.main-gauge.secondary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.gauge-face {
+    text-align: center;
+}
+
+.gauge-reading {
+    color: var(--primary-neon);
+    font-size: 2.5rem;
+    font-weight: bold;
+    text-shadow: 0 0 15px currentColor;
+}
+
+.gauge-units {
+    color: var(--text);
+    font-size: 1rem;
+    margin-top: 8px;
+    text-transform: uppercase;
+}
+
+.sub-gauges {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.sub-gauge {
+    text-align: center;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    min-width: 100px;
+}
+
+.sub-value {
+    display: block;
+    color: var(--accent);
+    font-size: 1.3rem;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.sub-label {
+    color: var(--text);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+.display-footer {
+    margin-top: 30px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+}
+
+.display-tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+}
+
+.tab-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.tab-btn.active {
+    background: var(--primary-neon);
+    color: var(--bg);
+    border-color: var(--primary-neon);
+}
+
+.tab-btn:hover:not(.active) {
+    border-color: var(--primary-neon);
+    color: var(--primary-neon);
+}
+
+/* Advanced Tuning Interface */
+.tuner-interface {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.tuning-gauges {
+    display: flex;
+    gap: 30px;
+    justify-content: space-around;
+    flex-wrap: wrap;
+}
+
+.gauge.advanced {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg) 100%);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(184, 255, 0, 0.2);
+}
+
+.tuning-tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.table-section h3 {
+    color: var(--accent);
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.fuel-table, .ignition-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    min-height: 200px;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    font-family: monospace;
+    font-size: 0.8rem;
+}
+
+.tuning-controls {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.tuning-controls button {
+    min-width: 120px;
+    font-weight: bold;
+}
+
+/* CAN Bus Tools */
+.canbus-tools {
+    display: flex;
+    gap: 16px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.canbus-tools button {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* Tool Output Areas */
+.tool-output {
+    margin-top: 20px;
+}
+
+.tool-output pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    max-height: 300px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+/* Tool Description Cards */
+.tool-description {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.tool-description p {
+    margin: 0;
+    color: var(--text);
+    opacity: 0.9;
+}
+
+/* Button Containers */
+.button-container {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.button-container button {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* Enhanced Chat Interface */
+.chat-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    height: 500px;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message {
+    padding: 12px 16px;
+    border-radius: 18px;
+    max-width: 80%;
+    word-wrap: break-word;
+}
+
+.message.user {
+    background: var(--primary-neon);
+    color: var(--bg);
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+}
+
+.message.bot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+}
+
+.message.system {
+    background: var(--accent);
+    color: var(--bg);
+    align-self: center;
+    border-radius: 8px;
+    font-style: italic;
+}
+
+.message.error {
+    background: var(--error);
+    color: white;
+    align-self: center;
+    border-radius: 8px;
+}
+
+.chat-input {
+    display: flex;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    gap: 12px;
+}
+
+.chat-input input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.chat-input button {
+    padding: 12px 24px;
+    border-radius: 20px;
+    min-width: auto;
+}
+
+/* Live Data Grid Enhancements */
+#live-data-grid {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+#live-data-grid th {
+    background: var(--primary-neon);
+    color: var(--bg);
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+}
+
+#live-data-grid td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+#live-data-grid tr:hover {
+    background: rgba(0, 228, 255, 0.1);
+}
+
+/* Diagnostic Interface */
+.diag-container {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    height: 400px;
+}
+
+.dtc-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.dtc-detail {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+/* Responsive Design Enhancements */
+@media (max-width: 1200px) {
+    .tuning-tables {
+        grid-template-columns: 1fr;
+    }
+    
+    .main-gauge-cluster {
+        flex-direction: column;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    #nav-pane {
+        width: 180px;
+    }
+    
+    .tool-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .sniper-gauges {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .holley-8inch-display {
+        max-width: 100%;
+        margin: 0;
+    }
+    
+    .display-main {
+        gap: 20px;
+    }
+    
+    .sub-gauges {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .diag-container {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+}

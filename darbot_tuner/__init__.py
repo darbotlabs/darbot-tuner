@@ -17,6 +17,8 @@ except ImportError:
 from .tools.androbd import AndrOBDRunner
 from .tools.holley_sniper import HolleySniper
 from .tools.comprehensive_obd import ComprehensiveOBDManager
+from .tools.canbus import CANBusManager
+from .tools.nlweb import MicrosoftNLWebIntegration
 from .tools import freediag as freediag_tool
 from .tools import car_info, obd_info
 
@@ -37,6 +39,8 @@ class DarbotTuner:
         self.androbd = AndrOBDRunner()
         self.sniper = HolleySniper()
         self.comprehensive_obd = ComprehensiveOBDManager()
+        self.canbus_manager = CANBusManager()
+        self.nlweb = MicrosoftNLWebIntegration()
         self.llm_prompt_template = "Analyze the following vehicle sensor data and provide insights: {data}"
         self.bluetooth_devices = []
 
@@ -387,14 +391,18 @@ class DarbotTuner:
 
             @app.route('/api/nlweb/analyze', methods=['POST'])
             def api_nlweb_analyze():
-                """Microsoft NLWeb integration placeholder."""
+                """Microsoft NLWeb integration for natural language processing."""
                 data = request.json
                 query = data.get('query', '')
                 try:
-                    # Placeholder for Microsoft NLWeb integration
-                    # This would integrate with Microsoft's natural language web services
-                    response = f"NLWeb Analysis for: '{query}'\n\nThis is a placeholder for Microsoft NLWeb integration. The actual implementation would connect to Microsoft's natural language processing services to provide intelligent analysis of vehicle data and user queries."
-                    return jsonify({'analysis': response})
+                    # Get current vehicle data for context
+                    vehicle_data = None
+                    if self.connection:
+                        vehicle_data = self.get_all_sensor_data()
+                    
+                    # Process with NLWeb
+                    response = self.nlweb.process_query(query, vehicle_data)
+                    return jsonify(response)
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
                     
@@ -419,6 +427,72 @@ class DarbotTuner:
                         return jsonify({'mcp_config': mcp_config, 'status': 'integrated'})
                     else:
                         return jsonify({'error': 'MCP configuration not found'}), 404
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/scan', methods=['GET'])
+            def api_canbus_scan():
+                """Scan for available CAN interfaces."""
+                try:
+                    interfaces = self.canbus_manager.scan_can_interfaces()
+                    return jsonify({'interfaces': interfaces})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/monitor', methods=['POST'])
+            def api_canbus_monitor():
+                """Start/stop CAN bus monitoring."""
+                data = request.json
+                action = data.get('action', 'start')
+                interface = data.get('interface', 'vcan0')
+                try:
+                    if action == 'start':
+                        result = self.canbus_manager.start_monitoring(interface)
+                    else:
+                        result = self.canbus_manager.stop_monitoring()
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/inject', methods=['POST'])
+            def api_canbus_inject():
+                """Inject CAN message."""
+                data = request.json
+                interface = data.get('interface', 'vcan0')
+                can_id = int(data.get('can_id', '0x123'), 16)
+                message_data = bytes.fromhex(data.get('data', '00'))
+                try:
+                    result = self.canbus_manager.inject_message(interface, can_id, message_data)
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/analyze', methods=['POST'])
+            def api_canbus_analyze():
+                """Analyze CAN traffic."""
+                data = request.json
+                duration = data.get('duration', 10)
+                try:
+                    result = self.canbus_manager.analyze_traffic(duration)
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/tools', methods=['GET'])
+            def api_canbus_tools():
+                """Get awesome-canbus tools information."""
+                try:
+                    tools = self.canbus_manager.get_awesome_canbus_tools()
+                    return jsonify(tools)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/nlweb/capabilities', methods=['GET'])
+            def api_nlweb_capabilities():
+                """Get NLWeb integration capabilities."""
+                try:
+                    capabilities = self.nlweb.get_capabilities()
+                    return jsonify(capabilities)
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
 
