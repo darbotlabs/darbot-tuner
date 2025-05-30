@@ -178,7 +178,8 @@ class TestDarbotTuner(unittest.TestCase):
     def test_nav_tab_count(self):
         with open('darbot_tuner/web_app/index.html', 'r') as f:
             html = f.read()
-        self.assertEqual(html.count('data-page'), 4)
+        # Updated to reflect comprehensive functionality with all tool integrations
+        self.assertEqual(html.count('data-page'), 12)
 
 if __name__ == '__main__':
     unittest.main()

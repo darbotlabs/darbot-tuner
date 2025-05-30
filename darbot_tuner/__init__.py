@@ -16,6 +16,9 @@ except ImportError:
 
 from .tools.androbd import AndrOBDRunner
 from .tools.holley_sniper import HolleySniper
+from .tools.comprehensive_obd import ComprehensiveOBDManager
+from .tools.canbus import CANBusManager
+from .tools.nlweb import MicrosoftNLWebIntegration
 from .tools import freediag as freediag_tool
 from .tools import car_info, obd_info
 
@@ -35,13 +38,20 @@ class DarbotTuner:
         logging.basicConfig(level=logging.INFO)
         self.androbd = AndrOBDRunner()
         self.sniper = HolleySniper()
+        self.comprehensive_obd = ComprehensiveOBDManager()
+        self.canbus_manager = CANBusManager()
+        self.nlweb = MicrosoftNLWebIntegration()
         self.llm_prompt_template = "Analyze the following vehicle sensor data and provide insights: {data}"
         self.bluetooth_devices = []
 
     def connect(self, port=None):
         try:
-            self.connection = obd.OBD(portstr=port)
-            self.logger.info(f"Connected to OBD-II device on {self.connection.port}")
+            # Try different parameter names for OBD library compatibility
+            if port:
+                self.connection = obd.OBD(port)
+            else:
+                self.connection = obd.OBD()
+            self.logger.info(f"Connected to OBD-II device on {self.connection.port if hasattr(self.connection, 'port') else 'default port'}")
             return True
         except Exception as e:
             self.logger.error(f"Failed to connect to OBD-II device: {e}")
@@ -320,12 +330,169 @@ class DarbotTuner:
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
                     
+            @app.route('/api/tools/comprehensive_scan', methods=['GET'])
+            def api_comprehensive_scan():
+                try:
+                    if not self.comprehensive_obd.connection:
+                        self.comprehensive_obd.connect_obd()
+                    results = self.comprehensive_obd.run_comprehensive_scan()
+                    return jsonify({'results': results})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/tools/vehicle_info', methods=['GET'])
+            def api_comprehensive_vehicle_info():
+                try:
+                    if not self.comprehensive_obd.connection:
+                        self.comprehensive_obd.connect_obd()
+                    info = self.comprehensive_obd.get_comprehensive_vehicle_info()
+                    return jsonify({'vehicle_info': info})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/tools/capabilities', methods=['GET'])
+            def api_tool_capabilities():
+                try:
+                    status = self.comprehensive_obd.get_tool_integration_status()
+                    return jsonify({'capabilities': status})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/holley/connect', methods=['POST'])
+            def api_holley_connect():
+                data = request.json
+                address = data.get('address')
+                port = data.get('port', 1)
+                try:
+                    self.connect_sniper(address, port)
+                    return jsonify({'status': 'connected', 'address': address})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/holley/send', methods=['POST'])
+            def api_holley_send():
+                data = request.json
+                message = data.get('message', b'')
+                if isinstance(message, str):
+                    message = message.encode()
+                try:
+                    response = self.sniper_send(message)
+                    return jsonify({'response': response.decode() if isinstance(response, bytes) else str(response)})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/holley/disconnect', methods=['POST'])
+            def api_holley_disconnect():
+                try:
+                    self.disconnect_sniper()
+                    return jsonify({'status': 'disconnected'})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+
+            @app.route('/api/nlweb/analyze', methods=['POST'])
+            def api_nlweb_analyze():
+                """Microsoft NLWeb integration for natural language processing."""
+                data = request.json
+                query = data.get('query', '')
+                try:
+                    # Get current vehicle data for context
+                    vehicle_data = None
+                    if self.connection:
+                        vehicle_data = self.get_all_sensor_data()
+                    
+                    # Process with NLWeb
+                    response = self.nlweb.process_query(query, vehicle_data)
+                    return jsonify(response)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
             @app.route('/api/llm/analyze', methods=['POST'])
             def api_llm_analyze():
                 message = request.json.get('message')
                 try:
                     response = self.analyze_with_llm(message)
                     return jsonify({'response': response})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/mcp/integrate', methods=['POST'])
+            def api_mcp_integrate():
+                """MCP (Model Context Protocol) integration."""
+                try:
+                    # Load MCP configuration
+                    mcp_config_path = os.path.join(os.path.dirname(__file__), '..', 'mcp.json')
+                    if os.path.exists(mcp_config_path):
+                        with open(mcp_config_path, 'r') as f:
+                            mcp_config = json.load(f)
+                        return jsonify({'mcp_config': mcp_config, 'status': 'integrated'})
+                    else:
+                        return jsonify({'error': 'MCP configuration not found'}), 404
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/scan', methods=['GET'])
+            def api_canbus_scan():
+                """Scan for available CAN interfaces."""
+                try:
+                    interfaces = self.canbus_manager.scan_can_interfaces()
+                    return jsonify({'interfaces': interfaces})
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/monitor', methods=['POST'])
+            def api_canbus_monitor():
+                """Start/stop CAN bus monitoring."""
+                data = request.json
+                action = data.get('action', 'start')
+                interface = data.get('interface', 'vcan0')
+                try:
+                    if action == 'start':
+                        result = self.canbus_manager.start_monitoring(interface)
+                    else:
+                        result = self.canbus_manager.stop_monitoring()
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/inject', methods=['POST'])
+            def api_canbus_inject():
+                """Inject CAN message."""
+                data = request.json
+                interface = data.get('interface', 'vcan0')
+                can_id = int(data.get('can_id', '0x123'), 16)
+                message_data = bytes.fromhex(data.get('data', '00'))
+                try:
+                    result = self.canbus_manager.inject_message(interface, can_id, message_data)
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/analyze', methods=['POST'])
+            def api_canbus_analyze():
+                """Analyze CAN traffic."""
+                data = request.json
+                duration = data.get('duration', 10)
+                try:
+                    result = self.canbus_manager.analyze_traffic(duration)
+                    return jsonify(result)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/canbus/tools', methods=['GET'])
+            def api_canbus_tools():
+                """Get awesome-canbus tools information."""
+                try:
+                    tools = self.canbus_manager.get_awesome_canbus_tools()
+                    return jsonify(tools)
+                except Exception as e:
+                    return jsonify({'error': str(e)}), 500
+                    
+            @app.route('/api/nlweb/capabilities', methods=['GET'])
+            def api_nlweb_capabilities():
+                """Get NLWeb integration capabilities."""
+                try:
+                    capabilities = self.nlweb.get_capabilities()
+                    return jsonify(capabilities)
                 except Exception as e:
                     return jsonify({'error': str(e)}), 500
 

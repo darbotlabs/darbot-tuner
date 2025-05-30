@@ -24,6 +24,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const getObdInfo = document.getElementById('get-obd-info');
     const launchCarHackingTool = document.getElementById('launch-carhacking-tool');
     
+    // Holley Sniper elements
+    const sniperConnect = document.getElementById('sniper-connect');
+    const sniperTune = document.getElementById('sniper-tune');
+    const sniperLogs = document.getElementById('sniper-logs');
+    
+    // CAN Bus elements
+    const canbusScan = document.getElementById('canbus-scan');
+    const canbusMonitor = document.getElementById('canbus-monitor');
+    const canbusInject = document.getElementById('canbus-inject');
+    
+    // Display elements
+    const displayTabs = document.querySelectorAll('.tab-btn');
+    
     // LLM Integration
     const llmInput = document.getElementById('llm-input');
     const llmSend = document.getElementById('llm-send');
@@ -422,80 +435,203 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
-    // Initialize
-    checkConnectionStatus();
-=======
-    const form = document.getElementById('command-form');
-    const resultDiv = document.getElementById('result');
-    const carhackOut = document.getElementById('carhack-output');
-    const androbdOut = document.getElementById('androbd-output');
-    const connectBtn = document.getElementById('connect-btn');
-    const disconnectBtn = document.getElementById('disconnect-btn');
-
-    function callApi(endpoint, options, outputEl) {
-        fetch(endpoint, options)
-            .then(r => r.json())
-            .then(data => {
-                const target = outputEl || resultDiv;
-                if (!target) return;
-                if (data.error) {
-                    target.textContent = `Error: ${data.error}`;
-                } else if (data.output) {
-                    target.textContent = data.output;
-                } else if (data.path) {
-                    target.textContent = data.path;
-                } else if (data.response) {
-                    target.textContent = `Response: ${data.response}`;
-                } else {
-                    target.textContent = JSON.stringify(data);
+    // Holley Sniper Integration
+    if (sniperConnect) {
+        sniperConnect.addEventListener('click', async () => {
+            const address = prompt('Enter Holley Sniper Bluetooth address:');
+            if (address) {
+                try {
+                    const response = await fetch('/api/holley/connect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ address: address })
+                    });
+                    const result = await response.json();
+                    showMessage(result.error || `Connected to Holley Sniper at ${result.address}`);
+                } catch (error) {
+                    showMessage(`Connection failed: ${error.message}`);
                 }
-            })
-            .catch(err => {
-                const target = outputEl || resultDiv;
-                if (target) target.textContent = `Error: ${err}`;
-            });
-    }
-
-    if (form) {
-        form.addEventListener('submit', e => {
-            e.preventDefault();
-            const command = document.getElementById('command-input').value;
-            callApi('/api/command', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ command })
-            }, resultDiv);
+            }
         });
     }
-
-    const carInfoBtn = document.getElementById('carinfo-btn');
-    const obdInfoBtn = document.getElementById('obdinfo-btn');
-    const androbdForm = document.getElementById('androbd-form');
-
-    carInfoBtn?.addEventListener('click', () => {
-        callApi('/api/carinfo', {}, carhackOut);
-    });
-
-    obdInfoBtn?.addEventListener('click', () => {
-        callApi('/api/obdinfo', {}, carhackOut);
-    });
-
-
-    connectBtn?.addEventListener('click', () => {
-        callApi('/api/connect', { method: 'POST' }, resultDiv);
-    });
-
-    disconnectBtn?.addEventListener('click', () => {
-        callApi('/api/disconnect', { method: 'POST' }, resultDiv);
-    });
-
-    androbdForm?.addEventListener('submit', e => {
-        e.preventDefault();
-        const args = document.getElementById('androbd-args').value;
-        callApi('/api/androbd', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ args })
-        }, androbdOut);
-    });
+    
+    // CAN Bus Tools
+    if (canbusScan) {
+        canbusScan.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/tools/comprehensive_scan');
+                const result = await response.json();
+                updateOutput('canbus-output', JSON.stringify(result.results, null, 2));
+            } catch (error) {
+                updateOutput('canbus-output', `CAN scan failed: ${error.message}`);
+            }
+        });
+    }
+    
+    if (canbusMonitor) {
+        canbusMonitor.addEventListener('click', () => {
+            showMessage('CAN monitoring would start here - requires hardware integration');
+        });
+    }
+    
+    if (canbusInject) {
+        canbusInject.addEventListener('click', () => {
+            showMessage('CAN message injection - requires hardware integration');
+        });
+    }
+    
+    // Display tab switching
+    if (displayTabs.length) {
+        displayTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                displayTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                // Switch display content based on tab
+                const tabName = tab.dataset.tab;
+                switchDisplayTab(tabName);
+            });
+        });
+    }
+    
+    // Quick tool access
+    const toolCards = document.querySelectorAll('.tool-card');
+    if (toolCards.length) {
+        toolCards.forEach(card => {
+            card.addEventListener('click', () => {
+                const tool = card.dataset.tool;
+                showPage(tool);
+            });
+        });
+    }
+    
+    // Comprehensive vehicle info
+    async function loadComprehensiveInfo() {
+        try {
+            const response = await fetch('/api/tools/vehicle_info');
+            const result = await response.json();
+            updateDashboardInfo(result.vehicle_info);
+        } catch (error) {
+            console.error('Failed to load comprehensive info:', error);
+        }
+    }
+    
+    // Tool capabilities check
+    async function checkToolCapabilities() {
+        try {
+            const response = await fetch('/api/tools/capabilities');
+            const result = await response.json();
+            updateToolStatus(result.capabilities);
+        } catch (error) {
+            console.error('Failed to check tool capabilities:', error);
+        }
+    }
+    
+    // Microsoft NLWeb integration
+    async function analyzeWithNLWeb(query) {
+        try {
+            const response = await fetch('/api/nlweb/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query })
+            });
+            const result = await response.json();
+            return result.analysis;
+        } catch (error) {
+            return `NLWeb analysis failed: ${error.message}`;
+        }
+    }
+    
+    // MCP integration
+    async function integrateMCP() {
+        try {
+            const response = await fetch('/api/mcp/integrate', { method: 'POST' });
+            const result = await response.json();
+            console.log('MCP Integration:', result);
+            return result;
+        } catch (error) {
+            console.error('MCP integration failed:', error);
+        }
+    }
+    
+    // Helper functions
+    function switchDisplayTab(tabName) {
+        // This would switch the Holley display content
+        console.log(`Switching to ${tabName} tab`);
+    }
+    
+    function updateDashboardInfo(info) {
+        // Update dashboard with comprehensive vehicle info
+        if (info.basic_info && info.basic_info.connected) {
+            updateConnectionStatus(true);
+        }
+    }
+    
+    function updateToolStatus(capabilities) {
+        // Update UI to show which tools are available
+        console.log('Tool capabilities:', capabilities);
+    }
+    
+    function showMessage(message) {
+        // Show user messages
+        alert(message); // Replace with better UI notification
+    }
+    
+    function updateOutput(elementId, content) {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.textContent = content;
+        }
+    }
+    
+    // Enhanced LLM integration with NLWeb
+    async function sendToLLM(message) {
+        if (!llmChat) return;
+        
+        // Add user message
+        const userMsg = document.createElement('div');
+        userMsg.className = 'message user';
+        userMsg.textContent = message;
+        llmChat.appendChild(userMsg);
+        
+        // Try NLWeb first, fallback to basic LLM
+        try {
+            const nlwebResponse = await analyzeWithNLWeb(message);
+            const botMsg = document.createElement('div');
+            botMsg.className = 'message bot';
+            botMsg.textContent = nlwebResponse;
+            llmChat.appendChild(botMsg);
+        } catch (error) {
+            // Fallback to basic LLM
+            try {
+                const response = await fetch('/api/llm/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                const result = await response.json();
+                const botMsg = document.createElement('div');
+                botMsg.className = 'message bot';
+                botMsg.textContent = result.response;
+                llmChat.appendChild(botMsg);
+            } catch (fallbackError) {
+                const errorMsg = document.createElement('div');
+                errorMsg.className = 'message error';
+                errorMsg.textContent = 'Analysis failed. Please check connection.';
+                llmChat.appendChild(errorMsg);
+            }
+        }
+        
+        llmChat.scrollTop = llmChat.scrollHeight;
+    }
+    
+    // Initialize comprehensive functionality
+    function initializeComprehensive() {
+        loadComprehensiveInfo();
+        checkToolCapabilities();
+        integrateMCP();
+    }
+    
+    // Initialize
+    checkConnectionStatus();
+    initializeComprehensive();
 });
