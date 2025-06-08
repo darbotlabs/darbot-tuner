@@ -10,6 +10,31 @@
     --success: #40FF40;
 }
 
+/* Color theme variations */
+body[data-theme-color="retro-cyber"] {
+    --primary-neon: #00E4FF;
+    --secondary-neon: #FF00E6;
+    --accent: #B8FF00;
+}
+
+body[data-theme-color="night-rider"] {
+    --primary-neon: #FF003C;
+    --secondary-neon: #00FF91;
+    --accent: #FFC300;
+}
+
+body[data-theme-color="electric-blue"] {
+    --primary-neon: #44AAFF;
+    --secondary-neon: #0088FF;
+    --accent: #66FF66;
+}
+
+body[data-theme-color="sunset-orange"] {
+    --primary-neon: #FF5400;
+    --secondary-neon: #FF9500;
+    --accent: #FFFF66;
+}
+
 body {
     font-family: 'Segoe UI Variable', 'Inter', sans-serif;
     background-color: var(--bg);
@@ -61,6 +86,15 @@ body[data-theme="light"] {
     cursor: pointer;
     font-family: 'Press Start 2P', monospace;
     font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+}
+
+#nav-pane li::before {
+    content: attr(data-icon);
+    display: inline-block;
+    margin-right: 6px;
+    width: 1em;
 }
 
 #nav-pane li.active {

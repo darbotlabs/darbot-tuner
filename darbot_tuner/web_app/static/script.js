@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const scanBtn = document.getElementById('scan-btn');
     const connectBtn = document.getElementById('connect-btn');
     const disconnectBtn = document.getElementById('disconnect-btn');
+    const connectBtnCmd = document.getElementById('cmd-connect-btn');
+    const disconnectBtnCmd = document.getElementById('cmd-disconnect-btn');
     const deviceSelect = document.getElementById('bluetooth-devices');
     
     // Command elements
@@ -22,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const startFreediag = document.getElementById('start-freediag');
     const getCarInfo = document.getElementById('get-car-info');
     const getObdInfo = document.getElementById('get-obd-info');
-    const launchCarHackingTool = document.getElementById('launch-carhacking-tool');
+    const launchCarHackingBtn = document.getElementById('launch-carhacking-tool');
     
     // Holley Sniper elements
     const sniperConnect = document.getElementById('sniper-connect');
@@ -351,9 +353,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (connectBtn) {
         connectBtn.addEventListener('click', connectDevice);
     }
+
+    if (connectBtnCmd) {
+        connectBtnCmd.addEventListener('click', connectDevice);
+    }
     
     if (disconnectBtn) {
         disconnectBtn.addEventListener('click', disconnectDevice);
+    }
+
+    if (disconnectBtnCmd) {
+        disconnectBtnCmd.addEventListener('click', disconnectDevice);
     }
     
     if (scanBtn) {
@@ -396,8 +406,8 @@ document.addEventListener('DOMContentLoaded', () => {
         getObdInfo.addEventListener('click', getObdInformation);
     }
     
-    if (launchCarHackingTool) {
-        launchCarHackingTool.addEventListener('click', launchCarHackingTool);
+    if (launchCarHackingBtn) {
+        launchCarHackingBtn.addEventListener('click', launchCarHackingTool);
     }
     
     // LLM Integration Listeners

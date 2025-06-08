@@ -15,18 +15,18 @@
         <nav id="nav-pane">
             <div class="title">DARBoT TUNER</div>
             <ul>
-                <li data-page="dashboard" class="active">Dashboard</li>
-                <li data-page="live-data">Live Data</li>
-                <li data-page="diagnostics">Diagnostics</li>
-                <li data-page="commands">Commands</li>
-                <li data-page="androbd">AndrOBD</li>
-                <li data-page="freediag">FreeDiag</li>
-                <li data-page="carhacking">Car Hacking</li>
-                <li data-page="canbus">CAN Bus</li>
-                <li data-page="holley-sniper">Holley Sniper</li>
-                <li data-page="holley-display">Holley 8" Display</li>
-                <li data-page="llm">LLM Analysis</li>
-                <li data-page="settings">Settings</li>
+                <li data-page="dashboard" data-icon="🏠" class="active">Dashboard</li>
+                <li data-page="live-data" data-icon="📊">Live Data</li>
+                <li data-page="diagnostics" data-icon="🛠️">Diagnostics</li>
+                <li data-page="commands" data-icon="💻">Commands</li>
+                <li data-page="androbd" data-icon="📱">AndrOBD</li>
+                <li data-page="freediag" data-icon="🔍">FreeDiag</li>
+                <li data-page="carhacking" data-icon="🚗">Car Hacking</li>
+                <li data-page="canbus" data-icon="🚌">CAN Bus</li>
+                <li data-page="holley-sniper" data-icon="🎯">Holley Sniper</li>
+                <li data-page="holley-display" data-icon="📺">Holley 8" Display</li>
+                <li data-page="llm" data-icon="🤖">LLM Analysis</li>
+                <li data-page="settings" data-icon="⚙️">Settings</li>
             </ul>
             <div id="status">● Disconnected</div>
         </nav>
@@ -152,8 +152,8 @@
                     <label for="command-input">Enter OBD-II Command:</label>
                     <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE" required>
                     <button type="submit">Send</button>
-                    <button type="button" id="connect-btn">Connect</button>
-                    <button type="button" id="disconnect-btn">Disconnect</button>
+                    <button type="button" id="cmd-connect-btn">Connect</button>
+                    <button type="button" id="cmd-disconnect-btn">Disconnect</button>
                 </form>
                 <pre id="result"></pre>
             </section>
