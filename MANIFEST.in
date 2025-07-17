@@ -1,0 +1,21 @@
+include README.md
+include INSTALL.md
+include LICENSE
+include PYPI_README.md
+include requirements.txt
+include mcp.json
+include install.py
+include Dockerfile
+include docker-compose.yml
+include .dockerignore
+
+recursive-include darbot_tuner *.py
+recursive-include darbot_tuner/web_app *.html *.css *.js *.json
+recursive-include darbot_tuner/web_app/static *
+recursive-include darbot_tuner/web_app/reference *
+
+global-exclude *.pyc
+global-exclude __pycache__
+global-exclude .git*
+global-exclude *.swp
+global-exclude *.swo

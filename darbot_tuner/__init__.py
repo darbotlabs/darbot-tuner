@@ -239,6 +239,20 @@ class DarbotTuner:
             def index():
                 return app.send_static_file('index.html')
                 
+            @app.route('/health')
+            def health():
+                """Health check endpoint for Docker and monitoring."""
+                try:
+                    # Simple health check - ensure the service is responding
+                    status = {
+                        'status': 'healthy',
+                        'timestamp': str(os.times()),
+                        'connection_status': 'connected' if self.connection else 'disconnected'
+                    }
+                    return jsonify(status)
+                except Exception as e:
+                    return jsonify({'status': 'unhealthy', 'error': str(e)}), 500
+                
             @app.route('/api/connect', methods=['GET'])
             def api_connect():
                 try:
@@ -497,7 +511,7 @@ class DarbotTuner:
                     return jsonify({'error': str(e)}), 500
 
             @app.route('/api/connect', methods=['POST'])
-            def api_connect():
+            def api_connect_post():
                 try:
                     self.connect()
                     return jsonify({'response': 'connected'})
@@ -513,7 +527,7 @@ class DarbotTuner:
                     return jsonify({'error': str(e)}), 500
 
             @app.route('/api/disconnect', methods=['POST'])
-            def api_disconnect():
+            def api_disconnect_post():
                 self.connection = None
                 return jsonify({'response': 'disconnected'})
 
