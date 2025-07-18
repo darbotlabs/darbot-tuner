@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  darbot-tuner:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Optional: Mount data directory for persistent storage
+      - ./data:/app/data
+      # Optional: Mount config directory
+      - ./config:/app/config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional development service with mounted source code
+  darbot-tuner-dev:
+    build: .
+    ports:
+      - "5001:5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    volumes:
+      # Mount source code for development
+      - .:/app
+      - ./data:/app/data
+    command: ["python", "darbot_tuner.py", "--web", "--port", "5000"]
+    profiles:
+      - dev

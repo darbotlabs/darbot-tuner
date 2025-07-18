@@ -1,0 +1,92 @@
+# Docker ignore file for Darbot Tuner
+# Exclude unnecessary files from Docker build context
+
+# Version control
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test coverage
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Documentation builds
+docs/_build/
+
+# Node modules (if any)
+node_modules/
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Backup files
+*.bak
+*.orig
+
+# Large external repositories (they'll be cloned fresh in container)
+awesome-canbus/
+freediag/
+CarHackingTools/
+AndrOBD/
+
+# Data directories
+data/
+config/
+logs/
+
+# Windows specific
+*.lnk
+desktop.ini
+
+# macOS specific
+.DS_Store
+.AppleDouble
+.LSOverride

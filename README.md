@@ -13,20 +13,46 @@ Darbot Tuner is a comprehensive platform designed to extend the capabilities of 
 
 ## Installation
 
-See [INSTALL.md](INSTALL.md) for detailed installation instructions.
-
-Quick installation:
-
-```sh
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Install Darbot Tuner
-python setup.py install
-
-# Install all integrated tools
-powershell -ExecutionPolicy Bypass -File install_all_tools.ps1
+### 🚀 Quick Start (2 minutes)
+```bash
+# Core installation - fastest way to get started
+python install.py --core-only
+python darbot_tuner.py --web
 ```
+Open `http://localhost:5000` - you're ready to go!
+
+### 🐳 Docker Installation (5 minutes)
+```bash
+# No dependencies to manage - everything included
+docker build -t darbot-tuner .
+docker run -p 5000:5000 darbot-tuner
+
+# Or use Docker Compose
+docker-compose up
+```
+
+### 📦 PyPI Installation 
+```bash
+# Install from PyPI (when published)
+pip install darbot-tuner
+darbot-install --core-only
+darbot-tuner --web
+```
+
+### 🔧 Full Installation (15 minutes)
+For advanced users who want all integrated tools:
+```bash
+# Full installation with all external tools
+python install.py
+```
+
+See [INSTALL.md](INSTALL.md) for detailed installation instructions and troubleshooting.
+
+### ✅ Verify Installation
+```bash
+python verify_installation.py
+```
+This script checks that everything is properly installed and working.
 
 ## Usage
 
