@@ -4,7 +4,7 @@ include LICENSE
 include PYPI_README.md
 include requirements.txt
 include mcp.json
-include install.py
+include darbot_tuner/mcp.json
 include Dockerfile
 include docker-compose.yml
 include .dockerignore
@@ -13,6 +13,7 @@ recursive-include darbot_tuner *.py
 recursive-include darbot_tuner/web_app *.html *.css *.js *.json
 recursive-include darbot_tuner/web_app/static *
 recursive-include darbot_tuner/web_app/reference *
+recursive-include docs *.md
 
 global-exclude *.pyc
 global-exclude __pycache__

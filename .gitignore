@@ -19,6 +19,23 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+vehicle_logs/
+vehicle_data_*.json
+validation_report.json
+VALIDATION_REPORT.md
+.dotnet-sdk/
+.dotnet-install.ps1
+.dotnet-sdk.zip
+.dotnet-cli-home/
+.nuget-packages/
+**/[Bb]in/
+**/[Oo]bj/
+DarbotTuner.WinUI/artifacts/
+DarbotTuner.WinUI/*.pfx
+DarbotTuner.WinUI/*.cer
+startup-error.log
+*.dmp
+node_modules/
 
 # Virtual Environment
 venv/

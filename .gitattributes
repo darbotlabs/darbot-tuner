@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.bmp binary
+*.cer binary
+*.dll binary
+*.exe binary
+*.gif binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.msix binary
+*.pfx binary
+*.png binary
+*.so binary
+*.zip binary

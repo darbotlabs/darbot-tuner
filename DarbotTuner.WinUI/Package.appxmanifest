@@ -1,40 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-
-         
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  IgnorableNamespaces="uap">
-  <Identity Name="DarbotTuner.WinUI" Publisher="CN=DarbotTuner" Version="1.0.0.0" />
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="DarbotTuner.WinUI" Publisher="CN=DarbotTuner" Version="0.4.0.0" />
   <Properties>
     <DisplayName>Darbot Tuner</DisplayName>
     <PublisherDisplayName>Darbot</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
-  <Resources>
-    <Resource Language="en-us"/>
-  </Resources>
-  <Applications>
-    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DarbotTuner.WinUI.App">
-      <uap:VisualElements DisplayName="Darbot Tuner" Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" Description="Darbot Tuner"/>
-
-      
-  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
-  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  IgnorableNamespaces="uap mp">
-  <Identity Name="DarbotTuner.WinUI" Publisher="CN=Darbot" Version="1.0.0.0"/>
-  <Properties>
-    <DisplayName>Darbot Tuner</DisplayName>
-    <PublisherDisplayName>Darbot Labs</PublisherDisplayName>
-    <Logo>Assets/StoreLogo.png</Logo>
-  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
   <Resources>
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="App" Executable="DarbotTuner.WinUI.exe" EntryPoint="DarbotTuner.WinUI.App">
-      <uap:VisualElements DisplayName="Darbot Tuner" Description="Darbot Tuner" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent"/>
-
-      
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Darbot Tuner"
+        Description="Darbot Tuner vehicle diagnostics"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
     </Application>
   </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
 </Package>

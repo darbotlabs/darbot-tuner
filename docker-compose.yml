@@ -14,7 +14,7 @@ services:
       - ./config:/app/config
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2)"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -33,6 +33,6 @@ services:
       # Mount source code for development
       - .:/app
       - ./data:/app/data
-    command: ["python", "darbot_tuner.py", "--web", "--port", "5000"]
+    command: ["python", "-m", "darbot_tuner", "--web", "--host", "0.0.0.0", "--port", "5000"]
     profiles:
       - dev

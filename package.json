@@ -1,0 +1,13 @@
+{
+  "name": "darbot-tuner-web-tooling",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "lint:js": "eslint darbot_tuner/web_app/static/*.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.14.0",
+    "globals": "17.14.0"
+  }
+}

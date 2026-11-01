@@ -1,73 +1,20 @@
-# Darbot Tuner PyPI Package
+# Darbot Tuner
 
-This is the PyPI distribution of Darbot Tuner - a comprehensive automotive diagnostic platform with LLM integration.
-
-## Quick Installation
-
-### Core Installation (Recommended for first-time users)
-```bash
-pip install darbot-tuner
-python -m darbot_tuner.install --core-only
-darbot-tuner --web
-```
-
-### Full Installation with all tools
-```bash
-pip install darbot-tuner[full]
-python -m darbot_tuner.install
-darbot-tuner --web
-```
-
-### Docker Installation (Easiest)
-```bash
-docker run -p 5000:5000 darbotlabs/darbot-tuner
-```
-
-## Features
-
-- **Unified Interface**: Combines multiple vehicle diagnostic tools
-- **Bluetooth OBD-II**: Connect to your vehicle using Bluetooth adapters
-- **LLM Integration**: Natural language analysis of vehicle data
-- **Real-time Monitoring**: Live vehicle sensor data and performance
-- **Cross-Platform**: Windows, macOS, Linux support
-- **MCP Integration**: 5 specialized automotive diagnostic capabilities
-
-## Usage
-
-After installation, start the web interface:
-```bash
-darbot-tuner --web
-```
-
-Then open http://localhost:5000 in your browser.
-
-## Command Line Options
+Darbot Tuner 0.4.0 provides local, read-only OBD-II telemetry through one shared `python-obd` connection, a schema-driven web dashboard, and a native `fobd` Ford diagnostics foundation.
 
 ```bash
-darbot-tuner --help
-darbot-tuner --scan                    # Scan for Bluetooth devices
-darbot-tuner --connect --device ADDR  # Connect to specific device
-darbot-tuner --freediag               # Run FreeDiag tool
-darbot-tuner --androbd                # Run AndrOBD tool
+python -m pip install darbot-tuner
+darbot-tuner --scan
+darbot-tuner --web --host 127.0.0.1 --port 5000
 ```
 
-## Documentation
+Current scope:
 
-For detailed installation and usage instructions, see:
-- [Installation Guide](https://github.com/darbotlabs/darbot-tuner/blob/main/INSTALL.md)
-- [Main Documentation](https://github.com/darbotlabs/darbot-tuner/blob/main/README.md)
+- Generic SAE J1979 powertrain telemetry and DTC reads.
+- Real serial/Bluetooth adapter discovery with OBDLink preferred.
+- Live port/protocol/connection reporting.
+- Read-only native `fobd` capability and topology status.
+- No actuator writes, module configuration, security access, or firmware flashing.
+- No bundled MCP protocol server; packaged MCP files are local HTTP capability manifests.
 
-## Requirements
-
-- Python 3.8+
-- Optional: Java (for AndrOBD integration)
-- Optional: CMake and C++ compiler (for FreeDiag)
-
-## License
-
-MIT License - see LICENSE file for details.
-
-## Support
-
-- Issues: https://github.com/darbotlabs/darbot-tuner/issues
-- Documentation: https://github.com/darbotlabs/darbot-tuner
+Python 3.10+ is required. See the repository README and `docs/fobd/FEATURE_PARITY.md` for the current feature matrix.

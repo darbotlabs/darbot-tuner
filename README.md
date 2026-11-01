@@ -1,137 +1,106 @@
-# Darbot Tuner
+# Darbot Tuner 0.4.0
 
-Darbot Tuner is a comprehensive platform designed to extend the capabilities of OBD-II diagnostic systems by integrating multiple powerful tools into a single, unified interface with Large Language Model (LLM) integration. It provides full functionality covering the majority of OBD-II diagnostic capabilities as an MCP tool within this connector.
+Darbot Tuner is a local, read-only OBD-II telemetry service and Windows dashboard. It owns one `python-obd` connection and shares that connection with the dashboard, telemetry logger, and native `fobd` Ford diagnostics foundation.
 
-## Features
+## Implemented now
 
-- **Unified Interface**: Combines multiple vehicle diagnostic tools into a single platform
-- **Bluetooth OBD-II**: Connect to your vehicle using Bluetooth OBD-II adapters
-- **LLM Integration**: Use natural language to analyze vehicle data and get meaningful insights
-- **Real-time Data**: Monitor vehicle sensors and performance in real-time
-- **Advanced Diagnostics**: Access specialized tools for deep vehicle analysis
-- **Cross-Platform**: Available as both a web app and a desktop application
+- Real Windows/Linux serial-port discovery for paired Bluetooth OBD-II readers.
+- OBDLink adapters are preferred when present; Vgate, Veepeak, ELM327/STN, and other serial readers can be selected.
+- Validated connection state with adapter port and negotiated protocol.
+- Live SAE J1979 telemetry through one shared `python-obd` owner.
+- Bounded PID queries: a stalled adapter read cannot block the dashboard indefinitely.
+- Full telemetry profiles sample the bounded live PID set and include the complete supported-command inventory; they do not query every PID.
+- Vehicle identity, calibration/CVN, fuel type, compliance, voltage, and generic DTC reads when supported.
+- Namespaced telemetry schema for OBD-II, native `fobd`, CAN-provider status, and BCM-provider status.
+- Self-contained x64 WinUI host with an embedded local dashboard.
+- Read-only CAN interface discovery/monitoring when a real `python-can` backend is configured.
+- Native `fobd` capability and topology APIs.
 
-## Installation
+## Safety and scope
 
-### 🚀 Quick Start (2 minutes)
-```bash
-# Core installation - fastest way to get started
-python install.py --core-only
-python darbot_tuner.py --web
-```
-Open `http://localhost:5000` - you're ready to go!
+Darbot Tuner 0.4.0 is read-only by default and in the shipped web/API surface:
 
-### 🐳 Docker Installation (5 minutes)
-```bash
-# No dependencies to manage - everything included
-docker build -t darbot-tuner .
-docker run -p 5000:5000 darbot-tuner
+- CAN injection is disabled.
+- DTC clearing is blocked.
+- Arbitrary vehicle writes, actuator controls, module configuration, PATS/security access, and firmware flashing are not exposed.
+- External AndrOBD, FreeDiag, CarHackingTools, and Holley wrapper launchers have been removed.
+- Generic OBD-II support does not imply Ford enhanced multi-module, HS-CAN/MS-CAN, J2534, or EEC-IV support.
 
-# Or use Docker Compose
-docker-compose up
-```
+See [docs/fobd/FEATURE_PARITY.md](docs/fobd/FEATURE_PARITY.md) for the evidence-based Ford feature matrix and roadmap.
 
-### 📦 PyPI Installation 
-```bash
-# Install from PyPI (when published)
-pip install darbot-tuner
-darbot-install --core-only
-darbot-tuner --web
-```
+## Requirements
 
-### 🔧 Full Installation (15 minutes)
-For advanced users who want all integrated tools:
-```bash
-# Full installation with all external tools
-python install.py
+- Python 3.10 or newer.
+- A paired Bluetooth OBD-II adapter that exposes a serial port (for example, `COM3` on Windows or `/dev/rfcomm0` on Linux).
+- For the Windows host: .NET 10 SDK to build; the published app is self-contained.
+
+## Install and run
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m darbot_tuner --scan
+.venv\Scripts\python -m darbot_tuner --web --host 127.0.0.1 --port 5000
 ```
 
-See [INSTALL.md](INSTALL.md) for detailed installation instructions and troubleshooting.
+Open <http://127.0.0.1:5000>. Select a discovered device or leave automatic selection enabled, then connect.
 
-### ✅ Verify Installation
-```bash
-python verify_installation.py
-```
-This script checks that everything is properly installed and working.
+Useful read-only CLI probes:
 
-## Usage
-
-### Web App
-
-1. Start the web server:
-   ```python
-   tuner = DarbotTuner()
-   tuner.serve_web_app()
-   ```
-2. Open your browser to `http://localhost:5000`.
-3. Use the web app's navigation menu to access all integrated tools:
-   - **Dashboard**: Real-time vehicle monitoring with gauges and statistics
-   - **AndrOBD**: Interface with the AndrOBD tool for advanced diagnostics
-   - **FreeDiag**: Access the FreeDiag scanning tool for detailed vehicle communication
-   - **Car Hacking**: Tools from the CarHackingTools repository
-   - **LLM Analysis**: Natural language analysis of vehicle data using LLM integration
-
-### Building the Web App
-
-Run the build script to refresh the reference data:
-
-```sh
-python scripts/build_web_app.py
+```powershell
+python -m darbot_tuner --scan
+python -m darbot_tuner --connect --device COM3 --status
+python -m darbot_tuner --connect --device COM3 --snapshot live
+python -m darbot_tuner --connect --device COM3 --vehicle-details
 ```
 
-The **Build Web App** workflow executes this command on every push and uploads the result as an artifact.
+## Build the Windows host
 
-### WinUI Desktop App
-
-The `DarbotTuner.WinUI` directory contains a WinUI 3 application targeting .NET 9.
-To run the desktop app:
-```sh
-dotnet run --project DarbotTuner.WinUI
-```
-To package as an MSIX installer:
-```sh
-dotnet publish -c Release -p:PublishProfile=DefaultAppx -o publish DarbotTuner.WinUI
+```powershell
+dotnet publish DarbotTuner.WinUI\DarbotTuner.WinUI.csproj -c Release -r win-x64 -p:Platform=x64
 ```
 
-## Integrated Tools
+The self-contained executable is written below:
 
-Darbot Tuner integrates several third‑party projects for extended functionality:
+```text
+DarbotTuner.WinUI\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish\DarbotTuner.WinUI.exe
+```
 
-* **[awesome-canbus](https://github.com/iDoka/awesome-canbus)**: Comprehensive CAN bus information and resources
-* **[freediag](https://github.com/fenugrec/freediag)**: Vehicle diagnostic communication tool
-* **[CarHackingTools](https://github.com/jgamblin/CarHackingTools)**: Collection of tools for vehicle security analysis
-* **[AndrOBD](https://github.com/fr3ts0n/AndrOBD)**: OBD diagnostics Android application integrated into Darbot Tuner
-* **Holley Sniper Bluetooth support**: Connect to and control Holley Sniper EFI systems
+The host verifies that `/health` identifies itself as Darbot Tuner before it shows the embedded dashboard. Its green service indicator means the local service is healthy; vehicle connection state remains sourced from the dashboard/API.
 
-Each project includes a `darbot` folder with a PowerShell script for setup. Run `install_all_tools.ps1` to execute all scripts or specify a subset via the `-Tools` parameter.
+## Local HTTP API
 
-## Connectivity Options
+Core read-only endpoints:
 
-### OBD-II Connection
+- `GET /health`
+- `GET /api/status`
+- `GET /api/devices`
+- `POST /api/scan`
+- `POST /api/connect`
+- `POST /api/disconnect`
+- `GET /api/vehicle-details`
+- `GET /api/telemetry/snapshot?profile=live`
+- `GET /api/fobd/capabilities`
+- `GET /api/fobd/topology`
+- `GET /api/fobd/modules`
+- `GET /api/fobd/modules/<module>/dtcs`
 
-Connect to your vehicle's OBD-II port using:
+`mcp.json` is an honest capability manifest for these local HTTP endpoints. This repository does not yet ship an MCP protocol server.
 
-1. **Bluetooth adapters**:
-   - ELM327 Bluetooth adapters (widely available)
-   - Other OBD-II Bluetooth devices
+## Docker
 
-2. **USB/Serial adapters**:
-   - ELM327 USB adapters
-   - Direct serial connections
+```powershell
+docker build -t darbot-tuner:0.4.0 .
+docker run --rm -p 5000:5000 darbot-tuner:0.4.0
+```
 
-### LLM Integration as MCP
+The container binds to `0.0.0.0:5000`. Real adapter access additionally requires an operating-system-supported serial-device mapping; Docker does not create Bluetooth pairing or a COM/rfcomm device for you.
 
-Darbot Tuner extends vehicle diagnostics capabilities with LLM integration:
+## Privacy
 
-- Ask natural language questions about your vehicle's performance
-- Get intelligent analysis of sensor data
-- Identify potential issues through pattern recognition
-- Receive suggestions for maintenance or performance improvement
-
-## Style Guide
-
-See [STYLE_GUIDE.md](STYLE_GUIDE.md) for the Retro Cyber Modern Fluent guidelines used throughout this project. The style guide explains how to keep documentation and comments concise and consistent.
+Vehicle logs and `vehicle_data_*.json` captures are ignored by Git and excluded from Docker build contexts. Treat VINs and telemetry captures as sensitive vehicle data.
 
 ## License
 
-This project is licensed under the MIT License. See the LICENSE file for more details.
+MIT. Third-party reference repositories retain their own licenses and are not executed by the native runtime.

@@ -9,6 +9,68 @@
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="static/style.css">
+    <style>
+        /* Inject enhanced live data styles */
+        .live-data-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--surface), rgba(0, 228, 255, 0.05));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .gauge-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .gauge-card {
+            background: linear-gradient(135deg, var(--surface), rgba(0, 228, 255, 0.02));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .gauge-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-neon);
+            margin: 0.5rem 0;
+            text-shadow: 0 0 15px currentColor;
+            font-family: 'Courier New', monospace;
+        }
+
+        .gauge-display.high { color: var(--error); animation: pulse-red 1s infinite; }
+        .gauge-display.medium { color: var(--secondary-neon); }
+
+        @keyframes pulse-red {
+            0%, 100% { text-shadow: 0 0 15px currentColor; }
+            50% { text-shadow: 0 0 25px currentColor, 0 0 35px currentColor; }
+        }
+
+        .connect-btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(45deg, var(--primary-neon), var(--secondary-neon));
+            color: var(--bg);
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 228, 255, 0.4);
+        }
+    </style>
 </head>
 <body>
     <div id="app">
@@ -18,14 +80,10 @@
                 <li data-page="dashboard" data-icon="🏠" class="active">Dashboard</li>
                 <li data-page="live-data" data-icon="📊">Live Data</li>
                 <li data-page="diagnostics" data-icon="🛠️">Diagnostics</li>
+                <li data-page="fobd" data-icon="🚙">Ford OBD (fobd)</li>
                 <li data-page="commands" data-icon="💻">Commands</li>
-                <li data-page="androbd" data-icon="📱">AndrOBD</li>
-                <li data-page="freediag" data-icon="🔍">FreeDiag</li>
-                <li data-page="carhacking" data-icon="🚗">Car Hacking</li>
                 <li data-page="canbus" data-icon="🚌">CAN Bus</li>
-                <li data-page="holley-sniper" data-icon="🎯">Holley Sniper</li>
-                <li data-page="holley-display" data-icon="📺">Holley 8" Display</li>
-                <li data-page="llm" data-icon="🤖">LLM Analysis</li>
+                <li data-page="telemetry-summary" data-icon="📋">Telemetry Summary</li>
                 <li data-page="settings" data-icon="⚙️">Settings</li>
             </ul>
             <div id="status">● Disconnected</div>
@@ -37,38 +95,79 @@
                     <h2>OBD-II Connection</h2>
                     <div class="connection-controls">
                         <select id="bluetooth-devices">
-                            <option value="">Select a device...</option>
+                            <option value="">Detecting paired serial adapters...</option>
                         </select>
                         <button id="scan-btn">Scan for Devices</button>
                         <button id="connect-btn">Connect</button>
                         <button id="disconnect-btn">Disconnect</button>
                     </div>
+                    <p class="connection-help">OBDLink is preferred when present. Paired Vgate, Veepeak, ELM327/STN and other serial OBD-II readers are supported.</p>
                     <div class="connection-status">
                         Status: <span id="connection-status">Disconnected</span>
                     </div>
                 </div>
-                
-                <!-- Dashboard gauges -->
+
                 <div class="dashboard-overview">
-                    <div class="gauges">
-                        <div class="gauge" id="rpm-gauge">
-                            <div class="digital">0000</div>
-                            <span class="label">RPM</span>
+                    <div class="dashboard-profile-bar">
+                        <div>
+                            <label for="dashboard-profile">Dashboard layout</label>
+                            <select id="dashboard-profile">
+                                <option value="daily">Daily driving</option>
+                                <option value="dyno">Dyno</option>
+                                <option value="data-logging">Data logging</option>
+                                <option value="racing">Racing</option>
+                                <option value="towing">Towing</option>
+                                <option value="baja">Baja / off-road</option>
+                            </select>
                         </div>
-                        <div class="gauge" id="speed-gauge">
-                            <div class="digital">0</div>
-                            <span class="label">Speed</span>
+                        <p id="dashboard-profile-description" class="profile-description"></p>
+                    </div>
+
+                    <div id="profile-sensor-grid" class="sensor-widget-grid" aria-live="polite"></div>
+
+                    <section class="telemetry-logging-card" aria-labelledby="logging-title">
+                        <div>
+                            <h3 id="logging-title">Vehicle data logging</h3>
+                            <p>Writes real canonical snapshots as JSONL on this computer. Logging remains read-only.</p>
                         </div>
-                    </div>
-                    <div class="mini-cards">
-                        <div class="mini-card">Coolant</div>
-                        <div class="mini-card">Fuel</div>
-                        <div class="mini-card">Intake Temp</div>
-                        <div class="mini-card">MAF</div>
-                    </div>
+                        <div class="logging-controls">
+                            <label for="logging-profile">Coverage</label>
+                            <select id="logging-profile">
+                                <option value="live">Live dashboard sensors</option>
+                                <option value="full">Live readings and full supported-command inventory</option>
+                            </select>
+                            <label for="logging-interval">Interval (seconds)</label>
+                            <input id="logging-interval" type="number" min="0.2" step="0.1" value="1.0">
+                            <button id="logging-start">Start logging</button>
+                            <button id="logging-stop" disabled>Stop logging</button>
+                        </div>
+                        <output id="logging-status" class="logging-status">Logger status is loading…</output>
+                    </section>
+
+                    <details class="stream-inventory" open>
+                        <summary>All datastreams and sensor paths</summary>
+                        <p>Observed samples, provider errors, and supported commands are shown. A full refresh reads the bounded live PID set and refreshes the supported-command inventory.</p>
+                        <div id="stream-status-grid" class="stream-status-grid"></div>
+                        <div class="inventory-controls">
+                            <label for="sensor-stream-filter">Stream</label>
+                            <select id="sensor-stream-filter">
+                                <option value="all">All streams</option>
+                                <option value="obd2">OBD-II</option>
+                                <option value="fobd">Ford OBD (fobd)</option>
+                                <option value="canbus">CAN bus</option>
+                                <option value="bcm">BCM</option>
+                            </select>
+                            <label for="sensor-search">Filter</label>
+                            <input id="sensor-search" type="search" placeholder="PID, module, or schema path">
+                            <button id="full-snapshot-btn">Refresh readings and command inventory</button>
+                        </div>
+                        <p id="full-snapshot-status" class="inventory-message"></p>
+                        <div id="all-sensor-grid" class="sensor-inventory-grid"></div>
+                    </details>
+
                     <div class="command-bar">
-                        <input type="text" id="quick-command" placeholder="Enter OBD command...">
-                        <button id="send-command-btn">Send</button>
+                        <input type="text" id="quick-command" placeholder="Enter a read-only OBD command...">
+                        <button id="send-command-btn">Send read-only query</button>
                     </div>
                 </div>
 
@@ -76,61 +175,26 @@
                 <div class="quick-tools">
                     <h3>Quick Access Tools</h3>
                     <div class="tool-grid">
-                        <button class="tool-card" data-tool="freediag">
-                            <h4>FreeDiag</h4>
-                            <p>Full OBD-II diagnostics</p>
+                        <button class="tool-card" data-tool="live-data">
+                            <h4>Live Data</h4>
+                            <p>Validated OBD-II sensor values</p>
                         </button>
-                        <button class="tool-card" data-tool="androbd">
-                            <h4>AndrOBD</h4>
-                            <p>Advanced OBD analysis</p>
+                        <button class="tool-card" data-tool="fobd">
+                            <h4>Ford OBD (fobd)</h4>
+                            <p>Native capability and topology status</p>
                         </button>
-                        <button class="tool-card" data-tool="carhacking">
-                            <h4>Car Hacking Tools</h4>
-                            <p>Security & reverse engineering</p>
+                        <button class="tool-card" data-tool="canbus">
+                            <h4>CAN Bus</h4>
+                            <p>Read-only interface discovery</p>
                         </button>
-                        <button class="tool-card" data-tool="holley-sniper">
-                            <h4>Holley Sniper</h4>
-                            <p>EFI tuning & monitoring</p>
+                        <button class="tool-card" data-tool="telemetry-summary">
+                            <h4>Telemetry Summary</h4>
+                            <p>Observed facts without fake diagnosis</p>
                         </button>
                     </div>
                 </div>
             </section>
 
-            <section id="tuner" class="page">
-                <h2>Advanced Tuning</h2>
-                <div class="tuner-interface">
-                    <div class="tuning-gauges">
-                        <div class="gauge advanced" id="afr-tuning-gauge">
-                            <div class="digital">14.7</div>
-                            <span class="label">Target AFR</span>
-                        </div>
-                        <div class="gauge advanced" id="ignition-gauge">
-                            <div class="digital">15°</div>
-                            <span class="label">Ignition Timing</span>
-                        </div>
-                        <div class="gauge advanced" id="fuel-correction-gauge">
-                            <div class="digital">+2%</div>
-                            <span class="label">Fuel Correction</span>
-                        </div>
-                    </div>
-                    <div class="tuning-tables">
-                        <div class="table-section">
-                            <h3>Fuel Map</h3>
-                            <div class="fuel-table" id="fuel-table"></div>
-                        </div>
-                        <div class="table-section">
-                            <h3>Ignition Map</h3>
-                            <div class="ignition-table" id="ignition-table"></div>
-                        </div>
-                    </div>
-                    <div class="tuning-controls">
-                        <button id="load-tune">Load Tune</button>
-                        <button id="save-tune">Save Tune</button>
-                        <button id="reset-tune">Reset to Base</button>
-                        <button id="auto-tune">Auto Tune</button>
-                    </div>
-                </div>
-            </section>
             <section id="live-data" class="page">
                 <table id="live-data-grid">
                     <thead>
@@ -143,9 +207,17 @@
                 <div class="diag-container">
                     <div class="dtc-list"></div>
                     <div class="dtc-detail">
-                        <button id="clear-codes">Clear Codes</button>
+                        <button id="clear-codes" disabled title="Darbot Tuner is running in read-only mode">Clear Codes (read-only mode)</button>
                     </div>
                 </div>
+            </section>
+            <section id="fobd" class="page">
+                <h2>Ford OBD (fobd)</h2>
+                <div class="tool-description">
+                    <p>Native read-only Ford diagnostics status over Darbot's single shared adapter connection. Unimplemented enhanced-module features are reported as unavailable.</p>
+                </div>
+                <button id="fobd-refresh">Refresh Capabilities</button>
+                <pre id="fobd-output">Loading native capability status...</pre>
             </section>
             <section id="commands" class="page">
                 <form id="command-form" class="command-bar">
@@ -157,93 +229,27 @@
                 </form>
                 <pre id="result"></pre>
             </section>
-            <section id="androbd" class="page">
-                <h2>AndrOBD Integration</h2>
+            <section id="telemetry-summary" class="page">
+                <h2>Vehicle Telemetry Summary</h2>
                 <div class="tool-description">
-                    <p>AndrOBD is an OBD-II diagnostic tool originally built for Android, now integrated into Darbot Tuner.</p>
-                </div>
-                <div class="button-container">
-                    <button id="start-androbd">Launch AndrOBD</button>
-                    <button id="androbd-connect">Connect via AndrOBD</button>
-                </div>
-                <div class="tool-output">
-                    <pre id="androbd-output"></pre>
-                </div>
-            </section>
-            <section id="freediag" class="page">
-                <h2>FreeDiag Integration</h2>
-                <div class="tool-description">
-                    <p>FreeDiag is a diagnostic tool for vehicles with diagnostic capabilities.</p>
-                </div>
-                <div class="button-container">
-                    <button id="start-freediag">Launch FreeDiag</button>
-                </div>
-                <div class="command-container">
-                    <input type="text" id="freediag-command" placeholder="FreeDiag command...">
-                    <button id="send-freediag-command">Send</button>
-                </div>
-                <div class="tool-output">
-                    <pre id="freediag-output"></pre>
-                </div>
-            </section>
-            <section id="carhacking" class="page">
-                <h2>Car Hacking Tools</h2>
-                <div class="tool-description">
-                    <p>Collection of tools for vehicle security analysis and diagnostics.</p>
-                </div>
-                <div class="button-container">
-                    <button id="get-car-info">Get Car Info</button>
-                    <button id="get-obd-info">Get OBD Info</button>
-                </div>
-                <div class="tool-select">
-                    <select id="carhacking-tool">
-                        <option value="">Select a tool...</option>
-                        <option value="canbus">CAN Bus Analysis</option>
-                        <option value="firmware">Firmware Analysis</option>
-                        <option value="security">Security Testing</option>
-                    </select>
-                    <button id="launch-carhacking-tool">Launch Tool</button>
-                </div>
-                <div class="tool-output">
-                    <pre id="carhacking-output"></pre>
-                </div>
-            </section>
-            <section id="llm" class="page">
-                <h2>LLM Sensor Analysis</h2>
-                <div class="tool-description">
-                    <p>Use natural language to interact with your vehicle data and get intelligent insights.</p>
+                    <p>View current observed sensor values. This feature does not generate diagnoses or AI inferences.</p>
                 </div>
                 <div class="chat-container">
-                    <div class="chat-messages" id="llm-chat">
+                    <div class="chat-messages" id="summary-chat">
                         <div class="message system">
-                            Hello! I can help analyze your vehicle's sensor data. Connect to your OBD-II device first.
+                            Connect to a vehicle, then request a summary of observed telemetry.
                         </div>
                     </div>
                     <div class="chat-input">
-                        <input type="text" id="llm-input" placeholder="Ask about your vehicle data...">
-                        <button id="llm-send">Send</button>
+                        <input type="text" id="summary-input" placeholder="Add an optional note for the summary...">
+                        <button id="summary-send">Summarize</button>
                     </div>
                 </div>
             </section>
             <section id="settings" class="page">
                 <details open>
                     <summary>Connection</summary>
-                    <div class="setting">
-                        <label for="com-port">COM Port:</label>
-                        <input type="text" id="com-port" placeholder="Auto">
-                        
-                        <label for="baud-rate">Baud Rate:</label>
-                        <select id="baud-rate">
-                            <option value="9600">9600</option>
-                            <option value="19200">19200</option>
-                            <option value="38400" selected>38400</option>
-                            <option value="57600">57600</option>
-                            <option value="115200">115200</option>
-                        </select>
-                        
-                        <label for="device-name">Device Name:</label>
-                        <input type="text" id="device-name" placeholder="ELM327">
-                    </div>
+                    <p>Select a discovered serial Bluetooth adapter from the Dashboard. Darbot and python-OBD negotiate the transport settings.</p>
                 </details>
                 <details>
                     <summary>Display</summary>
@@ -258,9 +264,8 @@
                         </div>
                         <div class="units-toggle">
                             <label for="units">Units:</label>
-                            <select id="units">
-                                <option value="metric" selected>Metric</option>
-                                <option value="imperial">Imperial</option>
+                            <select id="units" disabled title="Source units are shown without conversion">
+                                <option value="source" selected>Source units</option>
                             </select>
                         </div>
                         <div class="font-scaling">
@@ -285,10 +290,10 @@
                     <summary>Telemetry</summary>
                     <div class="setting">
                         <label class="toggle">
-                            <input type="checkbox" id="analytics-toggle" checked>
+                            <input type="checkbox" id="analytics-toggle" disabled>
                             <span class="toggle-label">Anonymous Analytics</span>
                         </label>
-                        <p class="setting-description">Helps improve the application by sending anonymous usage data.</p>
+                        <p class="setting-description">No analytics provider is configured; no usage data is sent.</p>
                     </div>
                 </details>
             </section>
@@ -296,94 +301,22 @@
             <section id="canbus" class="page">
                 <h2>CAN Bus Analysis</h2>
                 <div class="tool-description">
-                    <p>Comprehensive CAN bus monitoring and analysis tools with extensive protocol support.</p>
+                    <p>Read-only CAN interface discovery and monitoring. No interface is claimed unless a real python-can backend is configured and detected.</p>
                 </div>
                 <a href="/reference/canbus">Open CAN Bus Reference</a>
                 <div class="canbus-tools">
                     <button id="canbus-scan">Scan CAN Networks</button>
                     <button id="canbus-monitor">Start Monitoring</button>
-                    <button id="canbus-inject">Inject Messages</button>
+                    <button id="canbus-inject" disabled aria-disabled="true" title="Disabled by the read-only vehicle safety policy">Injection Disabled</button>
                 </div>
                 <div class="tool-output">
                     <pre id="canbus-output"></pre>
                 </div>
             </section>
 
-            <!-- New Holley Sniper sections -->
-            <section id="holley-sniper" class="page">
-                <h2>Holley Sniper EFI</h2>
-                <div class="sniper-dashboard">
-                    <div class="sniper-gauges">
-                        <div class="sniper-gauge" id="afr-gauge">
-                            <div class="gauge-value">14.7</div>
-                            <div class="gauge-label">AFR</div>
-                        </div>
-                        <div class="sniper-gauge" id="fuel-pressure-gauge">
-                            <div class="gauge-value">58.5</div>
-                            <div class="gauge-label">Fuel PSI</div>
-                        </div>
-                        <div class="sniper-gauge" id="tps-gauge">
-                            <div class="gauge-value">0%</div>
-                            <div class="gauge-label">TPS</div>
-                        </div>
-                    </div>
-                    <div class="sniper-controls">
-                        <button id="sniper-connect">Connect to Sniper</button>
-                        <button id="sniper-tune">Tuning Wizard</button>
-                        <button id="sniper-logs">View Logs</button>
-                    </div>
-                </div>
-            </section>
-
-            <section id="holley-display" class="page">
-                <h2>Holley 8" Digital Display</h2>
-                <div class="holley-8inch-display">
-                    <div class="display-screen">
-                        <div class="display-header">
-                            <span class="display-time">12:00 PM</span>
-                            <span class="display-temp">72°F</span>
-                        </div>
-                        <div class="display-main">
-                            <div class="main-gauge-cluster">
-                                <div class="main-gauge primary" id="display-rpm">
-                                    <div class="gauge-needle"></div>
-                                    <div class="gauge-face">
-                                        <div class="gauge-reading">2500</div>
-                                        <div class="gauge-units">RPM</div>
-                                    </div>
-                                </div>
-                                <div class="main-gauge secondary" id="display-speed">
-                                    <div class="gauge-reading">65</div>
-                                    <div class="gauge-units">MPH</div>
-                                </div>
-                            </div>
-                            <div class="sub-gauges">
-                                <div class="sub-gauge">
-                                    <span class="sub-value" id="coolant-temp">195°F</span>
-                                    <span class="sub-label">Coolant</span>
-                                </div>
-                                <div class="sub-gauge">
-                                    <span class="sub-value" id="oil-pressure">45 PSI</span>
-                                    <span class="sub-label">Oil Press</span>
-                                </div>
-                                <div class="sub-gauge">
-                                    <span class="sub-value" id="fuel-level">75%</span>
-                                    <span class="sub-label">Fuel</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="display-footer">
-                            <div class="display-tabs">
-                                <button class="tab-btn active" data-tab="gauges">Gauges</button>
-                                <button class="tab-btn" data-tab="performance">Performance</button>
-                                <button class="tab-btn" data-tab="diagnostics">Diagnostics</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
         </main>
     </div>
+    <script src="static/telemetry-bindings.js"></script>
     <script src="static/script.js"></script>
 </body>
 </html>

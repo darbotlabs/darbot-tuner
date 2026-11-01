@@ -1,755 +1,791 @@
-import functools
+"""Darbot Tuner core: validated OBD-II connectivity and read-only telemetry."""
+
 import json
 import logging
 import os
-import subprocess
-import obd
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+import re
+import threading
+import time
+from contextlib import contextmanager
+from datetime import datetime, timezone
 
-# Optional bluetooth import
+import obd
+
+try:
+    from serial.tools import list_ports
+
+    HAS_SERIAL = True
+except ImportError:
+    list_ports = None
+    HAS_SERIAL = False
+
 try:
     import bluetooth
+
     HAS_BLUETOOTH = True
 except ImportError:
     bluetooth = None
     HAS_BLUETOOTH = False
 
-from .tools.androbd import AndrOBDRunner
-from .tools.holley_sniper import HolleySniper
-from .tools.comprehensive_obd import ComprehensiveOBDManager
 from .tools.canbus import CANBusManager
-from .tools.nlweb import MicrosoftNLWebIntegration
-from .tools import freediag as freediag_tool
-from .tools import car_info, obd_info
+from .fobd import FOBDService
 
-try:
-    from flask import Flask, request, jsonify
-    HAVE_FLASK = True
-except Exception:  # pragma: no cover - Flask may not be installed
-    Flask = None
-    request = None
-    jsonify = None
-    HAVE_FLASK = False
 
 class DarbotTuner:
+    """Own the single python-OBD connection used by every Darbot component."""
+
+    LIVE_COMMANDS = (
+        "RPM",
+        "SPEED",
+        "COOLANT_TEMP",
+        "ENGINE_LOAD",
+        "THROTTLE_POS",
+        "MAF",
+        "FUEL_LEVEL",
+        "INTAKE_TEMP",
+        "INTAKE_PRESSURE",
+        "CONTROL_MODULE_VOLTAGE",
+        "TIMING_ADVANCE",
+        "SHORT_FUEL_TRIM_1",
+        "COMMANDED_EQUIV_RATIO",
+        "FUEL_RAIL_PRESSURE_DIRECT",
+        "AMBIANT_AIR_TEMP",
+        "OIL_TEMP",
+    )
+    VEHICLE_DETAIL_COMMANDS = (
+        "VIN",
+        "ECU_NAME",
+        "CALIBRATION_ID",
+        "CVN",
+        "OBD_COMPLIANCE",
+        "FUEL_TYPE",
+        "ELM_VERSION",
+        "ELM_VOLTAGE",
+        "GET_DTC",
+    )
+    BLOCKED_COMMAND_NAMES = frozenset({"CLEAR_DTC"})
+    BLOCKED_COMMAND_MODES = frozenset({4})
+    QUERY_TIMEOUT_SECONDS = 2.5
+    SNAPSHOT_TIMEOUT_SECONDS = 12.0
+    CONNECT_TIMEOUT_SECONDS = 30.0
+    CLOSE_TIMEOUT_SECONDS = 1.0
+
     def __init__(self):
         self.connection = None
-        self.logger = logging.getLogger('DarbotTuner')
-        logging.basicConfig(level=logging.INFO)
-        self.androbd = AndrOBDRunner()
-        self.sniper = HolleySniper()
-        self.comprehensive_obd = ComprehensiveOBDManager()
-        self.canbus_manager = CANBusManager()
-        self.nlweb = MicrosoftNLWebIntegration()
-        self.llm_prompt_template = "Analyze the following vehicle sensor data and provide insights: {data}"
+        self.connection_port = None
+        self.last_connection_error = None
         self.bluetooth_devices = []
+        self._connection_lock = threading.RLock()
+        self.logger = logging.getLogger("DarbotTuner")
+        self.canbus_manager = CANBusManager(allow_write=False)
+        self.fobd = FOBDService(self)
 
-    def connect(self, port=None):
-        try:
-            # Try different parameter names for OBD library compatibility
-            if port:
-                self.connection = obd.OBD(port)
-            else:
-                self.connection = obd.OBD()
-            self.logger.info(f"Connected to OBD-II device on {self.connection.port if hasattr(self.connection, 'port') else 'default port'}")
-            return True
-        except Exception as e:
-            self.logger.error(f"Failed to connect to OBD-II device: {e}")
-            raise
+    @staticmethod
+    def _normalize_port(port):
+        return str(port or "").strip().upper()
 
-    def disconnect(self):
+    @classmethod
+    def _close_connection(cls, connection):
+        if connection is None:
+            return
+        completed = threading.Event()
+
+        def close_worker():
+            try:
+                close = getattr(connection, "close", None)
+                if callable(close):
+                    close()
+                elif hasattr(connection, "_port") and hasattr(
+                    connection._port, "close"
+                ):
+                    connection._port.close()
+            except Exception:
+                logging.getLogger("DarbotTuner").debug(
+                    "Failed to close OBD connection cleanly", exc_info=True
+                )
+            finally:
+                completed.set()
+
+        threading.Thread(
+            target=close_worker,
+            name="darbot-obd-close",
+            daemon=True,
+        ).start()
+        if not completed.wait(cls.CLOSE_TIMEOUT_SECONDS):
+            cls._abort_connection(connection)
+
+    @staticmethod
+    def _abort_connection(connection):
+        """Interrupt a stalled serial read without sending reset/header commands."""
         try:
-            if self.connection:
-                # OBD library doesn't have an explicit disconnect method,
-                # but we can close the connection's port
-                if hasattr(self.connection, 'close'):
-                    self.connection.close()
-                elif hasattr(self.connection, '_port') and hasattr(self.connection._port, 'close'):
-                    self.connection._port.close()
-                self.connection = None
-                self.logger.info("Disconnected from OBD-II device")
-                return True
+            interface = getattr(connection, "interface", None)
+            port = getattr(interface, "_ELM327__port", None)
+            if port is None:
+                return
+            cancel_read = getattr(port, "cancel_read", None)
+            if callable(cancel_read):
+                cancel_read()
+            port.close()
+        except Exception:
+            logging.getLogger("DarbotTuner").debug(
+                "Failed to abort stalled OBD transport", exc_info=True
+            )
+
+    def _query_with_timeout(self, connection, command, timeout):
+        completed = threading.Event()
+        outcome = {}
+
+        def query_worker():
+            try:
+                outcome["response"] = connection.query(command)
+            except Exception as exc:
+                outcome["error"] = exc
+            finally:
+                completed.set()
+
+        worker = threading.Thread(
+            target=query_worker,
+            name=f"darbot-obd-{getattr(command, 'name', 'query')}",
+            daemon=True,
+        )
+        worker.start()
+        if not completed.wait(timeout):
+            raise TimeoutError(f"OBD query timed out after {timeout:.1f} seconds")
+        if "error" in outcome:
+            raise outcome["error"]
+        return outcome.get("response")
+
+    def _open_connection_with_timeout(self, candidate, timeout=None):
+        timeout = self.CONNECT_TIMEOUT_SECONDS if timeout is None else timeout
+        completed = threading.Event()
+        guard = threading.Lock()
+        state = {"abandoned": False}
+
+        def connect_worker():
+            connection = None
+            error = None
+            try:
+                connection = (
+                    obd.OBD(candidate, timeout=0.5)
+                    if candidate
+                    else obd.OBD(timeout=0.5)
+                )
+            except Exception as exc:
+                error = exc
+
+            abort = False
+            with guard:
+                if state["abandoned"]:
+                    abort = connection is not None
+                elif error is not None:
+                    state["error"] = error
+                else:
+                    state["connection"] = connection
+            if abort:
+                self._abort_connection(connection)
+            completed.set()
+
+        threading.Thread(
+            target=connect_worker,
+            name="darbot-obd-connect",
+            daemon=True,
+        ).start()
+        if not completed.wait(timeout):
+            with guard:
+                state["abandoned"] = True
+                connection = state.pop("connection", None)
+            if connection is not None:
+                self._abort_connection(connection)
+            raise TimeoutError(f"OBD connection attempt exceeded {timeout:.1f} seconds")
+        if "error" in state:
+            raise state["error"]
+        return state.get("connection")
+
+    @staticmethod
+    def _connection_value(connection, attribute, fallback=None):
+        try:
+            value = getattr(connection, attribute, None)
+            value = value() if callable(value) else value
+            return value if value not in (None, "") else fallback
+        except Exception:
+            return fallback
+
+    def _connection_is_ready(self, connection=None):
+        connection = self.connection if connection is None else connection
+        if connection is None:
             return False
-        except Exception as e:
-            self.logger.error(f"Error during disconnect: {e}")
-            raise
-
-    def scan_bluetooth(self):
-        """Scan for available Bluetooth devices."""
-        devices = []
         try:
-            if HAS_BLUETOOTH:
-                self.logger.info("Scanning for Bluetooth devices...")
-                nearby_devices = bluetooth.discover_devices(duration=8, lookup_names=True)
-                for addr, name in nearby_devices:
-                    device = {"address": addr, "name": name or "Unknown"}
-                    devices.append(device)
-                    self.logger.info(f"Found Bluetooth device: {name} ({addr})")
-                self.bluetooth_devices = devices
-            else:
-                self.logger.warning("Bluetooth not available. Make sure pybluez is installed.")
-        except Exception as e:
-            self.logger.error(f"Error scanning for Bluetooth devices: {e}")
+            is_connected = getattr(connection, "is_connected", None)
+            ready = False
+            if callable(is_connected):
+                ready = bool(is_connected())
+            status = getattr(connection, "status", None)
+            if not callable(is_connected) and callable(status):
+                current = status()
+                car_connected = getattr(
+                    getattr(obd, "OBDStatus", None), "CAR_CONNECTED", None
+                )
+                ready = (
+                    current == car_connected
+                    if car_connected is not None
+                    else ("CAR_CONNECTED" in str(current).upper())
+                )
+            interface = getattr(connection, "interface", None)
+            serial_port = getattr(interface, "_ELM327__port", None)
+            return bool(
+                ready
+                and serial_port is not None
+                and serial_port.is_open
+                and self._connection_value(connection, "port_name")
+                and self._connection_value(connection, "protocol_name")
+            )
+        except Exception as exc:
+            self.logger.debug("Unable to inspect OBD state: %s", exc)
+            return False
+
+    @property
+    def is_connected(self):
+        return self._connection_is_ready()
+
+    def connection_info(self):
+        connected = self.is_connected
+        connection = self.connection
+        port = self.connection_port
+        protocol = None
+        adapter_status = "Not Connected"
+        if connection is not None:
+            port = self._connection_value(
+                connection,
+                "port_name",
+                self._connection_value(connection, "port", port),
+            )
+            adapter_status = str(
+                self._connection_value(connection, "status", adapter_status)
+            )
+            if connected:
+                protocol = self._connection_value(connection, "protocol_name")
+        device = next(
+            (
+                item
+                for item in self.bluetooth_devices
+                if self._normalize_port(item.get("port")) == self._normalize_port(port)
+            ),
+            None,
+        )
+        return {
+            "connected": connected,
+            "port": port if connected else None,
+            "protocol": protocol,
+            "adapter_status": adapter_status,
+            "device": device,
+            "error": None if connected else self.last_connection_error,
+        }
+
+    @staticmethod
+    def _windows_bluetooth_name(hardware_id):
+        if os.name != "nt" or not hardware_id:
+            return None
+        addresses = [
+            item.lower()
+            for item in re.findall(r"(?i)([0-9a-f]{12})", hardware_id)
+            if item != "000000000000"
+        ]
+        if not addresses:
+            return None
+        try:
+            import winreg
+
+            for address in reversed(addresses):
+                path = (
+                    "SYSTEM\\CurrentControlSet\\Services\\BTHPORT\\Parameters\\Devices\\"
+                    + address
+                )
+                try:
+                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
+                        value, _ = winreg.QueryValueEx(key, "Name")
+                    if isinstance(value, bytes):
+                        value = value.decode("utf-8", errors="replace").rstrip("\x00")
+                    if value:
+                        return str(value)
+                except OSError:
+                    continue
+        except (ImportError, OSError):
+            return None
+        return None
+
+    @staticmethod
+    def _serial_device_score(device):
+        details = " ".join(
+            str(device.get(key) or "")
+            for key in ("port", "name", "description", "hardware_id")
+        ).lower()
+        score = 0
+        if "obdlink" in details:
+            score += 200
+        if any(token in details for token in ("elm327", "stn", "obd-ii", "obd2")):
+            score += 100
+        if any(token in details for token in ("bluetooth", "bthenum", "rfcomm")):
+            score += 50
+        if "000000000000" in details:
+            score -= 25
+        return score
+
+    def discover_obd_devices(self, scan_nearby=False):
+        """Discover real serial transports suitable for python-OBD.
+
+        Already-paired Bluetooth readers appear as COM/rfcomm/tty ports. Nearby
+        MAC-only devices are reported as non-connectable because python-OBD
+        requires a serial transport.
+        """
+        devices = []
+        seen_ports = set()
+        if HAS_SERIAL:
+            try:
+                for info in list_ports.comports():
+                    port = str(getattr(info, "device", "") or "").strip()
+                    normalized = self._normalize_port(port)
+                    if not port or normalized in seen_ports:
+                        continue
+                    seen_ports.add(normalized)
+                    description = str(
+                        getattr(info, "description", None)
+                        or getattr(info, "name", None)
+                        or port
+                    )
+                    hardware_id = str(getattr(info, "hwid", "") or "")
+                    bluetooth_name = self._windows_bluetooth_name(hardware_id)
+                    if bluetooth_name:
+                        description = bluetooth_name
+                    details = f"{description} {hardware_id} {port}".lower()
+                    transport = (
+                        "bluetooth"
+                        if any(
+                            token in details
+                            for token in ("bluetooth", "bthenum", "rfcomm")
+                        )
+                        else "serial"
+                    )
+                    item = {
+                        "address": port,
+                        "port": port,
+                        "name": f"{description} [{port}]",
+                        "description": description,
+                        "hardware_id": hardware_id,
+                        "transport": transport,
+                        "connectable": True,
+                    }
+                    item["_score"] = self._serial_device_score(item)
+                    devices.append(item)
+            except Exception as exc:
+                self.logger.warning("Serial discovery failed: %s", exc)
+
+        if scan_nearby and HAS_BLUETOOTH:
+            try:
+                for address, name in bluetooth.discover_devices(
+                    duration=4, lookup_names=True
+                ):
+                    devices.append(
+                        {
+                            "address": address,
+                            "port": None,
+                            "name": name or address or "Unknown Bluetooth device",
+                            "description": "Pair in the operating system to create a serial port",
+                            "hardware_id": address,
+                            "transport": "bluetooth-nearby",
+                            "connectable": False,
+                            "_score": -100,
+                        }
+                    )
+            except Exception as exc:
+                self.logger.warning("Nearby Bluetooth discovery failed: %s", exc)
+
+        devices.sort(
+            key=lambda item: (
+                -item.get("_score", 0),
+                item.get("port") or item.get("name") or "",
+            )
+        )
+        default_assigned = False
+        for item in devices:
+            item.pop("_score", None)
+            item["is_default"] = bool(item.get("connectable") and not default_assigned)
+            default_assigned = default_assigned or item["is_default"]
+        self.bluetooth_devices = devices
         return devices
 
-    def connect_sniper(self, address: str, port: int = 1):
-        """Connect to a Holley Sniper EFI unit over Bluetooth."""
-        try:
-            self.sniper.connect(address, port)
-            self.logger.info("Connected to Holley Sniper")
-        except Exception as e:
-            self.logger.error(f"Failed to connect to Holley Sniper: {e}")
-            raise
+    def scan_bluetooth(self):
+        return self.discover_obd_devices(scan_nearby=True)
 
-    def sniper_send(self, data: bytes) -> bytes:
-        """Send raw bytes to the Holley Sniper EFI."""
-        try:
-            resp = self.sniper.send(data)
-            self.logger.info("Sent data to Holley Sniper")
-            return resp
-        except Exception as e:
-            self.logger.error(f"Failed to send data to Holley Sniper: {e}")
-            raise
+    def _connection_candidates(self, requested_port=None):
+        if requested_port:
+            return [str(requested_port).strip()]
+        ports = [
+            item["port"]
+            for item in self.discover_obd_devices(scan_nearby=False)
+            if item.get("connectable") and item.get("port")
+        ]
+        return ports or [None]
 
-    def disconnect_sniper(self) -> None:
-        """Disconnect from the Holley Sniper EFI."""
-        self.sniper.disconnect()
-
-    def read_data(self):
-        if not self.connection:
-            self.logger.error("No connection to OBD-II device")
-            raise Exception("No connection to OBD-II device")
-        
+    @contextmanager
+    def _locked_connection(self):
+        if not self._connection_lock.acquire(timeout=self.SNAPSHOT_TIMEOUT_SECONDS):
+            raise TimeoutError(
+                "The OBD connection is busy; retry after the current read"
+            )
         try:
-            data = self.connection.query(obd.commands.RPM)
-            self.logger.info(f"Read data: {data.value}")
-            return data.value
-        except Exception as e:
-            self.logger.error(f"Failed to read data from OBD-II device: {e}")
-            raise
+            yield
+        finally:
+            self._connection_lock.release()
 
-    def send_command(self, command):
-        if not self.connection:
-            self.logger.error("No connection to OBD-II device")
-            raise Exception("No connection to OBD-II device")
-        
+    def connect(self, port=None):
+        """Connect and validate before publishing a new active connection."""
+        with self._locked_connection():
+            current_info = self.connection_info()
+            requested = self._normalize_port(port)
+            current = self._normalize_port(current_info.get("port"))
+            if current_info["connected"] and (not requested or requested == current):
+                return current_info
+
+            old_connection = self.connection
+            if old_connection is not None and not self._connection_is_ready(
+                old_connection
+            ):
+                self._close_connection(old_connection)
+                self.connection = None
+                self.connection_port = None
+                old_connection = None
+
+            errors = []
+            deadline = time.monotonic() + self.CONNECT_TIMEOUT_SECONDS
+            for candidate in self._connection_candidates(port):
+                connection = None
+                label = candidate or "auto-detect"
+                try:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        errors.append("Automatic connection deadline exceeded")
+                        break
+                    connection = self._open_connection_with_timeout(
+                        candidate, remaining
+                    )
+                    if not self._connection_is_ready(connection):
+                        status = self._connection_value(
+                            connection, "status", "not connected"
+                        )
+                        raise ConnectionError(
+                            f"{label} did not establish a vehicle connection (status: {status})"
+                        )
+                    resolved_port = self._connection_value(
+                        connection,
+                        "port_name",
+                        self._connection_value(connection, "port", candidate),
+                    )
+                    self.connection = connection
+                    self.connection_port = resolved_port or candidate
+                    self.last_connection_error = None
+                    if old_connection is not None and old_connection is not connection:
+                        self._close_connection(old_connection)
+                    info = self.connection_info()
+                    self.logger.info(
+                        "Connected to OBD-II device on %s using %s",
+                        info.get("port") or label,
+                        info.get("protocol") or "an auto-detected protocol",
+                    )
+                    return info
+                except Exception as exc:
+                    self._close_connection(connection)
+                    errors.append(f"{label}: {exc}")
+                    self.logger.warning(
+                        "Connection attempt failed on %s: %s", label, exc
+                    )
+
+            message = "Unable to connect to an OBD-II vehicle"
+            if errors:
+                message += "; " + " | ".join(errors)
+            self.last_connection_error = message
+            raise ConnectionError(message)
+
+    def disconnect(self):
+        with self._locked_connection():
+            connection = self.connection
+            self.connection = None
+            self.connection_port = None
+            self.last_connection_error = None
+            self._close_connection(connection)
+            return connection is not None
+
+    @staticmethod
+    def _json_value(value):
+        value = getattr(value, "magnitude", value)
+        if isinstance(value, (bytes, bytearray)):
+            return bytes(value).decode("ascii", errors="replace").strip("\x00")
+        if isinstance(value, (tuple, list)):
+            return [DarbotTuner._json_value(item) for item in value]
+        if isinstance(value, dict):
+            return {
+                str(key): DarbotTuner._json_value(item) for key, item in value.items()
+            }
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            return value
+        return str(value)
+
+    @classmethod
+    def _response_payload(cls, response):
+        value = getattr(response, "value", None)
+        if value is None:
+            return None
+        unit = getattr(response, "unit", None) or getattr(value, "units", None)
+        payload = {
+            "value": cls._json_value(value),
+            "unit": str(unit) if unit is not None else None,
+        }
+        timestamp = getattr(response, "time", None)
+        if timestamp is not None:
+            payload["timestamp"] = (
+                timestamp.isoformat()
+                if hasattr(timestamp, "isoformat")
+                else str(timestamp)
+            )
+        return payload
+
+    @classmethod
+    def _command_is_read_only(cls, command):
+        name = str(getattr(command, "name", "") or "").upper()
+        mode = getattr(command, "mode", None)
         try:
-            response = self.connection.query(obd.commands[command])
-            self.logger.info(f"Sent command: {command}, Response: {response.value}")
-            return response.value
-        except Exception as e:
-            self.logger.error(f"Failed to send command to OBD-II device: {e}")
-            raise
+            mode = int(mode) if mode is not None else None
+        except (TypeError, ValueError):
+            pass
+        return name not in cls.BLOCKED_COMMAND_NAMES and (
+            mode in {1, 2, 3, 5, 6, 7, 9, 10}
+            or (mode is None and name in {"ELM_VERSION", "ELM_VOLTAGE"})
+        )
+
+    def supported_read_only_commands(self):
+        if not self.is_connected:
+            return []
+        return [
+            command
+            for command in getattr(self.connection, "supported_commands", ())
+            if self._command_is_read_only(command)
+        ]
+
+    def collect_obd_snapshot(self, command_names=None):
+        if not self.is_connected:
+            raise ConnectionError("Not connected to an OBD-II vehicle")
+        requested = (
+            {str(name).upper() for name in command_names}
+            if command_names is not None
+            else None
+        )
+        with self._locked_connection():
+            connection = self.connection
+            snapshot_started = time.monotonic()
+            commands = self.supported_read_only_commands()
+            available_names = {
+                str(getattr(command, "name", "UNKNOWN")).upper() for command in commands
+            }
+            errors = {}
+            if requested is not None:
+                for name in sorted(requested - available_names):
+                    errors[name] = "unsupported"
+                commands = [
+                    command
+                    for command in commands
+                    if str(getattr(command, "name", "")).upper() in requested
+                ]
+
+            samples = {}
+            for command in commands:
+                name = str(getattr(command, "name", "UNKNOWN"))
+                try:
+                    remaining = self.SNAPSHOT_TIMEOUT_SECONDS - (
+                        time.monotonic() - snapshot_started
+                    )
+                    if remaining <= 0:
+                        raise TimeoutError(
+                            f"Snapshot exceeded {self.SNAPSHOT_TIMEOUT_SECONDS:.1f} seconds"
+                        )
+                    response = self._query_with_timeout(
+                        connection,
+                        command,
+                        min(self.QUERY_TIMEOUT_SECONDS, remaining),
+                    )
+                    payload = self._response_payload(response)
+                    if payload is None:
+                        errors[name] = "no_data"
+                    else:
+                        payload["mode"] = self._json_value(
+                            getattr(command, "mode", None)
+                        )
+                        payload["pid"] = self._json_value(getattr(command, "pid", None))
+                        samples[name] = payload
+                except TimeoutError as exc:
+                    message = f"{exc}; serial connection reset"
+                    errors[name] = message
+                    self.last_connection_error = f"{name}: {message}"
+                    self.connection = None
+                    self.connection_port = None
+                    self._abort_connection(connection)
+                    break
+                except Exception as exc:
+                    errors[name] = str(exc)
+
+            return {
+                "source": "python-obd",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "connection": self.connection_info(),
+                "supported_commands": sorted(available_names),
+                "excluded_commands": sorted(self.BLOCKED_COMMAND_NAMES),
+                "samples": samples,
+                "errors": errors,
+            }
+
+    def get_sensor_snapshot(self, command_names):
+        return self.collect_obd_snapshot(command_names)["samples"]
 
     def get_all_sensor_data(self):
-        """Get data from all available sensors."""
-        if not self.connection:
-            self.logger.error("No connection to OBD-II device")
-            raise Exception("No connection to OBD-II device")
-            
-        results = {}
-        for command in self.connection.supported_commands:
+        return self.collect_obd_snapshot()["samples"]
+
+    def get_vehicle_details(self):
+        return self.collect_obd_snapshot(self.VEHICLE_DETAIL_COMMANDS)
+
+    def read_data(self):
+        return self.send_command("RPM")
+
+    def send_command(self, command):
+        if not self.is_connected:
+            raise ConnectionError("Not connected to an OBD-II vehicle")
+        command = str(command or "").strip().upper()
+        try:
+            obd_command = obd.commands[command]
+        except (KeyError, AttributeError) as exc:
+            raise ValueError(f"Unknown OBD command {command!r}") from exc
+        if not self._command_is_read_only(obd_command):
+            raise PermissionError(
+                f"OBD command {command!r} is not permitted through the read-only API"
+            )
+        supported = {
+            str(getattr(item, "name", "")).upper()
+            for item in self.supported_read_only_commands()
+        }
+        if command not in supported:
+            raise ValueError(
+                f"OBD command {command!r} is not supported by this vehicle"
+            )
+        with self._locked_connection():
+            connection = self.connection
+            if not self._connection_is_ready(connection):
+                raise ConnectionError(
+                    "The OBD-II vehicle connection is no longer ready"
+                )
             try:
-                response = self.connection.query(command)
-                if response.value is not None:
-                    results[command.name] = {
-                        'value': str(response.value),
-                        'unit': str(response.unit) if hasattr(response, 'unit') else None
-                    }
-            except Exception as e:
-                self.logger.debug(f"Failed to query {command.name}: {e}")
-                
-        return results
+                response = self._query_with_timeout(
+                    connection,
+                    obd_command,
+                    self.QUERY_TIMEOUT_SECONDS,
+                )
+            except TimeoutError as exc:
+                message = f"{exc}; serial connection reset"
+                self.last_connection_error = f"{command}: {message}"
+                if self.connection is connection:
+                    self.connection = None
+                    self.connection_port = None
+                self._abort_connection(connection)
+                raise TimeoutError(message) from exc
+            payload = self._response_payload(response)
+        return payload["value"] if payload else None
 
-    def analyze_with_llm(self, message, sensor_data=None):
-        """Analyze vehicle data with LLM integration."""
-        try:
-            if not sensor_data and self.connection:
-                sensor_data = self.get_all_sensor_data()
-                
-            # This is a simplified implementation. In a real app, you'd connect to an actual LLM API
-            # For now, we'll just return a simulated response
-            if not sensor_data:
-                return "I don't have any sensor data to analyze. Please connect to your vehicle first."
-                
-            # Simple response generation based on the data available
-            response = f"Based on your message: '{message}'\n\nHere's what I found in your vehicle data:\n"
-            
-            if sensor_data.get("RPM"):
-                rpm = sensor_data["RPM"]["value"]
-                response += f"- Engine RPM: {rpm}\n"
-                
-            if sensor_data.get("SPEED"):
-                speed = sensor_data["SPEED"]["value"]
-                response += f"- Vehicle speed: {speed}\n"
-                
-            if sensor_data.get("COOLANT_TEMP"):
-                temp = sensor_data["COOLANT_TEMP"]["value"]
-                response += f"- Coolant temperature: {temp}\n"
-                
-            return response
-        except Exception as e:
-            self.logger.error(f"LLM analysis failed: {e}")
-            raise
+    def summarize_telemetry(self, message, sensor_data=None):
+        """Return observed facts only; never invent a diagnosis or connection state."""
+        sensor_data = sensor_data or (
+            self.get_all_sensor_data() if self.is_connected else None
+        )
+        if not sensor_data:
+            return "No validated vehicle telemetry is available. Connect to a vehicle first."
+        keys = ("RPM", "SPEED", "COOLANT_TEMP", "ENGINE_LOAD", "FUEL_LEVEL")
+        facts = [
+            f"{key}: {sensor_data[key].get('value')} {sensor_data[key].get('unit') or ''}".strip()
+            for key in keys
+            if key in sensor_data
+        ]
+        return (
+            f"Request: {message}\nObserved telemetry:\n"
+            + "\n".join(f"- {fact}" for fact in facts)
+            + "\nNo diagnostic inference was made."
+        )
 
-    def run_androbd(self, args="--help"):
-        try:
-            result = self.androbd.run(args)
-            self.logger.info(f"Ran AndrOBD with args '{args}': {result}")
-            return result
-        except Exception as e:
-            self.logger.error(f"Failed to run AndrOBD: {e}")
-            raise
+    def start_web_server(self, host="127.0.0.1", port=5000, debug=False):
+        if os.environ.get("DARBOT_TUNER_SKIP_SERVER"):
+            return None
+        from .web import create_app
 
-    def expose_to_powershell(self):
-        # Placeholder for PowerShell exposure functionality
-        pass
+        app = create_app(self)
+        app.run(
+            host=host,
+            port=int(port),
+            debug=bool(debug),
+            threaded=True,
+            use_reloader=False,
+        )
+        return None
 
-    def expose_to_powerfx(self):
-        # Placeholder for PowerFX exposure functionality
-        pass
+    def serve_web_app(self, host="127.0.0.1", port=5000, debug=False):
+        return self.start_web_server(host=host, port=port, debug=debug)
 
-    def run_freediag_scan(self, args=None):
-        """Run freediag/scantool and return parsed output."""
-        try:
-            result = freediag_tool.run_scan(args)
-            self.logger.info(f"freediag output: {result}")
-            return result
-        except Exception as e:
-            self.logger.error(f"freediag failed: {e}")
-            raise
-
-    def start_web_server(self):
-        """Start the web interface for the tuner."""
-        if os.environ.get('DARBOT_TUNER_SKIP_SERVER'):
-            self.logger.info("Starting dummy web server")
-            return
-
-        if self.connection is None:
-            try:
-                self.connect()
-            except Exception:
-                pass
-
-        web_dir = os.path.join(os.path.dirname(__file__), 'web_app')
-        if HAVE_FLASK:
-            app = Flask(__name__, static_folder=web_dir, static_url_path='')
-
-            @app.route('/')
-            def index():
-                return app.send_static_file('index.html')
-                
-            @app.route('/health')
-            def health():
-                """Health check endpoint for Docker and monitoring."""
-                try:
-                    # Simple health check - ensure the service is responding
-                    status = {
-                        'status': 'healthy',
-                        'timestamp': str(os.times()),
-                        'connection_status': 'connected' if self.connection else 'disconnected'
-                    }
-                    return jsonify(status)
-                except Exception as e:
-                    return jsonify({'status': 'unhealthy', 'error': str(e)}), 500
-                
-            @app.route('/api/connect', methods=['GET'])
-            def api_connect():
-                try:
-                    self.connect()
-                    return jsonify({'status': 'connected'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/disconnect', methods=['GET'])
-            def api_disconnect():
-                try:
-                    self.disconnect()
-                    return jsonify({'status': 'disconnected'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/scan', methods=['GET'])
-            def api_scan():
-                try:
-                    devices = self.scan_bluetooth()
-                    return jsonify({'devices': devices})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/api/command', methods=['POST'])
-            def api_command():
-                command = request.json.get('command')
-                try:
-                    response = self.send_command(command)
-                    return jsonify({'response': response})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/status', methods=['GET'])
-            def api_status():
-                connected = self.connection is not None
-                return jsonify({
-                    'connected': connected,
-                    'device': str(self.connection.port) if connected else None
-                })
-                
-            @app.route('/api/sensors', methods=['GET'])
-            def api_sensors():
-                try:
-                    data = self.get_all_sensor_data()
-                    return jsonify({'data': data})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/launch/androbd', methods=['POST'])
-            def api_launch_androbd():
-                try:
-                    # Run in a new process so it doesn't block the server
-                    subprocess.Popen(["python", "-m", "darbot_tuner.tools.androbd"])
-                    return jsonify({'status': 'launched'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/launch/freediag', methods=['POST'])
-            def api_launch_freediag():
-                try:
-                    result = self.run_freediag_scan()
-                    return jsonify({'output': result})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/car_info', methods=['GET'])
-            def api_car_info():
-                try:
-                    info = car_info()
-                    return jsonify({'info': info})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/obd_info', methods=['GET'])
-            def api_obd_info():
-                try:
-                    info = obd_info()
-                    return jsonify({'info': info})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/launch', methods=['POST'])
-            def api_launch_tool():
-                tool = request.json.get('tool')
-                try:
-                    # This would integrate with specific tools based on selection
-                    return jsonify({'status': f'Tool {tool} functionality not yet implemented'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/comprehensive_scan', methods=['GET'])
-            def api_comprehensive_scan():
-                try:
-                    if not self.comprehensive_obd.connection:
-                        self.comprehensive_obd.connect_obd()
-                    results = self.comprehensive_obd.run_comprehensive_scan()
-                    return jsonify({'results': results})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/vehicle_info', methods=['GET'])
-            def api_comprehensive_vehicle_info():
-                try:
-                    if not self.comprehensive_obd.connection:
-                        self.comprehensive_obd.connect_obd()
-                    info = self.comprehensive_obd.get_comprehensive_vehicle_info()
-                    return jsonify({'vehicle_info': info})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/tools/capabilities', methods=['GET'])
-            def api_tool_capabilities():
-                try:
-                    status = self.comprehensive_obd.get_tool_integration_status()
-                    return jsonify({'capabilities': status})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/holley/connect', methods=['POST'])
-            def api_holley_connect():
-                data = request.json
-                address = data.get('address')
-                port = data.get('port', 1)
-                try:
-                    self.connect_sniper(address, port)
-                    return jsonify({'status': 'connected', 'address': address})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/holley/send', methods=['POST'])
-            def api_holley_send():
-                data = request.json
-                message = data.get('message', b'')
-                if isinstance(message, str):
-                    message = message.encode()
-                try:
-                    response = self.sniper_send(message)
-                    return jsonify({'response': response.decode() if isinstance(response, bytes) else str(response)})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/holley/disconnect', methods=['POST'])
-            def api_holley_disconnect():
-                try:
-                    self.disconnect_sniper()
-                    return jsonify({'status': 'disconnected'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/api/nlweb/analyze', methods=['POST'])
-            def api_nlweb_analyze():
-                """Microsoft NLWeb integration for natural language processing."""
-                data = request.json
-                query = data.get('query', '')
-                try:
-                    # Get current vehicle data for context
-                    vehicle_data = None
-                    if self.connection:
-                        vehicle_data = self.get_all_sensor_data()
-                    
-                    # Process with NLWeb
-                    response = self.nlweb.process_query(query, vehicle_data)
-                    return jsonify(response)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/llm/analyze', methods=['POST'])
-            def api_llm_analyze():
-                message = request.json.get('message')
-                try:
-                    response = self.analyze_with_llm(message)
-                    return jsonify({'response': response})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/mcp/integrate', methods=['POST'])
-            def api_mcp_integrate():
-                """MCP (Model Context Protocol) integration."""
-                try:
-                    # Load MCP configuration
-                    mcp_config_path = os.path.join(os.path.dirname(__file__), '..', 'mcp.json')
-                    if os.path.exists(mcp_config_path):
-                        with open(mcp_config_path, 'r') as f:
-                            mcp_config = json.load(f)
-                        return jsonify({'mcp_config': mcp_config, 'status': 'integrated'})
-                    else:
-                        return jsonify({'error': 'MCP configuration not found'}), 404
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/canbus/scan', methods=['GET'])
-            def api_canbus_scan():
-                """Scan for available CAN interfaces."""
-                try:
-                    interfaces = self.canbus_manager.scan_can_interfaces()
-                    return jsonify({'interfaces': interfaces})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/canbus/monitor', methods=['POST'])
-            def api_canbus_monitor():
-                """Start/stop CAN bus monitoring."""
-                data = request.json
-                action = data.get('action', 'start')
-                interface = data.get('interface', 'vcan0')
-                try:
-                    if action == 'start':
-                        result = self.canbus_manager.start_monitoring(interface)
-                    else:
-                        result = self.canbus_manager.stop_monitoring()
-                    return jsonify(result)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/canbus/inject', methods=['POST'])
-            def api_canbus_inject():
-                """Inject CAN message."""
-                data = request.json
-                interface = data.get('interface', 'vcan0')
-                can_id = int(data.get('can_id', '0x123'), 16)
-                message_data = bytes.fromhex(data.get('data', '00'))
-                try:
-                    result = self.canbus_manager.inject_message(interface, can_id, message_data)
-                    return jsonify(result)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/canbus/analyze', methods=['POST'])
-            def api_canbus_analyze():
-                """Analyze CAN traffic."""
-                data = request.json
-                duration = data.get('duration', 10)
-                try:
-                    result = self.canbus_manager.analyze_traffic(duration)
-                    return jsonify(result)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/canbus/tools', methods=['GET'])
-            def api_canbus_tools():
-                """Get awesome-canbus tools information."""
-                try:
-                    tools = self.canbus_manager.get_awesome_canbus_tools()
-                    return jsonify(tools)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-                    
-            @app.route('/api/nlweb/capabilities', methods=['GET'])
-            def api_nlweb_capabilities():
-                """Get NLWeb integration capabilities."""
-                try:
-                    capabilities = self.nlweb.get_capabilities()
-                    return jsonify(capabilities)
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/api/connect', methods=['POST'])
-            def api_connect_post():
-                try:
-                    self.connect()
-                    return jsonify({'response': 'connected'})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/api/read_data', methods=['POST'])
-            def api_read():
-                try:
-                    data = self.read_data()
-                    return jsonify({'response': data})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/api/disconnect', methods=['POST'])
-            def api_disconnect_post():
-                self.connection = None
-                return jsonify({'response': 'disconnected'})
-
-            @app.route('/api/carinfo')
-            def api_carinfo():
-                from .tools import carhacking
-                return jsonify(carhacking.car_info())
-
-            @app.route('/api/obdinfo')
-            def api_obdinfo():
-                from .tools import carhacking
-                return jsonify(carhacking.obd_info())
-
-            @app.route('/api/androbd', methods=['POST'])
-            def api_androbd():
-                args = request.json.get('args', '')
-                try:
-                    result = self.run_androbd(args)
-                    return jsonify({'response': result})
-                except Exception as e:
-                    return jsonify({'error': str(e)}), 500
-
-            @app.route('/reference/canbus')
-            def ref_canbus():
-                return app.send_static_file('reference/canbus.html')
-
-            @app.route('/reference/canbus/data')
-            def ref_canbus_data():
-                with open(os.path.join(web_dir, 'reference', 'canbus.json'), 'r') as f:
-                    return jsonify(json.load(f))
-
-            app.run(host='0.0.0.0', port=5000)
-        else:
-            class Handler(SimpleHTTPRequestHandler):
-                def do_POST(self):
-                    if self.path == '/api/command':
-                        length = int(self.headers.get('Content-Length', 0))
-                        body = self.rfile.read(length)
-                        data = json.loads(body or b'{}')
-                        command = data.get('command')
-                        try:
-                            response = self.server.tuner.send_command(command)
-                            payload = json.dumps({'response': response}).encode()
-                            self.send_response(200)
-                        except Exception as e:
-                            payload = json.dumps({'error': str(e)}).encode()
-                            self.send_response(500)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-
-                    elif self.path == '/api/connect':
-                        try:
-                            self.server.tuner.connect()
-                            payload = json.dumps({'response': 'connected'}).encode()
-                            self.send_response(200)
-                        except Exception as e:
-                            payload = json.dumps({'error': str(e)}).encode()
-                            self.send_response(500)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-
-                    elif self.path == '/api/read_data':
-                        try:
-                            data = self.server.tuner.read_data()
-                            payload = json.dumps({'response': data}).encode()
-                            self.send_response(200)
-                        except Exception as e:
-                            payload = json.dumps({'error': str(e)}).encode()
-                            self.send_response(500)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-
-                    elif self.path == '/api/disconnect':
-                        self.server.tuner.connection = None
-                        payload = json.dumps({'response': 'disconnected'}).encode()
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-
-                    elif self.path == '/api/androbd':
-                        length = int(self.headers.get('Content-Length', 0))
-                        body = self.rfile.read(length)
-                        data = json.loads(body or b'{}')
-                        args = data.get('args', '')
-                        try:
-                            result = self.server.tuner.run_androbd(args)
-                            payload = json.dumps({'response': result}).encode()
-                            self.send_response(200)
-                        except Exception as e:
-                            payload = json.dumps({'error': str(e)}).encode()
-                            self.send_response(500)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-                    else:
-                        super().do_POST()
-
-                def do_GET(self):
-                    if self.path == '/':
-                        self.path = '/index.html'
-                        return super().do_GET()
-                    if self.path == '/api/carinfo':
-                        from .tools import carhacking
-                        payload = json.dumps(carhacking.car_info()).encode()
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-                        return
-                    if self.path == '/api/obdinfo':
-                        from .tools import carhacking
-                        payload = json.dumps(carhacking.obd_info()).encode()
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-                        return
-                    if self.path == '/reference/canbus':
-                        self.path = '/reference/canbus.html'
-                        return super().do_GET()
-                    if self.path == '/reference/canbus/data':
-                        with open(os.path.join(web_dir, 'reference', 'canbus.json'), 'r') as f:
-                            payload = json.dumps(json.load(f)).encode()
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'application/json')
-                        self.end_headers()
-                        self.wfile.write(payload)
-                        return
-                    return super().do_GET()
-
-            handler_cls = functools.partial(Handler, directory=web_dir)
-            HTTPServer.allow_reuse_address = True
-            server = HTTPServer(('0.0.0.0', 5000), handler_cls)
-            server.tuner = self
-            server.timeout = 0.5
-            server.handle_request()
-            server.server_close()
-
-    def serve_web_app(self):
-        self.start_web_server()
 
 def main():
-    """Main entry point for CLI usage."""
     import argparse
-    
-    parser = argparse.ArgumentParser(description='Darbot Tuner - Vehicle Diagnostics Tool')
-    parser.add_argument('--web', action='store_true', help='Start the web application')
-    parser.add_argument('--port', type=int, default=5000, help='Port for the web server (default: 5000)')
-    parser.add_argument('--connect', action='store_true', help='Auto-connect to available OBD-II device')
-    parser.add_argument('--scan', action='store_true', help='Scan for Bluetooth devices')
-    parser.add_argument('--device', type=str, help='Bluetooth device address or serial port to connect to')
-    parser.add_argument('--androbd', action='store_true', help='Launch AndrOBD integration')
-    parser.add_argument('--freediag', action='store_true', help='Launch FreeDiag integration')
-    parser.add_argument('--carhacking', action='store_true', help='Launch Car Hacking Tools')
-    
+
+    parser = argparse.ArgumentParser(description="Darbot Tuner vehicle diagnostics")
+    parser.add_argument("--web", action="store_true", help="Start the web service")
+    parser.add_argument("--host", default="127.0.0.1", help="Web bind address")
+    parser.add_argument("--port", type=int, default=5000, help="Web port")
+    parser.add_argument("--connect", action="store_true", help="Connect to a vehicle")
+    parser.add_argument(
+        "--scan", action="store_true", help="List serial/Bluetooth adapters"
+    )
+    parser.add_argument(
+        "--nearby", action="store_true", help="Also scan nearby Bluetooth devices"
+    )
+    parser.add_argument("--device", help="Serial port, such as COM3 or /dev/rfcomm0")
+    parser.add_argument("--status", action="store_true", help="Print connection status")
+    parser.add_argument(
+        "--vehicle-details", action="store_true", help="Read VIN and ECU details"
+    )
+    parser.add_argument("--snapshot", choices=("live", "full"), help="Read telemetry")
     args = parser.parse_args()
+
     tuner = DarbotTuner()
-    
-    print('Darbot Tuner - Integrated Vehicle Diagnostics Platform')
-    
-    # Scan for devices if requested
-    if args.scan:
-        print('Scanning for Bluetooth devices...')
-        devices = tuner.scan_bluetooth()
-        if devices:
-            print(f'Found {len(devices)} devices:')
-            for device in devices:
-                print(f"  - {device.get('name', 'Unknown')} ({device.get('address')})")
-        else:
-            print('No Bluetooth devices found')
-    
-    # Connect to device if requested
-    if args.connect:
-        try:
-            if args.device:
-                print(f'Connecting to device: {args.device}...')
-                tuner.connect(args.device)
-            else:
-                print('Connecting to default OBD-II device...')
-                tuner.connect()
-            print('Connected successfully')
-        except Exception as e:
-            print(f'Connection error: {e}')
-            if not args.web:  # If not running web, exit on connection failure
-                return 1
-    
-    # Launch specific tools if requested
-    if args.androbd:
-        print('Launching AndrOBD integration...')
-        try:
-            result = tuner.run_androbd()
-            print(f'AndrOBD result: {result}')
-        except Exception as e:
-            print(f'AndrOBD error: {e}')
-    
-    if args.freediag:
-        print('Launching FreeDiag integration...')
-        try:
-            result = tuner.run_freediag_scan()
-            print(f'FreeDiag result: {result}')
-        except Exception as e:
-            print(f'FreeDiag error: {e}')
-    
-    if args.carhacking:
-        print('Launching Car Hacking Tools...')
-        # This would implement car hacking tools functionality
-        print('Car Hacking Tools launched')
-    
-    # Start web server if requested or no specific action was given
-    if args.web or not any([args.scan, args.androbd, args.freediag, args.carhacking]) and not args.connect:
-        print(f'Starting web server on port {args.port}...')
-        print(f'Open your browser to http://localhost:{args.port}')
-        try:
-            tuner.serve_web_app()
-        except KeyboardInterrupt:
-            print('\nWeb server stopped')
-        except Exception as e:
-            print(f'Web server error: {e}')
-            return 1
-    
-    return 0
+    action_requested = any(
+        (
+            args.scan,
+            args.connect,
+            args.status,
+            args.vehicle_details,
+            args.snapshot,
+        )
+    )
+    try:
+        if args.scan:
+            print(json.dumps(tuner.discover_obd_devices(args.nearby), indent=2))
+        if args.connect or args.vehicle_details or args.snapshot:
+            print(json.dumps(tuner.connect(args.device), indent=2, default=str))
+        if args.status:
+            print(json.dumps(tuner.connection_info(), indent=2, default=str))
+        if args.vehicle_details:
+            print(json.dumps(tuner.get_vehicle_details(), indent=2, default=str))
+        if args.snapshot:
+            names = tuner.LIVE_COMMANDS if args.snapshot == "live" else None
+            print(json.dumps(tuner.collect_obd_snapshot(names), indent=2, default=str))
+        if args.web or not action_requested:
+            tuner.serve_web_app(host=args.host, port=args.port)
+        return 0
+    except KeyboardInterrupt:
+        return 0
+    except Exception as exc:
+        print(f"Error: {exc}")
+        return 1
+    finally:
+        if not args.web and tuner.connection is not None:
+            tuner.disconnect()

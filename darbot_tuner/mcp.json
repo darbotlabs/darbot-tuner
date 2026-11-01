@@ -1,0 +1,69 @@
+{
+  "name": "Darbot Tuner",
+  "version": "0.4.0",
+  "description": "Read-only local vehicle diagnostics capability manifest",
+  "integration_status": "manifest_only",
+  "transport": {
+    "type": "http",
+    "base_url": "http://127.0.0.1:5000",
+    "note": "This repository does not currently ship an MCP protocol server. These entries describe the supported local HTTP API."
+  },
+  "capabilities": [
+    {
+      "id": "darbot.devices",
+      "method": "GET",
+      "endpoint": "/api/devices",
+      "read_only": true,
+      "description": "List paired serial and Bluetooth OBD transports"
+    },
+    {
+      "id": "darbot.connection_status",
+      "method": "GET",
+      "endpoint": "/api/status",
+      "read_only": true,
+      "description": "Return the validated adapter, port, protocol, and vehicle connection state"
+    },
+    {
+      "id": "darbot.vehicle_details",
+      "method": "GET",
+      "endpoint": "/api/vehicle-details",
+      "read_only": true,
+      "description": "Read supported vehicle identity and ECU metadata"
+    },
+    {
+      "id": "darbot.telemetry_snapshot",
+      "method": "GET",
+      "endpoint": "/api/telemetry/snapshot?profile=live",
+      "read_only": true,
+      "description": "Read namespaced OBD-II, CAN, and BCM telemetry/provider status"
+    },
+    {
+      "id": "darbot.fobd_capabilities",
+      "method": "GET",
+      "endpoint": "/api/fobd/capabilities",
+      "read_only": true,
+      "description": "Report implemented, unavailable, disabled, and retired native Ford diagnostic capabilities"
+    },
+    {
+      "id": "darbot.fobd_topology",
+      "method": "GET",
+      "endpoint": "/api/fobd/topology",
+      "read_only": true,
+      "description": "Report only the buses and modules validated on the shared active adapter"
+    },
+    {
+      "id": "darbot.fobd_modules",
+      "method": "GET",
+      "endpoint": "/api/fobd/modules",
+      "read_only": true,
+      "description": "List the currently available native fobd modules"
+    },
+    {
+      "id": "darbot.telemetry_log_status",
+      "method": "GET",
+      "endpoint": "/api/telemetry/log/status",
+      "read_only": true,
+      "description": "Inspect local telemetry logger state without changing it"
+    }
+  ]
+}

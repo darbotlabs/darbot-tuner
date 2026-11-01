@@ -49,6 +49,9 @@ Thumbs.db
 
 # Logs
 *.log
+vehicle_logs/
+vehicle_data_*.json
+*.dmp
 
 # Test coverage
 htmlcov/
@@ -66,6 +69,11 @@ node_modules/
 *.dll
 *.so
 *.dylib
+**/bin/
+**/obj/
+.dotnet-sdk/
+.dotnet-cli-home/
+.nuget-packages/
 
 # Backup files
 *.bak

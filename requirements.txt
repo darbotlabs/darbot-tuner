@@ -1,6 +1,7 @@
 requests
 flask
 obd
-# pybluez is optional and may require manual installation
-# uncomment if you need bluetooth functionality
-# pybluez
+pyserial>=3.5
+# Optional real CAN-provider support: install with `pip install -e .[full]`
+# Nearby MAC discovery is separate from paired serial OBD readers:
+# `pip install -e .[nearby-bluetooth]`
