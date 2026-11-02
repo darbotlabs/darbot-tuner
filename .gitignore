@@ -37,6 +37,10 @@ startup-error.log
 *.dmp
 node_modules/
 
+# Native Rust / Tauri build output
+/target/
+**/gen/schemas/
+
 # Virtual Environment
 venv/
 env/

@@ -74,6 +74,9 @@ node_modules/
 .dotnet-sdk/
 .dotnet-cli-home/
 .nuget-packages/
+target/
+.dotnet-sdk.zip
+artifacts/
 
 # Backup files
 *.bak

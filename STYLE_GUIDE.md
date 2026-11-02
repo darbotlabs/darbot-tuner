@@ -1,15 +1,17 @@
 # Darbot Tuner Style Guide
 
-This project follows the **Retro Cyber Modern Fluent** style for both documentation and user interfaces. The goal is concise technical writing and a visual design that evokes classic computing while remaining clear, contemporary, and approachable.
+Darbot Tuner uses the **ClippyFlow** visual theme and direct, evidence-based
+technical writing. The product name is **Darbot Tuner**; its native diagnostic
+runtime is **OBD Bot**. Rust/Tauri is the target architecture.
 
 ## Documentation Style
 
 ### Key Elements
 
-- **Retro**: Reference early computing and command-line aesthetics when it helps convey a concept.
-- **Cyber**: Use direct, tech-focused language suited to automotive diagnostics.
-- **Modern**: Favor current terminology, avoiding outdated jargon or slang.
-- **Fluent**: Ensure text flows naturally and guides readers through steps smoothly.
+- Name the implemented behavior rather than the library or launcher behind it.
+- Distinguish an adapter, transport connection, and responding vehicle.
+- Distinguish a signal definition, observed measurement, and recorded snapshot.
+- Describe source implementation, launched behavior, and hardware coverage separately.
 
 ### Guidelines
 
@@ -18,6 +20,11 @@ This project follows the **Retro Cyber Modern Fluent** style for both documentat
 - Use Markdown headings, bullet lists, and code blocks for readability.
 - Provide practical examples whenever possible.
 - Avoid ambiguous phrasing and keep instructions actionable.
+- Say "implement" for work that delivers behavior. A proposed interface, renamed
+  module, catalog entry, or launch button does not establish implementation.
+- Use stable machine identifiers independently of translated display labels.
+- Refer to the canonical object and naming contract in
+  [the OBD Bot specification](docs/obd-bot/SPECIFICATION.md).
 
 Adhering to this style keeps the project’s documentation approachable and consistent.
 
@@ -25,12 +32,15 @@ Adhering to this style keeps the project’s documentation approachable and cons
 
 ### Typography
 
-- **Inter** is the default body font.
-- **IBM Plex Mono** is used for headings, labels, and interactive elements.
+- **OCR-A / OCR A Extended** is the default for headings, body text, controls,
+  code, and graph labels, with local monospace and system fallbacks.
+- Do not require remote font requests to render the local application.
 
 ### Color Variables
 
-The palette is expressed through CSS variables prefixed with `--neon-`:
+Use semantic CSS variables for surfaces, text, borders, controls, and state.
+Existing `--neon-` variables remain compatibility aliases while the shared
+presentation is migrated; variable names are not a reason to discard working UI.
 
 - `--neon-bg` - page background.
 - `--neon-surface` - containers and cards.
@@ -41,4 +51,11 @@ The palette is expressed through CSS variables prefixed with `--neon-`:
 
 ### Layout
 
-Designs should have generous spacing with a dark background and glowing neon accents to evoke a retro cyber feel while remaining clean and modern.
+Use readable contrast, restrained surfaces, consistent spacing, and accessible
+keyboard focus. Do not add emojis or decorative colored vertical accent rails to
+cards, panels, or navigation. Communicate state with text and accessible control
+styling, not decoration alone.
+
+Missing readings use an em dash. Valid zero is a measurement. Display presets,
+gauge ranges, and recorded observations must never imply vehicle identification,
+engine limits, or a live connection.
