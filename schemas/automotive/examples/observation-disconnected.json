@@ -1,0 +1,11 @@
+{
+  "signal_id": "obd2.engine_speed",
+  "source_id": null,
+  "module_id": null,
+  "observed_at": null,
+  "value": null,
+  "unit": "revolutions_per_minute",
+  "quality": "unavailable",
+  "reason": "Adapter disconnected",
+  "raw_hex": null
+}

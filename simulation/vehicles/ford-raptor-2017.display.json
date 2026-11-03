@@ -1,0 +1,38 @@
+{
+  "schema_version": "darbot-tuner.display-vehicle/1.0",
+  "id": "ford-raptor-2017-display",
+  "display_name": "2017 Ford Raptor — stylized display model",
+  "units": "meter",
+  "coordinate_system": "right-handed; +X forward, +Y left, +Z up",
+  "geometry": {
+    "kind": "procedural_voxel_display",
+    "voxel_size_m": 0.125,
+    "length_m": 5.875,
+    "width_m": 2.125,
+    "height_m": 2.0,
+    "wheelbase_m": 3.625,
+    "wheel_radius_m": 0.4375,
+    "body_style": "pickup",
+    "paint_rgb": [0.12, 0.39, 0.82]
+  },
+  "simulation_parameters": {
+    "wheelbase_m": 3.625,
+    "max_acceleration_mps2": 2.8,
+    "max_braking_mps2": 5.0,
+    "max_steering_rad": 0.55,
+    "assumed_friction_coefficient": 0.8
+  },
+  "fidelity": {
+    "dimensions": "unverified_design_assumptions",
+    "vehicle_dynamics": "kinematic_approximation",
+    "sensor_model": "synthetic_scalar_signals_only",
+    "validated_against_real_vehicle": false,
+    "cad_derived": false,
+    "manufacturer_endorsed": false,
+    "not_suitable_for": ["vehicle_control_validation", "crash_prediction", "calibration_flashing", "camera_model_training_ground_truth"]
+  },
+  "provenance": {
+    "origin": "Darbot Tuner procedural illustration",
+    "notes": "Exact voxel coordinates at the declared grid resolution; not a dimensionally accurate replica. No OEM CAD, measured calibration, real VIN, or factory sensor data is included."
+  }
+}

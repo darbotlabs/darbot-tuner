@@ -15,7 +15,8 @@ it with explicit, evidence-backed capability claims. Native production execution
 must not invoke Python, AndrOBD, FreeDiag, or toolbox subprocesses.
 
 The product name is **Darbot Tuner**. Its diagnostic runtime is **OBD Bot**.
-Rust package names use `obd-bot-*`; Rust module names use `snake_case`.
+Rust component package names use `obd-bot-*`; the explicitly assigned application
+package/binary is `obd-bot`. Rust module names use `snake_case`.
 The existing `fobd` namespace remains the Ford-specific domain.
 
 ## Initial implementation ownership
@@ -242,8 +243,9 @@ hardware. There is no single blanket "full parity" flag.
 ### Stable identifiers
 
 - Product-facing name: **Darbot Tuner**. Diagnostic runtime: **OBD Bot**.
-  Cargo packages begin `obd-bot-`; Rust modules use `snake_case`. No new package
-  family may silently substitute `darbot-*` for the agreed prefix.
+  Component Cargo packages begin `obd-bot-`; the explicitly assigned application/
+  CLI package and binary are `obd-bot`. Rust modules use `snake_case`. No new
+  component family may silently substitute `darbot-*` for the agreed prefix.
 - Ford objects, catalogs, modules, capabilities, and future API/tool namespaces
   retain `fobd`. `fobd` is not a renamed FORScan executable or database.
 - Feature IDs in the burn-down are permanent acceptance identities. Do not
@@ -257,6 +259,13 @@ hardware. There is no single blanket "full parity" flag.
 - Adapter IDs are opaque and distinguish physical resources. A COM port is a
   selectable transport path, not a stable vehicle identity. Discovery must handle
   re-enumeration without connecting to a different device under an old identity.
+- Serial enumeration can expose only a transport candidate, not a verified OBD
+  adapter. Unknown peer/brand remains unknown. Distinguish a known outgoing
+  Bluetooth peer from a local/incoming SPP listener; two ports must not inherit
+  one device's name. Resolve friendly identity/preference from exact native
+  PnP/registry peer/container associations, not arbitrary hex substrings,
+  hardcoded COM numbers, or another application's cached label. OS metadata
+  does not establish protocol/vehicle communication.
 - Module identity includes bus, protocol, addressing, and known identity data.
   `PCM`, `BCM`, or a response address alone is not globally unique.
 - Vehicle identity is unknown until read. VINs and user profile names are private
@@ -472,6 +481,30 @@ limits, applicability, and completion semantics. They were unsupported in the
 audited AndrOBD baseline and are not inherited merely by matching its other
 functions. Mode 04 clearing and Mode 08 controls remain policy-blocked.
 
+#### Initial implemented generic source scope
+
+The current core handoff implements 18 numeric Mode 01 definitions, supported
+pages `00`/`20`/`40`, and connection validation requiring an actual positive
+supported-PID response plus negotiated `ATDPN` protocol. Additive definitions
+include `obd2.engine_runtime` (`RUN_TIME`, `second`, time since engine start) and
+`obd2.barometric_pressure` (`BAROMETRIC_PRESSURE`, `kilopascal`, absolute
+barometric pressure). The source definition list remains authoritative.
+
+Actual diagnostic read paths are Mode 01/PID 01 readiness; Mode 03 stored,
+07 pending, and 0A permanent DTCs; advertised Mode 09/PID 02 VIN, 04 calibration
+IDs, 06 CVNs, and 0A ECU name after support discovery; Mode 01/PID 1C compliance
+and 51 fuel type; and actual `ATI` adapter description/`ATRV` adapter voltage.
+Unsupported/failed advertised reads remain partial results with errors.
+DTC text descriptions remain null; no description dictionary has been copied.
+
+ELM/STN protocol codes 1 through 9 are negotiated and delegated to the adapter's
+firmware. This is native Rust serial/OBD acquisition, **not** a native J1850,
+K-line, CAN physical stack, arbitrary ISO-TP stack, or UDS implementation.
+Normal operation disables headers, so responder/module identity is normally
+unknown. Parser support for optional headers/numbered frames/partial responses
+does not qualify multi-module topology. No Mode 02/05/06, manufacturer-enhanced,
+or real-hardware acceptance follows from this bounded source scope.
+
 ### Legacy and manufacturer diagnostics
 
 FreeDiag's real layered L0/L1/L2/L3 engine and public library behavior are
@@ -588,6 +621,9 @@ The frozen recording methods must perform real native storage work:
   A second independent core must not write/finalize the first core's sessions or
   run crash recovery against an active owner. Multiple clients share the owning
   service; separate development instances need distinct managed data directories.
+- Convert public unsigned counts/intervals through checked signed SQLite integer
+  boundaries. Reject overflow and corrupt negative stored counts; never wrap,
+  silently truncate, or change the frozen `u64` DTO contract to satisfy a driver.
 - Starting succeeds only when the session is established in the store. Stopping
   flushes/closes durable state and reports failure instead of unconditional success.
   `sample_count` is the documented count of persisted snapshots, not a generated
@@ -608,9 +644,16 @@ The frozen recording methods must perform real native storage work:
 The initial store uses canonical lowercase UUID v4 recording IDs; clients treat
 them as opaque. Malformed IDs are invalid input. A well-formed absent ID returns
 HTTP 404 with the agreed core `unavailable` error and a recording-specific
-message, not a silently introduced `not_found` enum. The current core owns recorder termination on
-explicit disconnect or transport loss; the host must not create another recorder
-or independent shutdown path.
+message, not a silently introduced `not_found` enum. The current core owns
+recorder termination on explicit disconnect or transport loss; the host must not
+create another recorder or independent shutdown path.
+
+The current source store uses SQLite migrations, WAL, `FULL` synchronous mode,
+and independent query-only readers in consistent read transactions for offline
+list/load/export. Reported bounds are 10,000 snapshots or 64 MiB per session and
+10,000 descriptors. Unchanged cached observations are deduplicated, including
+clock rollback; no nominal interval creates new vehicle samples. These are source
+implementation facts, not disk-failure/recovery or real-vehicle qualification.
 
 CSV export has a documented schema containing session/signal identity,
 acquisition time, source/module, value, unit, quality, and reason, with raw
@@ -699,6 +742,15 @@ Complete target UI parity also requires:
 - Day/night behavior, an explicitly mirrored HUD mode, keyboard/navigation
   accessibility, readable focus/contrast, DPI/resizing/compact viewport behavior,
   and graceful missing-font/asset/locale handling.
+- Full-viewport fit across every native tab at the current acceptance sizes
+  1440 x 900, 1280 x 720, and 980 x 640, with consistent OCR-A-oriented local
+  typography. No page or panel scrollbar is the requested outcome. Compact and
+  reflow content where appropriate; move additional relevant content to
+  navigable full-viewport cards when necessary. Do not satisfy this by global
+  zoom/scaling, offscreen controls, or hiding/clipping information. All content
+  and actions remain reachable, including keyboard-accessible card navigation,
+  after tab/preset changes and resize. Legacy scrolling is baseline behavior,
+  not completion of this new native fit requirement.
 - Localized UI strings, signal descriptions, DTC descriptions, number formatting,
   and fallback behavior with stable untranslated machine identifiers/units.
 - Real GPS/inertial/auxiliary inputs only through qualified providers. Device
@@ -708,6 +760,33 @@ Reference vendor artwork, firmware, and proprietary visual assets must not be
 copied. Screenshots compare original functional layouts, not vendor endorsement.
 Android/native-mobile delivery is a separate packaging/provider qualification
 track; a desktop Tauri build does not automatically replace AndrOBD's Android app.
+
+### Initial UI implementation limits
+
+The delivered presentation source supports the frozen numeric/single-scope
+projection, not the full typed multi-source target above. Nullable module/source
+fields remain unknown; no enhanced Ford/Holley binding or cross-source fusion is
+created by a preset.
+
+Initial replay is manual stored-snapshot selection by range, sample number, or
+nearest stored timestamp. It is not timed autoplay or interpolation. History is
+rebuilt only from actual stored observations through the selected index, bounded
+to the existing 120-sample view. Full playback speed/pause automation and chart
+analysis remain open target work.
+
+Runtime identification uses a startup `/health` check. After a service/runtime
+replacement or an initial health-check failure, reload the page to identify the
+runtime again. The first release's local font stack included ClippyFlow and
+OCR-A. The responsive follow-up makes OCR A Extended/OCR-A primary across
+controls, reports, tables, code and SVG, with local monospace fallbacks. No font
+files are bundled, so the chosen face depends on installed fonts; the new stack
+still requires fresh native review.
+
+Python mode preserves legacy diagnostics/live logging but explicitly marks native
+recording browsing/replay/export and structured native report panels unavailable.
+Native manual reads use only returned read-only definitions through the named
+compatibility command boundary. CAN/Holley/external-launch/clear-DTC actions remain
+visible with unavailable/denied reasons, not working controls.
 
 ## CLI, HTTP, Rust SDK, and MCP
 
@@ -872,10 +951,27 @@ process execution are separate application-management operations; neither earns
 native CAN/diagnostic credit. Preserve acknowledgments without embedding vendor
 databases, logos/artwork, firmware, or private calibration/security material.
 
+### Separate offline firmware analysis
+
+The semantic-decimation artifact target is
+`artifacts\JR3T-14G381-AY\SyncMyRide`, with ignored analysis output under
+`artifacts\syncmyride-analysis`. This is a separate read-only extraction,
+classification and hash-verification exercise, not a request to prune the public
+runtime contract or change telemetry semantics for layout.
+
+Extracted QNX images, boot images, helpers, version material and APIM DID metadata
+are not native providers, qualified definitions, or reusable product assets merely
+because they can be inspected. Do not copy firmware data into the product, execute
+helpers/images, flash a module, register an integration, or infer vehicle coverage
+from this analysis. Hash verification is not license, safety, or hardware
+qualification. Any future lawful reusable definition/provider path needs its own
+provenance, authorization, implementation and scoped validation.
+
 Packaging targets:
 
-1. Reproducible locked Rust workspace with `obd-bot-*` packages and a native
-   reusable core, native headless service, and genuine Tauri desktop host.
+1. Reproducible locked Rust workspace with `obd-bot-*` component packages, the
+   assigned `obd-bot` application/binary, a native reusable core, native headless
+   service, and genuine Tauri desktop host.
 2. Primary Windows native release with explicit OS/architecture, WebView2/runtime
    prerequisites or supported bundling, serial/driver permissions, and verified
    install/start/stop/uninstall behavior. Tauri does not require the WinUI/.NET
@@ -929,6 +1025,38 @@ physical interface. Screenshot review validates composition, bindings, persisten
 states, and workflow, not manufacturer protocol coverage. No row advances to
 `hardware_qualified` without the scoped real-hardware record.
 
+### First integrated release review boundary
+
+The integration owner launched the actual Rust/Tauri release on
+2026-11-02T03:12:51Z and reviewed its owned WebView2 target and ten real HTTP
+observations. The dashboard, diagnostics, and empty recordings views plus all
+eleven presets were observed at 1440 x 900, with no reported horizontal overflow,
+console errors, or external resources. Saved native captures were compared with
+the actual legacy baseline; exact artifact/process/hash evidence is in the
+burn-down.
+
+This verifies a genuine native launch and disconnected presentation/API behavior,
+not vehicle reads or nonempty replay. All 18 observations were null/unavailable,
+supported IDs were empty, diagnostics returned explicit HTTP 409/disconnected,
+and no recordings existed. Native adapter enumeration returned two generic
+Bluetooth serial labels with neither preferred, losing the legacy-observed
+OBDLink identity. That discovery/ranking acceptance remains open until an exact
+native metadata fix is rebuilt and observed in a fresh release. The first
+release's screenshots/hash cannot qualify a later unlaunched fix.
+
+The subsequent native metadata fix and actual standalone discovery probe passed
+without opening a port. That is source/metadata evidence, not proof the running
+release is corrected. The user accepted the initial look and then requested
+all-tab responsive fit/card navigation with no scrollbar; first-release
+horizontal-overflow checks do not qualify that stronger requirement. The combined
+core/UI release must be rebuilt and reviewed at all three acceptance sizes.
+
+The viewport-card source handoff is ready with syntax/lint and baseline-ID checks.
+It moves existing DOM into named views and content pages, with generic expand/
+exit, schema detail/return and focus restoration. It does not change signal
+definitions, DTOs, bindings, or acquisition. New source readiness does not replace
+the fresh all-view/all-content/expanded/schema runtime audit.
+
 ## Known initial contract limits and coordination risks
 
 1. The frozen numeric observation cannot represent text/enums or every monitor
@@ -960,3 +1088,8 @@ states, and workflow, not manufacturer protocol coverage. No row advances to
     responder address, `module_id` remains null; do not infer PCM/module identity
     or claim per-responder aggregation from a merged generic response. Header/
     addressing retention is required before that scope can be qualified.
+11. Distinguish application and component naming: the host owner's explicit
+    assignment requires package/bin `obd-bot`; component crates use `obd-bot-*`.
+    This documented application exception is not an implementation defect.
+    Any future rename must be coordinated with root scripts/CI; historical
+    validation commands must remain accurate.

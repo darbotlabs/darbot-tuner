@@ -1,12 +1,21 @@
 {
-  "name": "darbot-tuner-web-tooling",
+  "name": "darbot-tuner",
   "version": "0.4.0",
   "private": true,
+  "workspaces": [
+    "apps/obd-bot"
+  ],
   "scripts": {
-    "lint:js": "eslint darbot_tuner/web_app/static/*.js"
+    "lint:js": "eslint darbot_tuner/web_app/static/*.js",
+    "native:check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "native:build": "cargo build --locked --release --package obd-bot",
+    "native:headless": "cargo run --locked --package obd-bot --no-default-features -- --headless",
+    "native:dev": "npm run dev --workspace @darbot/obd-bot",
+    "native:bundle": "npm run bundle --workspace @darbot/obd-bot"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@tauri-apps/cli": "2.12.4",
     "eslint": "10.14.0",
     "globals": "17.14.0"
   }

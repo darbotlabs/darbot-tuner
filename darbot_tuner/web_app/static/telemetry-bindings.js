@@ -9,6 +9,13 @@
     'use strict';
 
     const UNAVAILABLE = '—';
+    const SPEED_UNIT_KEY = 'darbot.speedUnit.v1';
+    const SPEED_UNITS = ['mile_per_hour', 'kilometer_per_hour'];
+    let speedUnit = SPEED_UNITS[0];
+    try {
+        const saved = localStorage.getItem(SPEED_UNIT_KEY);
+        if (SPEED_UNITS.includes(saved)) speedUnit = saved;
+    } catch { /* Display preferences remain usable when storage is unavailable. */ }
     const UNIT_LABELS = {
         degree_Celsius: '°C',
         degree_Fahrenheit: '°F',
@@ -57,8 +64,34 @@
         return UNIT_LABELS[unit] || String(unit).replaceAll('_', ' ');
     }
 
+    function getSpeedUnit() { return speedUnit; }
+
+    function setSpeedUnit(unit) {
+        if (!SPEED_UNITS.includes(unit)) return false;
+        speedUnit = unit;
+        let persisted = true;
+        try { localStorage.setItem(SPEED_UNIT_KEY, unit); } catch { persisted = false; }
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('darbot-speed-unit-change'));
+        return persisted;
+    }
+
+    // Presentation only: never modify the source sample, schema, or recording.
+    function displaySample(sample) {
+        const normalized = normalizeSample(sample);
+        if (!SPEED_UNITS.includes(normalized.unit)) return normalized;
+        const value = normalized.value;
+        const number = typeof value === 'number' || typeof value === 'string' && value.trim()
+            ? Number(value) : NaN;
+        return {
+            available: normalized.available && Number.isFinite(number),
+            value: !Number.isFinite(number) ? null : normalized.unit === speedUnit ? number
+                : speedUnit === 'mile_per_hour' ? number / 1.609344 : number * 1.609344,
+            unit: speedUnit
+        };
+    }
+
     function unitLabel(sample) {
-        return displayUnit(normalizeSample(sample).unit) || UNAVAILABLE;
+        return displayUnit(displaySample(sample).unit) || UNAVAILABLE;
     }
 
     function formatValue(value, decimals) {
@@ -81,7 +114,7 @@
     }
 
     function formatSample(sample, decimals, showUnit) {
-        const normalized = normalizeSample(sample);
+        const normalized = displaySample(sample);
         if (!normalized.available) return UNAVAILABLE;
         const formatted = formatValue(normalized.value, decimals);
         if (formatted === UNAVAILABLE) return formatted;
@@ -111,6 +144,9 @@
         UNAVAILABLE: UNAVAILABLE,
         getPath: getPath,
         normalizeSample: normalizeSample,
+        displaySample: displaySample,
+        getSpeedUnit: getSpeedUnit,
+        setSpeedUnit: setSpeedUnit,
         displayUnit: displayUnit,
         unitLabel: unitLabel,
         formatSample: formatSample,

@@ -1,0 +1,27 @@
+{
+  "schema_version": "darbot-tuner.automotive-agent-card/1.0",
+  "id": "darbot-tuner.observer",
+  "name": "Darbot Tuner OBD-BOT Observer",
+  "amp_manifest_ref": "amp:darbot-tuner",
+  "ac3_card_ref": "ac3:darbot-tuner",
+  "stream_manifest_ref": "stream-manifest.json",
+  "requires": {
+    "darbot.automotive.schema": "1.0",
+    "darbot.mxc.allocation_admission": "1.0"
+  },
+  "capabilities": [
+    {
+      "id": "parallel.gpu_inference",
+      "implementation": "definition_only",
+      "availability": "unknown",
+      "access": "observe",
+      "reason": "Contract fixture; CUDA IPC, model artifacts, physical allocation and inference are not implemented by this schema pack."
+    }
+  ],
+  "tools": [],
+  "provenance": {
+    "kind": "definition",
+    "source": "Darbot Tuner first-party example",
+    "validated_against_vehicle": false
+  }
+}

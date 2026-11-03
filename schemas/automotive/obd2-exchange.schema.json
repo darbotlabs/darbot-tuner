@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/obd2-exchange.schema.json",
+  "title": "OBD-II SAE J1979 services 01 through 0A exchange",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.obd2-exchange/1.0"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "module_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "transport": {
+      "$ref": "common.schema.json#/$defs/transport"
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "enum": [
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09",
+            "0A"
+          ]
+        },
+        "pid": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{2}$"
+        },
+        "frame_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "parameters_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "access": {
+          "enum": [
+            "diagnose",
+            "vehicle_write"
+          ]
+        }
+      },
+      "required": [
+        "service",
+        "parameters_hex",
+        "access"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "service": {
+                "enum": [
+                  "01",
+                  "02",
+                  "05",
+                  "09"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pid"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "service": {
+                "const": "02"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "frame_index"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "service": {
+                "enum": [
+                  "04",
+                  "08"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "access": {
+                "const": "vehicle_write"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "access": {
+                "const": "diagnose"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "response": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "unsupported",
+            "unavailable",
+            "timeout",
+            "error"
+          ]
+        },
+        "service": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{2}$"
+        },
+        "pid": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{2}$"
+        },
+        "frame_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "payload_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decoded": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "dtcs": {
+          "type": "array",
+          "items": {
+            "$ref": "dtc.schema.json"
+          }
+        },
+        "supported_pids": {
+          "type": "object",
+          "properties": {
+            "base_pid": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 224,
+              "multipleOf": 32
+            },
+            "bitmap_hex": {
+              "type": "string",
+              "pattern": "^[0-9A-F]{8}$"
+            },
+            "supported_ids": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "base_pid",
+            "bitmap_hex",
+            "supported_ids"
+          ],
+          "additionalProperties": false
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "mil_on": {
+              "type": "boolean"
+            },
+            "dtc_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 127
+            },
+            "ignition": {
+              "enum": [
+                "spark",
+                "compression",
+                "unknown"
+              ]
+            },
+            "monitors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+                  },
+                  "supported": {
+                    "type": "boolean"
+                  },
+                  "complete": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "supported",
+                  "complete"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "mil_on",
+            "dtc_count",
+            "ignition",
+            "monitors"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "raw_hex",
+        "payload_hex",
+        "reason",
+        "decoded"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "request_id",
+    "module_id",
+    "observed_at",
+    "transport",
+    "request",
+    "response",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

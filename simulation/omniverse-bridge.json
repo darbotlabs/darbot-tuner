@@ -1,0 +1,20 @@
+{
+  "schema_version": "darbot-tuner.simulation-bridge/1.0",
+  "id": "darbot-tuner-usd-offline",
+  "display_name": "Darbot Tuner — offline OpenUSD bridge",
+  "implementation": "usd_ascii_exporter",
+  "connection_state": "not_connected",
+  "live_sensor_capture": false,
+  "engine": "standalone_node_kinematic_reference",
+  "asset_format": "usda",
+  "up_axis": "Z",
+  "meters_per_unit": 1,
+  "supported_exports": ["track_centerline", "workshop_shell", "voxel_display_vehicle"],
+  "unsupported": ["measured_oem_digital_twin", "rendered_camera_sensor", "radar_sensor", "lidar_sensor", "vehicle_dynamics_validation", "nvidia_drive_connection", "gemini_model_execution"],
+  "contracts": {
+    "import": "Load scene.usda in an OpenUSD-capable application; the exported file is static display geometry.",
+    "recording": "events.ndjson is synthetic and belongs to the offline simulation namespace only.",
+    "native_host": "Never inject synthetic observations into /api/v1/snapshot or the physical adapter acquisition loop.",
+    "future_adapter": "A real simulator adapter must supply source-clock timestamps, calibrated geometry, sensor intrinsics/extrinsics, buffer layout and readiness fences, plus measured execution outcomes."
+  }
+}

@@ -1,4 +1,4 @@
-"""Darbot Tuner core: validated OBD-II connectivity and read-only telemetry."""
+"""Darbot Tuner diagnostics: passive telemetry and explicit user operations."""
 
 import json
 import logging
@@ -28,6 +28,7 @@ except ImportError:
     HAS_BLUETOOTH = False
 
 from .tools.canbus import CANBusManager
+from .tools.comprehensive_obd import ComprehensiveOBDManager
 from .fobd import FOBDService
 
 
@@ -63,8 +64,8 @@ class DarbotTuner:
         "ELM_VOLTAGE",
         "GET_DTC",
     )
-    BLOCKED_COMMAND_NAMES = frozenset({"CLEAR_DTC"})
-    BLOCKED_COMMAND_MODES = frozenset({4})
+    # Mutating commands must never be part of automatic telemetry polling.
+    TELEMETRY_EXCLUDED_COMMAND_NAMES = frozenset({"CLEAR_DTC"})
     QUERY_TIMEOUT_SECONDS = 2.5
     SNAPSHOT_TIMEOUT_SECONDS = 12.0
     CONNECT_TIMEOUT_SECONDS = 30.0
@@ -79,6 +80,7 @@ class DarbotTuner:
         self.logger = logging.getLogger("DarbotTuner")
         self.canbus_manager = CANBusManager(allow_write=False)
         self.fobd = FOBDService(self)
+        self.comprehensive_obd = ComprehensiveOBDManager(self, self.canbus_manager)
 
     @staticmethod
     def _normalize_port(port):
@@ -556,7 +558,7 @@ class DarbotTuner:
             mode = int(mode) if mode is not None else None
         except (TypeError, ValueError):
             pass
-        return name not in cls.BLOCKED_COMMAND_NAMES and (
+        return name not in cls.TELEMETRY_EXCLUDED_COMMAND_NAMES and (
             mode in {1, 2, 3, 5, 6, 7, 9, 10}
             or (mode is None and name in {"ELM_VERSION", "ELM_VOLTAGE"})
         )
@@ -636,7 +638,7 @@ class DarbotTuner:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "connection": self.connection_info(),
                 "supported_commands": sorted(available_names),
-                "excluded_commands": sorted(self.BLOCKED_COMMAND_NAMES),
+                "excluded_commands": sorted(self.TELEMETRY_EXCLUDED_COMMAND_NAMES),
                 "samples": samples,
                 "errors": errors,
             }
@@ -653,7 +655,12 @@ class DarbotTuner:
     def read_data(self):
         return self.send_command("RPM")
 
-    def send_command(self, command):
+    def send_command(self, command, *, allow_write=False, details=False):
+        """Execute a requested OBD command; writes require per-operation consent.
+
+        This policy applies to manual operations, not the telemetry inventory.
+        A non-null transport response does not prove a repair or state change.
+        """
         if not self.is_connected:
             raise ConnectionError("Not connected to an OBD-II vehicle")
         command = str(command or "").strip().upper()
@@ -661,13 +668,13 @@ class DarbotTuner:
             obd_command = obd.commands[command]
         except (KeyError, AttributeError) as exc:
             raise ValueError(f"Unknown OBD command {command!r}") from exc
-        if not self._command_is_read_only(obd_command):
+        if not self._command_is_read_only(obd_command) and allow_write is not True:
             raise PermissionError(
-                f"OBD command {command!r} is not permitted through the read-only API"
+                f"OBD command {command!r} changes vehicle state; confirm this operation explicitly"
             )
         supported = {
             str(getattr(item, "name", "")).upper()
-            for item in self.supported_read_only_commands()
+            for item in getattr(self.connection, "supported_commands", ())
         }
         if command not in supported:
             raise ValueError(
@@ -694,7 +701,76 @@ class DarbotTuner:
                 self._abort_connection(connection)
                 raise TimeoutError(message) from exc
             payload = self._response_payload(response)
+        if details:
+            return {
+                "command": command,
+                "response": payload["value"] if payload else None,
+                "response_received": bool(getattr(response, "messages", ())),
+                "status": (
+                    "response_received"
+                    if getattr(response, "messages", ())
+                    else "no_response"
+                ),
+            }
         return payload["value"] if payload else None
+
+    def clear_dtcs(self, *, confirmed=False):
+        """Request generic Mode 04; never run from a snapshot or background job."""
+        return self.send_command("CLEAR_DTC", allow_write=confirmed, details=True)
+
+    def external_tool_capabilities(self):
+        from .tools.androbd import AndrOBDRunner
+        from .tools import carhacking, freediag, holley_sniper
+
+        return {
+            "androbd": AndrOBDRunner().capabilities(),
+            "freediag": freediag.capabilities(),
+            **carhacking.capabilities(),
+            "holley": holley_sniper.capabilities(),
+        }
+
+    def run_androbd(self, args=None):
+        from .tools.androbd import AndrOBDRunner
+
+        return AndrOBDRunner().run(args)
+
+    def run_freediag_scan(self, args=None):
+        from .tools.freediag import run_scan
+
+        return run_scan(args)
+
+    def run_external_tool(self, tool, args=None):
+        from .tools import carhacking, holley_sniper
+
+        actions = {
+            "androbd": self.run_androbd,
+            "freediag": self.run_freediag_scan,
+            "car_info": carhacking.car_info,
+            "carhacking": carhacking.car_info,
+            "obd_info": carhacking.obd_info,
+            "holley": holley_sniper.launch,
+        }
+        action = actions.get(str(tool or "").lower())
+        if action is None:
+            raise ValueError(f"Unknown external tool {tool!r}")
+        return action(args)
+
+    @property
+    def sniper(self):
+        if not hasattr(self, "_sniper"):
+            from .tools.holley_sniper import HolleySniper
+
+            self._sniper = HolleySniper()
+        return self._sniper
+
+    def connect_sniper(self, address, port=1):
+        return self.sniper.connect(address, port)
+
+    def sniper_send(self, data):
+        return self.sniper.send(data)
+
+    def disconnect_sniper(self):
+        return self.sniper.disconnect()
 
     def summarize_telemetry(self, message, sensor_data=None):
         """Return observed facts only; never invent a diagnosis or connection state."""
@@ -754,7 +830,57 @@ def main():
         "--vehicle-details", action="store_true", help="Read VIN and ECU details"
     )
     parser.add_argument("--snapshot", choices=("live", "full"), help="Read telemetry")
+    parser.add_argument("--command", help="Execute a registered python-OBD command")
+    parser.add_argument(
+        "--clear-dtc", action="store_true", help="Request generic DTC clearing"
+    )
+    parser.add_argument(
+        "--confirm-write",
+        action="store_true",
+        help="Confirm the requested vehicle-state change",
+    )
+    parser.add_argument(
+        "--androbd",
+        action="store_true",
+        help="Launch the configured AndrOBD entry point",
+    )
+    parser.add_argument(
+        "--freediag", action="store_true", help="Run the installed FreeDiag executable"
+    )
+    parser.add_argument(
+        "--carhacking", action="store_true", help="Run the configured CarInfo script"
+    )
+    parser.add_argument(
+        "--holley", action="store_true", help="Launch the installed Holley application"
+    )
+    parser.add_argument(
+        "--tool-args",
+        default="[]",
+        help="External tool arguments as a JSON string array",
+    )
+    parser.add_argument(
+        "--tools",
+        action="store_true",
+        help="Inspect external tool availability without launching",
+    )
     args = parser.parse_args()
+
+    if args.clear_dtc and not args.confirm_write:
+        parser.error(
+            "--clear-dtc requires --confirm-write; no vehicle connection was attempted"
+        )
+    if args.command:
+        try:
+            selected_command = obd.commands[args.command.strip().upper()]
+        except (KeyError, AttributeError):
+            parser.error(f"Unknown OBD command: {args.command}")
+        if (
+            not DarbotTuner._command_is_read_only(selected_command)
+            and not args.confirm_write
+        ):
+            parser.error(
+                "This command requires --confirm-write; no vehicle connection was attempted"
+            )
 
     tuner = DarbotTuner()
     action_requested = any(
@@ -764,12 +890,25 @@ def main():
             args.status,
             args.vehicle_details,
             args.snapshot,
+            args.command,
+            args.clear_dtc,
+            args.androbd,
+            args.freediag,
+            args.carhacking,
+            args.holley,
+            args.tools,
         )
     )
     try:
         if args.scan:
             print(json.dumps(tuner.discover_obd_devices(args.nearby), indent=2))
-        if args.connect or args.vehicle_details or args.snapshot:
+        if (
+            args.connect
+            or args.vehicle_details
+            or args.snapshot
+            or args.command
+            or args.clear_dtc
+        ):
             print(json.dumps(tuner.connect(args.device), indent=2, default=str))
         if args.status:
             print(json.dumps(tuner.connection_info(), indent=2, default=str))
@@ -778,6 +917,46 @@ def main():
         if args.snapshot:
             names = tuner.LIVE_COMMANDS if args.snapshot == "live" else None
             print(json.dumps(tuner.collect_obd_snapshot(names), indent=2, default=str))
+        if args.command:
+            print(
+                json.dumps(
+                    tuner.send_command(
+                        args.command, allow_write=args.confirm_write, details=True
+                    ),
+                    indent=2,
+                    default=str,
+                )
+            )
+        if args.clear_dtc:
+            print(
+                json.dumps(
+                    tuner.clear_dtcs(confirmed=args.confirm_write),
+                    indent=2,
+                    default=str,
+                )
+            )
+        if args.tools:
+            print(json.dumps(tuner.external_tool_capabilities(), indent=2, default=str))
+        for tool in ("androbd", "freediag", "carhacking", "holley"):
+            if getattr(args, tool):
+                tool_args = json.loads(args.tool_args)
+                if not isinstance(tool_args, list) or not all(
+                    isinstance(item, str) for item in tool_args
+                ):
+                    raise ValueError("--tool-args must be a JSON string array")
+                key = "car_info" if tool == "carhacking" else tool
+                available = tuner.external_tool_capabilities()[key].get("available")
+                released = False
+                if available and tuner.connection is not None:
+                    tuner.disconnect()
+                    released = True
+                result = tuner.run_external_tool(tool, tool_args)
+                result["darbot_connection_released"] = released
+                print(json.dumps(result, indent=2, default=str))
+                if result.get("returncode") not in (None, 0) or result.get(
+                    "status"
+                ) not in {"succeeded", "started"}:
+                    return 1
         if args.web or not action_requested:
             tuner.serve_web_app(host=args.host, port=args.port)
         return 0

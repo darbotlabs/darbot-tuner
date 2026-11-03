@@ -1,0 +1,17 @@
+{
+  "obd2-exchange.json": "obd2-exchange.schema.json",
+  "obd2-freeze-frame.json": "obd2-exchange.schema.json",
+  "obd2-supported-pids.json": "obd2-exchange.schema.json",
+  "obd2-readiness.json": "obd2-exchange.schema.json",
+  "dtc.json": "dtc.schema.json",
+  "obd1-profile.json": "obd1-profile.schema.json",
+  "obd1-exchange.json": "obd1-exchange.schema.json",
+  "obd2-profile.json": "obd2-profile.schema.json",
+  "observation.json": "observation.schema.json",
+  "observation-disconnected.json": "observation.schema.json",
+  "observation-no-data.json": "observation.schema.json",
+  "simulation-observation.json": "simulation-observation.schema.json",
+  "simulation-event.json": "simulation-event.schema.json",
+  "stream-manifest.json": "stream-manifest.schema.json",
+  "automotive-agent-card.json": "agent-card.schema.json"
+}

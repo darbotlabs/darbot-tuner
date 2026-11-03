@@ -1,0 +1,358 @@
+{
+  "$schema": "./oasis-shop-blueprint.schema.json",
+  "id": "fobd-reasoning-ranch-campus",
+  "version": "1.0.0",
+  "name": "FOBD — Reasoning Ranch Tuner Shop",
+  "status": "design-ready-awaiting-world-binding",
+  "provenance": {
+    "kind": "authored-design",
+    "modelExecutionClaim": false,
+    "liveWorldApplied": false,
+    "physicsValidation": "not-performed",
+    "vehicleFidelity": "stylized-parametric-visuals"
+  },
+  "binding": {
+    "worldId": null,
+    "builderAgentId": null,
+    "expectedRevision": null,
+    "origin": null,
+    "terrainHeight": null,
+    "unit": "design-unit",
+    "note": "User requested a new world named Darbot Test Planet, slug fobd, at Reasoning Ranch in Montana. The slug is requested identity, not a created world ID. Await service creation receipt, terrain, plot, and builder lesson.",
+    "requestedWorldSlug": "fobd"
+  },
+  "placementPolicy": {
+    "mode": "additive",
+    "preserveExistingPieces": true,
+    "preserveProtectedCampus": true,
+    "allowTerrainDeletion": false,
+    "requiresBuildValidate": true,
+    "requiresFreshRevision": true,
+    "pieceBudget": null
+  },
+  "site": {
+    "width": 120,
+    "depth": 80,
+    "origin": [
+      0,
+      0
+    ],
+    "orientation": "north-up"
+  },
+  "palette": {
+    "asphalt": "#18212b",
+    "concrete": "#a8b2bd",
+    "body": "#253747",
+    "cyan": "#38e8e1",
+    "purple": "#a98bff",
+    "amber": "#ffc56d",
+    "white": "#f0f7ff"
+  },
+  "zones": [
+    {
+      "id": "garage",
+      "label": "DARBOT TUNER",
+      "kind": "workshop",
+      "bounds": [
+        13,
+        9,
+        39,
+        28
+      ],
+      "features": [
+        "open-front service bays",
+        "cyan roof outline",
+        "OBD-BOT facade",
+        "viewing windows"
+      ]
+    },
+    {
+      "id": "dyno",
+      "label": "DYNO / CALIBRATION",
+      "kind": "test-bay",
+      "bounds": [
+        15,
+        13,
+        26,
+        25
+      ],
+      "features": [
+        "paired rollers",
+        "lift posts",
+        "exhaust extraction props",
+        "simulated load display"
+      ]
+    },
+    {
+      "id": "scan",
+      "label": "OBD I / II",
+      "kind": "diagnostic-bay",
+      "bounds": [
+        27,
+        13,
+        37,
+        25
+      ],
+      "features": [
+        "diagnostic cart",
+        "cable reel",
+        "scan terminal",
+        "legacy and modern display vehicles"
+      ]
+    },
+    {
+      "id": "lab",
+      "label": "STREAM LAB",
+      "kind": "telemetry-lab",
+      "bounds": [
+        41,
+        9,
+        62,
+        23
+      ],
+      "features": [
+        "two MXC runtime rack props",
+        "8 GiB per runtime labels",
+        "read-only telemetry display",
+        "model provenance wall"
+      ]
+    },
+    {
+      "id": "showroom",
+      "label": "DARBOT ONBOARD",
+      "kind": "showcase",
+      "bounds": [
+        65,
+        9,
+        94,
+        23
+      ],
+      "features": [
+        "three stylized display vehicles",
+        "sensor calibration targets",
+        "capability cards"
+      ]
+    },
+    {
+      "id": "skidpad",
+      "label": "SKIDPAD",
+      "kind": "track-zone",
+      "center": [
+        82,
+        51
+      ],
+      "radius": 11,
+      "features": [
+        "concentric surface markings",
+        "synthetic IMU and wheel-speed scenario"
+      ]
+    },
+    {
+      "id": "slalom",
+      "label": "SLALOM",
+      "kind": "track-zone",
+      "bounds": [
+        22,
+        40,
+        61,
+        57
+      ],
+      "features": [
+        "alternating cones",
+        "steering-response scenario"
+      ]
+    },
+    {
+      "id": "pit",
+      "label": "PIT / DATA CAPTURE",
+      "kind": "pit-lane",
+      "bounds": [
+        15,
+        29,
+        59,
+        35
+      ],
+      "features": [
+        "start finish markings",
+        "pit wall",
+        "lap timing prop"
+      ]
+    }
+  ],
+  "track": {
+    "id": "oasis-proving-loop",
+    "closed": true,
+    "width": 7,
+    "centerline": [
+      [
+        12,
+        34
+      ],
+      [
+        12,
+        62
+      ],
+      [
+        22,
+        70
+      ],
+      [
+        95,
+        70
+      ],
+      [
+        108,
+        59
+      ],
+      [
+        108,
+        34
+      ],
+      [
+        98,
+        28
+      ],
+      [
+        67,
+        28
+      ],
+      [
+        60,
+        34
+      ],
+      [
+        12,
+        34
+      ]
+    ],
+    "features": [
+      "long braking straight",
+      "sweeping turn",
+      "pit entry",
+      "service access",
+      "barrier-separated workshop"
+    ],
+    "scenarios": [
+      {
+        "id": "warmup",
+        "kind": "synthetic",
+        "description": "Smooth speed ramp and warmed-up sensor baseline"
+      },
+      {
+        "id": "braking",
+        "kind": "synthetic",
+        "description": "Controlled deceleration with explicit synthetic longitudinal acceleration"
+      },
+      {
+        "id": "slalom",
+        "kind": "synthetic",
+        "description": "Alternating steering input and yaw response"
+      },
+      {
+        "id": "dropout",
+        "kind": "synthetic",
+        "description": "Timestamped missing samples and stale-stream detection"
+      },
+      {
+        "id": "thermal",
+        "kind": "synthetic",
+        "description": "Gradual temperature change for predictive alert demonstration"
+      }
+    ]
+  },
+  "vehicles": [
+    {
+      "id": "showcase-pickup",
+      "type": "pickup",
+      "color": "cyan",
+      "pose": [
+        70,
+        16,
+        0
+      ],
+      "fidelity": "stylized",
+      "oemIdentity": null
+    },
+    {
+      "id": "showcase-coupe",
+      "type": "coupe",
+      "color": "purple",
+      "pose": [
+        81,
+        16,
+        0
+      ],
+      "fidelity": "stylized",
+      "oemIdentity": null
+    },
+    {
+      "id": "showcase-ev",
+      "type": "crossover",
+      "color": "amber",
+      "pose": [
+        91,
+        16,
+        0
+      ],
+      "fidelity": "stylized",
+      "oemIdentity": null
+    },
+    {
+      "id": "dyno-car",
+      "type": "coupe",
+      "color": "amber",
+      "pose": [
+        20,
+        20,
+        0
+      ],
+      "fidelity": "stylized",
+      "oemIdentity": null
+    }
+  ],
+  "simulationContract": {
+    "telemetryOrigin": "synthetic",
+    "publishLiveVehicleData": false,
+    "publishRealControlCommands": false,
+    "recording": "timestamped events with scenario and model provenance",
+    "externalSimulator": "optional adapter; not claimed installed or running",
+    "dataTopics": [
+      "vehicle.speed",
+      "engine.rpm",
+      "powertrain.temperature",
+      "chassis.yaw_rate",
+      "stream.freshness",
+      "runtime.buffer_occupancy",
+      "prediction.event"
+    ],
+    "worldClockPolicyRef": "./fobd.world.json#/time",
+    "environmentPolicyRef": "./fobd.world.json#/environment",
+    "participantPolicyRef": "./fobd.world.json#/participants"
+  },
+  "buildPhases": [
+    {
+      "id": "provision",
+      "action": "Create NEW Darbot Test Planet fobd using a supported Oasis provisioning operation; do not reuse another world or claim creation from a read"
+    },
+    {
+      "id": "site",
+      "action": "Bind to verified empty build plot and existing terrain; adapt layout to fair piece budget"
+    },
+    {
+      "id": "workshop",
+      "action": "Add shop facade, two bays, lab and signage"
+    },
+    {
+      "id": "track",
+      "action": "Add loop, pit lane and test-zone markings"
+    },
+    {
+      "id": "showcase",
+      "action": "Add stylized cars, cones, racks and calibration targets"
+    },
+    {
+      "id": "verify",
+      "action": "Validate and atomically apply; read saved world state and revision before claiming completion"
+    }
+  ]
+}

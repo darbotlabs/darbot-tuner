@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:darbot:tuner:fobd-participant-join:1",
+  "title": "FOBD future participant readiness declaration",
+  "description": "Declares readiness; validation does not enroll a vehicle, activate a cellular connection or grant control.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "worldSlug", "participantId", "kind", "readiness", "capabilities", "sourceOrigin", "action", "cellularWake", "realVehicleControl"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "schemaVersion": {"const": "1.0.0"}, "worldSlug": {"const": "fobd"},
+    "participantId": {"type": "string", "minLength": 1}, "kind": {"enum": ["open-build-darbot", "automotive-agent", "simulated-vehicle", "vehicle-observer"]},
+    "readiness": {"enum": ["not-ready", "ready-for-review"]}, "capabilities": {"type": "array", "items": {"enum": ["world.build.propose", "world.observe", "simulation.telemetry.publish", "vehicle.telemetry.observe", "prediction.events.publish"]}, "uniqueItems": true},
+    "sourceOrigin": {"enum": ["synthetic", "recorded", "live"]},
+    "action": {"const": "declare-readiness-only"}, "cellularWake": {"const": false}, "realVehicleControl": {"const": false},
+    "profileRef": {"type": ["string", "null"]}, "declaredAtUtc": {"type": "string", "format": "date-time"}
+  }
+}

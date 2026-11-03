@@ -1,4 +1,4 @@
-"""Read-only ``fobd`` façade over Darbot Tuner's shared adapter owner."""
+"""Native ``fobd`` operations over Darbot Tuner's shared adapter owner."""
 
 from datetime import datetime, timezone
 from typing import Iterable, Optional
@@ -69,6 +69,16 @@ class FOBDService:
                 ("powertrain/emissions DTCs",),
             ),
             Capability(
+                "generic_powertrain_dtc_clear",
+                "Generic emissions DTC clearing",
+                CapabilityState.IMPLEMENTED,
+                AccessClass.DIAGNOSE,
+                RiskClass.VEHICLE_STATE,
+                "python-obd-shared-owner",
+                "Explicitly confirmed Mode 04 request; never automatic telemetry or an all-module Ford clear",
+                ("generic emissions powertrain",),
+            ),
+            Capability(
                 "ford_enhanced_modules",
                 "Ford enhanced multi-module diagnostics",
                 CapabilityState.UNAVAILABLE,
@@ -107,16 +117,16 @@ class FOBDService:
             Capability(
                 "output_control",
                 "Module output control",
-                CapabilityState.DISABLED,
+                CapabilityState.UNAVAILABLE,
                 AccessClass.CONTROL,
                 RiskClass.ACTIVE,
                 None,
-                "Default-deny foundation exposes no actuator commands",
+                "No actuator-command provider is implemented; this is not a permanent policy prohibition",
             ),
             Capability(
                 "service_procedures",
                 "Guided service procedures",
-                CapabilityState.DISABLED,
+                CapabilityState.UNAVAILABLE,
                 AccessClass.SERVICE,
                 RiskClass.VEHICLE_STATE,
                 None,
@@ -125,11 +135,11 @@ class FOBDService:
             Capability(
                 "module_configuration",
                 "As-Built and module configuration writes",
-                CapabilityState.DISABLED,
+                CapabilityState.UNAVAILABLE,
                 AccessClass.CONFIGURE,
                 RiskClass.CONFIGURATION,
                 None,
-                "Read-only foundation exposes no configuration writes",
+                "No As-Built/configuration provider is implemented",
             ),
             Capability(
                 "security_access",
@@ -138,16 +148,16 @@ class FOBDService:
                 AccessClass.SECURITY,
                 RiskClass.SECURITY,
                 None,
-                "Requires a separately authorized licensed provider; no bypass algorithms are included",
+                "No PATS/security-access provider is implemented",
             ),
             Capability(
                 "firmware_programming",
                 "Module firmware programming",
-                CapabilityState.RETIRED,
+                CapabilityState.UNAVAILABLE,
                 AccessClass.FLASH,
                 RiskClass.PROGRAMMING,
                 None,
-                "Excluded: no safe recovery, qualified transport, calibration corpus, or HIL validation",
+                "No firmware provider, recovery workflow, or validated calibration transport is implemented",
             ),
         )
 
@@ -158,7 +168,7 @@ class FOBDService:
             "schema_version": self.SCHEMA_VERSION,
             "provider": self.PROVIDER,
             "timestamp": self._timestamp(),
-            "mode": "read_only",
+            "mode": "read_only_telemetry_with_confirmed_operations",
             "connected": bool(connection.get("connected")),
             "connection": connection,
             "coverage": self.CURRENT_COVERAGE,
@@ -281,4 +291,17 @@ class FOBDService:
             "module": "obd2_powertrain",
             "dtcs": sample.get("value", []) if sample else [],
             "error": snapshot.get("errors", {}).get("GET_DTC"),
+        }
+
+    def clear_dtcs(self, *, confirmed=False):
+        self.policy.require(AccessClass.DIAGNOSE, mutating=True, confirmed=confirmed)
+        result = self._tuner.clear_dtcs(confirmed=confirmed)
+        return {
+            "schema_version": self.SCHEMA_VERSION,
+            "provider": self.PROVIDER,
+            "timestamp": self._timestamp(),
+            "coverage": "generic_emissions_powertrain_only",
+            "module": "obd2_powertrain",
+            **result,
+            "verification": "Read DTCs again to verify the resulting state; a command response is not proof of repair",
         }

@@ -1,0 +1,11 @@
+{
+  "signal_id": "simulation.vehicle_speed",
+  "source_id": "simulation:track",
+  "module_id": "synthetic-vehicle",
+  "observed_at": "2026-01-01T00:00:00Z",
+  "value": 0,
+  "unit": "kilometer_per_hour",
+  "quality": "simulated",
+  "reason": "synthetic_reference_model",
+  "raw_hex": null
+}

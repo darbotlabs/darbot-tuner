@@ -1,0 +1,307 @@
+[hidden] {
+    display: none !important;
+}
+
+#page-frame {
+    min-width: 0;
+}
+
+#nav-pane .title {
+    font-size: 1rem;
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+
+#runtime-status {
+    margin: 0 0 18px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#nav-pane li {
+    min-height: 28px;
+    margin-bottom: 2px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+#nav-pane li.active {
+    border-color: var(--border);
+    background: var(--bg);
+    font-weight: 700;
+}
+
+#status {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary-neon);
+    outline-offset: 3px;
+}
+
+.presentation-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 0.8rem;
+    line-height: 1.6;
+}
+
+.presentation-context span {
+    flex: 1 1 260px;
+    overflow-wrap: anywhere;
+}
+
+.presentation-context[data-mode="recorded"] {
+    border-color: #b6a883;
+    background: #28271f;
+    color: #f2ead8;
+}
+
+.workflow-actions,
+.workflow-status {
+    margin: 12px 0;
+}
+
+.workflow-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.workflow-actions button,
+#return-to-live,
+#logging-start,
+#logging-stop {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.workflow-actions button:hover:not(:disabled),
+#return-to-live:hover,
+#logging-start:hover:not(:disabled),
+#logging-stop:hover:not(:disabled) {
+    border-color: var(--primary-neon);
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+#diagnostics button:disabled,
+.external-tool-card button:disabled,
+.tool-fields button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.workflow-status {
+    min-height: 1.5em;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.native-panel {
+    min-width: 0;
+    padding: 16px;
+    margin: 0 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.native-panel h3 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+}
+
+.native-panel p {
+    margin: 8px 0 12px;
+    font-size: 0.8rem;
+}
+
+.native-panel > summary {
+    padding: 0;
+    font-size: 0.9rem;
+}
+
+.native-diagnostic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.native-dtc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.native-facts {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1fr);
+    gap: 8px 14px;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.7;
+}
+
+.native-facts dt {
+    font-weight: 700;
+}
+
+.native-facts dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.native-table-scroll {
+    max-width: 100%;
+}
+
+.native-table-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    line-height: 1.6;
+}
+
+.native-table-scroll th,
+.native-table-scroll td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.native-table-scroll th {
+    color: var(--primary-neon);
+}
+
+.native-table-scroll td small,
+.native-id {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.diagnostic-error-list,
+.diagnostic-code-list,
+.readiness-monitor-list {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+}
+
+.diagnostic-error-list li,
+.diagnostic-code-list li,
+.readiness-monitor-list li {
+    display: grid;
+    gap: 4px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+}
+
+.diagnostic-query-error,
+.diagnostic-error-list code {
+    color: var(--error);
+}
+
+.readiness-monitor-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+}
+
+body[data-runtime="native"] .diag-container {
+    height: auto;
+    grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+    margin-bottom: 20px;
+}
+
+body[data-runtime="native"] .dtc-detail {
+    justify-content: start;
+}
+
+.recording-browser > label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.recording-browser select,
+.recording-seek input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    color-scheme: dark;
+}
+
+.recording-seek {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.6fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 16px;
+    margin: 16px 0;
+    font-size: 0.8rem;
+}
+
+.recording-seek input[type="range"] {
+    padding: 0;
+    accent-color: var(--primary-neon);
+}
+
+body[data-theme="light"] .recording-browser select,
+body[data-theme="light"] .recording-seek input {
+    color-scheme: light;
+}
+
+@media (max-width: 900px) {
+    .native-dtc-grid,
+    .native-diagnostic-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+@media (max-width: 768px) {
+    .recording-seek,
+    body[data-runtime="native"] .diag-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}

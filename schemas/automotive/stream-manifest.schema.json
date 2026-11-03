@@ -1,0 +1,654 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/stream-manifest.schema.json",
+  "title": "Darbot Tuner continuous execution companion manifest",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.stream-manifest/1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "product": {
+      "const": "Darbot Tuner"
+    },
+    "platform": {
+      "const": "OBD-BOT"
+    },
+    "amp_manifest_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_card_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle_profile_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authority": {
+      "enum": [
+        "observe",
+        "diagnose",
+        "vehicle_control"
+      ]
+    },
+    "control_gateway_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "device": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "available_vram_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "headroom_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backends": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "cpu_scalar",
+              "cpu_avx2",
+              "cpu_avx512",
+              "cpu_neon",
+              "cuda",
+              "tensorrt",
+              "rocm",
+              "vulkan",
+              "metal",
+              "mlx",
+              "onnx",
+              "npu_vendor"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "available_vram_bytes",
+        "headroom_bytes",
+        "backends"
+      ],
+      "additionalProperties": false
+    },
+    "containers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "runtime": {
+            "const": "mxc"
+          },
+          "allocation_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8589934592
+          },
+          "weights_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "workspace_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state_bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "runtime",
+          "allocation_bytes",
+          "weights_bytes",
+          "workspace_bytes",
+          "state_bytes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "streams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "provenance": {
+            "$ref": "common.schema.json#/$defs/provenance"
+          },
+          "transport": {
+            "$ref": "common.schema.json#/$defs/transport"
+          },
+          "rates_hz": {
+            "type": "object",
+            "properties": {
+              "native": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "available": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "requested": {
+                "type": "number",
+                "minimum": 0
+              },
+              "observed": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "native",
+              "available",
+              "requested",
+              "observed"
+            ],
+            "additionalProperties": false
+          },
+          "timebase": {
+            "type": "object",
+            "properties": {
+              "clock_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+              },
+              "unit": {
+                "const": "nanosecond"
+              },
+              "timestamp_origin": {
+                "enum": [
+                  "sensor",
+                  "adapter",
+                  "kernel",
+                  "host",
+                  "synthetic"
+                ]
+              },
+              "accuracy_ns": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "synchronization": {
+                "enum": [
+                  "ptp",
+                  "hardware_trigger",
+                  "host_estimated",
+                  "synthetic",
+                  "unknown"
+                ]
+              },
+              "maximum_skew_ns": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "clock_id",
+              "unit",
+              "timestamp_origin",
+              "accuracy_ns",
+              "synchronization",
+              "maximum_skew_ns"
+            ],
+            "additionalProperties": false
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dtype": {
+                "enum": [
+                  "u8",
+                  "u16",
+                  "i16",
+                  "u32",
+                  "i32",
+                  "f32",
+                  "f64",
+                  "packed_bytes"
+                ]
+              },
+              "endianness": {
+                "enum": [
+                  "little",
+                  "big",
+                  "not_applicable"
+                ]
+              },
+              "shape": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1
+              },
+              "strides_bytes": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 1
+              },
+              "frame_bytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "coordinate_frame": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "calibration_ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "decoder_ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "format",
+              "dtype",
+              "endianness",
+              "shape",
+              "strides_bytes",
+              "frame_bytes",
+              "unit",
+              "coordinate_frame",
+              "calibration_ref",
+              "decoder_ref"
+            ],
+            "additionalProperties": false
+          },
+          "buffer": {
+            "type": "object",
+            "properties": {
+              "owner_container_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+              },
+              "memory": {
+                "enum": [
+                  "host",
+                  "cuda_device",
+                  "rocm_device",
+                  "metal_shared",
+                  "shared_host"
+                ]
+              },
+              "sharing": {
+                "enum": [
+                  "exclusive",
+                  "immutable_readers"
+                ]
+              },
+              "handle_kind": {
+                "enum": [
+                  "in_process",
+                  "cuda_ipc",
+                  "dma_buf",
+                  "external_memory",
+                  "shared_memory",
+                  "none"
+                ]
+              },
+              "slot_count": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "slot_bytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "overflow": {
+                "enum": [
+                  "drop_oldest",
+                  "drop_newest",
+                  "stop_with_error"
+                ]
+              },
+              "freshness_deadline_ns": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "owner_container_id",
+              "memory",
+              "sharing",
+              "handle_kind",
+              "slot_count",
+              "slot_bytes",
+              "overflow",
+              "freshness_deadline_ns"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "provenance",
+          "transport",
+          "rates_hz",
+          "timebase",
+          "layout",
+          "buffer"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "graph": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "container_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "kind": {
+            "enum": [
+              "decode",
+              "preprocess",
+              "infer",
+              "fuse",
+              "predict",
+              "record",
+              "observe"
+            ]
+          },
+          "input_streams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+            },
+            "uniqueItems": true
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+            },
+            "uniqueItems": true
+          },
+          "backend": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "artifact_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadline_ns": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maximum_queue_depth": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "on_overload": {
+            "enum": [
+              "drop_oldest",
+              "drop_newest",
+              "stop_with_error"
+            ]
+          },
+          "fallback": {
+            "enum": [
+              "none",
+              "validated_variant_only"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "container_id",
+          "kind",
+          "input_streams",
+          "depends_on",
+          "backend",
+          "artifact_ref",
+          "artifact_sha256",
+          "deadline_ns",
+          "maximum_queue_depth",
+          "on_overload",
+          "fallback"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "recording": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "sink": {
+          "enum": [
+            "none",
+            "local_file",
+            "external_recorder"
+          ]
+        },
+        "queue_limit_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overflow": {
+          "enum": [
+            "drop_with_gap_event",
+            "stop_with_error"
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "sink",
+        "queue_limit_bytes",
+        "overflow"
+      ],
+      "additionalProperties": false
+    },
+    "adaptation": {
+      "type": "object",
+      "properties": {
+        "selection": {
+          "const": "startup_admission"
+        },
+        "allow_live_reallocation": {
+          "const": false
+        },
+        "require_warmup": {
+          "const": true
+        },
+        "report_deadline_misses": {
+          "const": true
+        }
+      },
+      "required": [
+        "selection",
+        "allow_live_reallocation",
+        "require_warmup",
+        "report_deadline_misses"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/capability"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "product",
+    "platform",
+    "amp_manifest_ref",
+    "agent_card_ref",
+    "vehicle_profile_ref",
+    "authority",
+    "control_gateway_ref",
+    "device",
+    "containers",
+    "streams",
+    "graph",
+    "recording",
+    "adaptation",
+    "capabilities",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "authority": {
+            "const": "vehicle_control"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "control_gateway_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

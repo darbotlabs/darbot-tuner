@@ -1,0 +1,34 @@
+{
+  "schema_version": "darbot-tuner.obd2-exchange/1.0",
+  "request_id": "fixture:01-0C",
+  "module_id": "pcm",
+  "observed_at": "2026-11-01T00:00:00Z",
+  "transport": {
+    "kind": "simulation",
+    "protocol": "obd2_fixture",
+    "interface_id": "simulation:obd2",
+    "timestamp_origin": "synthetic"
+  },
+  "request": {
+    "service": "01",
+    "pid": "0C",
+    "parameters_hex": "",
+    "access": "diagnose"
+  },
+  "response": {
+    "status": "ok",
+    "service": "41",
+    "pid": "0C",
+    "raw_hex": "410C1F40",
+    "payload_hex": "1F40",
+    "reason": null,
+    "decoded": {
+      "engine_speed": 2000
+    }
+  },
+  "provenance": {
+    "kind": "simulated",
+    "source": "offline fixture",
+    "validated_against_vehicle": false
+  }
+}

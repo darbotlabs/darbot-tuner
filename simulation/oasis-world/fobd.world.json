@@ -1,0 +1,99 @@
+{
+  "$schema": "./fobd.world.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "fobd",
+  "name": "Darbot Test Planet",
+  "platform": "Darbot Oasis Planet",
+  "product": {"name": "Darbot Tuner", "platformAlias": "obd-bot"},
+  "createdAtUtc": "2026-11-02T02:48:21Z",
+  "provisioning": {
+    "status": "unprovisioned",
+    "requestedAction": "create-new-world",
+    "requestedSlug": "fobd",
+    "worldId": null,
+    "revision": null,
+    "receipt": null,
+    "lastReadResult": "unknown_world",
+    "blockingCapability": "The enabled Oasis connector has no world-create or bootstrap operation.",
+    "liveWorldApplied": false
+  },
+  "location": {
+    "name": "Reasoning Ranch",
+    "region": "Montana",
+    "country": "US",
+    "timezone": "America/Denver",
+    "coordinateStatus": "not-supplied",
+    "latitude": null,
+    "longitude": null,
+    "elevationMeters": null,
+    "coordinateReferenceSystem": "EPSG:4326",
+    "note": "Ranch name and state are user supplied. No parcel location or elevation has been invented."
+  },
+  "time": {
+    "mode": "real-time",
+    "rate": 1,
+    "fastForwardAllowed": false,
+    "compressedReplayAllowed": false,
+    "liveStartedAtUtc": null,
+    "durationClock": "monotonic",
+    "eventClock": "UTC",
+    "wallClockJumpBehavior": "record-skew-without-changing-simulation-rate",
+    "disconnectionBehavior": "record-gap-no-fabricated-observations",
+    "catchUpExecution": false
+  },
+  "environment": {
+    "requestedMode": "real-world-conditions",
+    "status": "awaiting-georeference-and-provider",
+    "weather": {"provider": null, "stationId": null, "observedAtUtc": null, "temperatureC": null, "windMetersPerSecond": null, "precipitationMillimeters": null, "quality": "unavailable"},
+    "terrain": {"source": null, "fidelity": "unmeasured", "liveWorldTerrainBound": false},
+    "lighting": {"mode": "solar-time", "requiresVerifiedGeoreference": true},
+    "missingDataBehavior": "show-unavailable-and-retain-provenance",
+    "syntheticSubstitutionAllowed": false
+  },
+  "build": {
+    "purpose": "fun-open-build-darbots-and-automotive-diagnostics",
+    "requestedAccess": "open-build",
+    "requestedSurfaceExpansion": "free-open-expansion",
+    "servicePolicyVerified": false,
+    "actualAccess": null,
+    "actualSurfaceQuota": null,
+    "builderAgentId": null,
+    "pieceBudget": null,
+    "preserveExistingPieces": true,
+    "preserveProtectedCampus": true,
+    "allowTerrainDeletion": false,
+    "validateBeforeApply": true,
+    "revisionCompareAndSwap": true,
+    "idempotencyReceipts": true
+  },
+  "campus": {
+    "name": "FOBD — Reasoning Ranch Tuner Shop",
+    "blueprint": "./fobd.shop.blueprint.json",
+    "zones": ["open-build-paddock", "diagnostic-bays", "parallel-runtime-lab", "vehicle-showcase", "pit-lane", "proving-loop", "slalom", "skidpad"],
+    "initialContent": "authored-stylized-visuals",
+    "simulationDataOrigin": "synthetic",
+    "physicalFidelity": "not-validated"
+  },
+  "participants": {
+    "initialVehicleEnrollment": "none",
+    "automotiveAgents": "join-when-ready",
+    "joinContract": "./fobd.participant-join.schema.json",
+    "activeParticipants": [],
+    "cellularWakeEnabled": false,
+    "remoteVehicleEnrollmentEnabled": false,
+    "realVehicleControlEnabled": false,
+    "readinessRequired": true
+  },
+  "telemetry": {
+    "recordContinuouslyWhenRunning": true,
+    "timestampPolicy": "preserve-source-and-receive-UTC-plus-monotonic-duration",
+    "provenanceRequired": true,
+    "dropAndGapEventsRequired": true,
+    "originKinds": ["synthetic", "recorded", "live"],
+    "liveSourcesConfigured": false,
+    "runtimeVramLimitGiB": 8,
+    "parallelRuntimeCount": 2,
+    "runtimeAllocationStatus": "requested-not-allocated",
+    "recordingStatus": "not-running"
+  }
+}

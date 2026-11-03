@@ -2,13 +2,27 @@
     'use strict';
 
     const bindings = window.DarbotTelemetryBindings;
+    const liveViews = window.DarbotLiveViews;
+    const nativeClient = window.DarbotNativeApi;
+    const nativeWorkflows = window.DarbotNativeWorkflows;
     if (!bindings) {
         throw new Error('Darbot telemetry binding helper did not load');
     }
 
     const POLL_DELAY_MS = 750;
+    const NATIVE_POLL_DELAY_MS = 150;
+    const DETAIL_RENDER_DELAY_MS = 750;
+    const ACQUISITION_DELAY_MS = 1000;
     const LOG_STATUS_DELAY_MS = 2500;
     const API_TIMEOUT_MS = 15000;
+    const EXTERNAL_TOOLS = {
+        androbd: { label: 'AndrOBD', endpoint: '/api/launch/androbd' },
+        freediag: { label: 'FreeDiag', endpoint: '/api/launch/freediag' },
+        car_info: { label: 'Car information', endpoint: '/api/tools/car_info' },
+        obd_info: { label: 'OBD information', endpoint: '/api/tools/obd_info' },
+        holley: { label: 'Holley application', endpoint: '/api/tools/launch' }
+    };
+    const HOLLEY_ACTION_IDS = ['holley-connect', 'holley-disconnect', 'holley-refresh', 'holley-send'];
     const SENSOR_DEFINITIONS = {
         RPM: { label: 'Engine speed', decimals: 0 },
         SPEED: { label: 'Vehicle speed', decimals: 0 },
@@ -37,7 +51,7 @@
             sensors: ['RPM', 'ENGINE_LOAD', 'THROTTLE_POS', 'MAF', 'TIMING_ADVANCE', 'SHORT_FUEL_TRIM_1', 'COMMANDED_EQUIV_RATIO', 'FUEL_RAIL_PRESSURE_DIRECT', 'INTAKE_TEMP']
         },
         'data-logging': {
-            description: 'The complete validated live PID set alongside the server-side JSONL recording controls.',
+            description: 'The validated live sensor set alongside the active runtime\'s read-only recording controls.',
             sensors: Object.keys(SENSOR_DEFINITIONS)
         },
         racing: {
@@ -59,8 +73,23 @@
     let logStatusInFlight = false;
     let nextLogStatusAt = 0;
     let currentSnapshot = null;
+    let currentSemanticSnapshot = null;
+    let lastDetailRenderAt = 0;
+    let acquisitionInFlight = false;
+    let nextAcquisitionAt = 0;
+    let acquisitionConnectionKey = null;
     let canMonitoring = false;
+    let manualCommandInFlight = false;
+    let connectionOperation = null;
     let activeDashboardProfile = 'daily';
+    let presentationMode = 'live';
+    let pollEpoch = 0;
+    let nativeAdapters = [];
+    let lastConnection = null;
+    let lastLoggingStatus = null;
+    let runtimeReady = false;
+    let loggingOperationInFlight = false;
+    let loggingEpoch = 0;
     const inventoryRecords = new Map();
 
     function byId(id) {
@@ -106,6 +135,7 @@
                     : 'Request failed with HTTP ' + response.status;
                 const error = new Error(message);
                 error.status = response.status;
+                error.payload = payload;
                 throw error;
             }
             return payload || {};
@@ -131,23 +161,111 @@
     }
 
     function renderConnection(connection, fallbackMessage) {
+        lastConnection = connection;
         const connected = Boolean(connection && connection.connected === true);
         const label = connectionLabel(connection);
-        const detail = connected
-            ? 'Connected' + (label ? ' to ' + label : '')
-            : (fallbackMessage || (connection && connection.error) || 'Disconnected');
+        const recorded = presentationMode === 'recorded';
+        const detail = recorded ? 'Recorded session / live adapter state is not being polled' :
+            connectionOperation || (connected
+            ? 'Vehicle connected' + (label ? ' through ' + label : '')
+            : (fallbackMessage || (connection && connection.error) || 'Disconnected'));
         text('connection-status', detail);
-        text('status', (connected ? '● ' : '○ ') + detail);
+        text('status', detail);
         const status = byId('status');
         if (status) {
-            status.dataset.connected = connected ? 'true' : 'false';
-            status.classList.toggle('connected', connected);
-            status.classList.toggle('disconnected', !connected);
+            status.dataset.connected = !recorded && connected ? 'true' : 'false';
+            status.classList.toggle('connected', !recorded && connected);
+            status.classList.toggle('disconnected', !recorded && !connected);
         }
         const connectButton = byId('connect-btn');
         const disconnectButton = byId('disconnect-btn');
-        if (connectButton) connectButton.disabled = connected;
-        if (disconnectButton) disconnectButton.disabled = !connected;
+        if (connectButton) connectButton.disabled = !runtimeReady || recorded || Boolean(connectionOperation) || connected;
+        if (disconnectButton) disconnectButton.disabled = !runtimeReady || recorded || Boolean(connectionOperation) || !connected;
+        if (byId('cmd-connect-btn')) byId('cmd-connect-btn').disabled = !runtimeReady || recorded || Boolean(connectionOperation) || connected;
+        if (byId('cmd-disconnect-btn')) byId('cmd-disconnect-btn').disabled = !runtimeReady || recorded || Boolean(connectionOperation) || !connected;
+    }
+
+    function renderNativeConnection(connection) {
+        lastConnection = connection;
+        const state = connection && connection.state || 'unavailable';
+        const connected = nativeClient.isVehicleConnected(connection);
+        const adapter = nativeAdapters.find(function (item) { return item.id === (connection && connection.adapter_id); });
+        const adapterLabel = adapter ? [adapter.display_name, adapter.port_name].filter(Boolean).join(' / ') :
+            connection && connection.adapter_id;
+        const recorded = presentationMode === 'recorded';
+        const detail = recorded ? 'Recorded session / live adapter state is not being polled' :
+            connectionOperation || 'Adapter: ' + state +
+            (adapterLabel ? ' / ' + adapterLabel : '') +
+            ' / vehicle: ' + (connected ? 'verified' : 'not verified') +
+            (connection && connection.protocol ? ' / protocol: ' + connection.protocol : '') +
+            (connection && connection.error ? ' / ' + nativeClient.errorMessage(connection.error) : '');
+        text('connection-status', detail);
+        text('status', detail);
+        const status = byId('status');
+        if (status) {
+            status.dataset.connected = !recorded && connected ? 'true' : 'false';
+            status.classList.toggle('connected', !recorded && connected);
+            status.classList.toggle('disconnected', !recorded && !connected);
+        }
+        const ownedAdapter = Boolean(connection && connection.adapter_id) ||
+            ['connected', 'connecting', 'disconnecting'].includes(state);
+        const busy = !runtimeReady || recorded || Boolean(connectionOperation) || ['connecting', 'disconnecting'].includes(state);
+        ['connect-btn', 'cmd-connect-btn'].forEach(function (id) {
+            if (byId(id)) byId(id).disabled = busy || ownedAdapter;
+        });
+        ['disconnect-btn', 'cmd-disconnect-btn'].forEach(function (id) {
+            if (byId(id)) byId(id).disabled = busy || !ownedAdapter;
+        });
+    }
+
+    function refreshPresentationControls() {
+        const recorded = presentationMode === 'recorded';
+        ['scan-btn', 'bluetooth-devices', 'quick-command', 'send-command-btn',
+            'command-input', 'command-submit', 'read-codes', 'full-snapshot-btn'].forEach(function (id) {
+            const element = byId(id);
+            if (!element || element.dataset.nativeBlocked === 'true') return;
+            element.disabled = !runtimeReady || recorded || id === 'full-snapshot-btn' && fullSnapshotInFlight;
+            if (recorded) element.title = 'Return to live before requesting current vehicle observations.';
+            else element.removeAttribute('title');
+        });
+        byId('return-to-live').hidden = !recorded;
+        byId('presentation-context').dataset.mode = presentationMode;
+        if (nativeClient.isNative()) {
+            renderNativeConnection(lastConnection);
+            renderNativeLoggingStatus(lastLoggingStatus);
+        } else renderConnection(lastConnection);
+    }
+
+    function presentRecordedSelection(selection) {
+        presentationMode = 'recorded';
+        pollEpoch += 1;
+        window.clearTimeout(pollTimer);
+        text('presentation-mode', 'Recorded observations');
+        text('raw-samples-heading', 'Recorded OBD-II observations');
+        document.querySelectorAll('#nav-pane [data-page="live-data"]').forEach(function (item) { item.textContent = 'Recorded Data'; });
+        text('presentation-detail', selection.sessionId + ' / ' + (selection.sampleCount ?
+            'stored sample ' + (selection.sampleIndex + 1) + ' of ' + selection.sampleCount :
+            'no stored snapshots') + '. Live polling is suspended; seeking never queries the adapter.');
+        text('diagnostics-status', 'Recorded presentation is active. Return to live to read diagnostics; any prior live report is not part of this recording.');
+        renderSnapshot(selection.snapshot, {
+            native: true, mode: 'recorded', sessionId: selection.sessionId,
+            sampleIndex: selection.sampleIndex, historySnapshots: selection.historySnapshots
+        }, selection.nativeSnapshot);
+        refreshPresentationControls();
+    }
+
+    function returnToLive() {
+        presentationMode = 'live';
+        pollEpoch += 1;
+        text('presentation-mode', 'Live observations');
+        text('raw-samples-heading', 'OBD-II observations (display units)');
+        document.querySelectorAll('#nav-pane [data-page="live-data"]').forEach(function (item) { item.textContent = 'Live Data'; });
+        text('presentation-detail', 'Reading the current service cache. Adapter state and vehicle response remain separate.');
+        text('diagnostics-status', 'Live presentation resumed. Request a new diagnostic report to refresh previous diagnostic results.');
+        lastConnection = null;
+        renderSnapshot(null, { native: nativeClient.isNative(), mode: 'live' }, null);
+        refreshPresentationControls();
+        pollTelemetry();
     }
 
     function isObject(value) {
@@ -169,8 +287,8 @@
     }
 
     function formatTimestamp(value) {
-        if (!value) return bindings.UNAVAILABLE;
-        const date = new Date(value);
+        if (value === null || value === undefined || value === '') return bindings.UNAVAILABLE;
+        const date = new Date(liveViews.timestampMs(value));
         return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleTimeString();
     }
 
@@ -180,6 +298,11 @@
             return normalized.value.length + (normalized.value.length === 1 ? ' item' : ' items');
         }
         return bindings.formatSample(sample, decimals, false);
+    }
+
+    function observationTimestamp(sample, snapshot) {
+        const observedAt = isObject(sample) ? sample.timestamp : null;
+        return nativeClient.isNative() ? observedAt : observedAt ?? (snapshot && snapshot.timestamp);
     }
 
     function renderProfileWidgets(snapshot) {
@@ -203,7 +326,9 @@
 
             const header = createElement('div', 'sensor-widget-header');
             header.appendChild(createElement('span', 'sensor-widget-label', definition.label));
-            header.appendChild(createElement('code', 'sensor-widget-pid', name));
+            const command = createElement('code', 'sensor-widget-pid', name);
+            command.title = 'Compatibility command; signal identity is reported separately';
+            header.appendChild(command);
             card.appendChild(header);
 
             const reading = createElement('div', 'sensor-widget-reading');
@@ -218,17 +343,22 @@
             reading.appendChild(createElement(
                 'span',
                 'sensor-widget-unit',
-                normalized.unit ? bindings.displayUnit(normalized.unit) : bindings.UNAVAILABLE
+                bindings.unitLabel(sample)
             ));
             card.appendChild(reading);
 
             let detail = 'No current sample';
             if (error) detail = String(error);
-            else if (normalized.available) detail = 'Observed ' + formatTimestamp(
-                (isObject(sample) && sample.timestamp) || snapshot && snapshot.timestamp
+            else if (isObject(sample) && sample.quality && !normalized.available) {
+                detail = sample.quality.replaceAll('_', ' ') + (sample.reason ? ': ' + sample.reason : '');
+            } else if (normalized.available) detail = (presentationMode === 'recorded' ? 'Recorded observation ' : 'Observed ') + formatTimestamp(
+                observationTimestamp(sample, snapshot)
             );
             else if (obdStream.reason) detail = String(obdStream.reason);
             card.appendChild(createElement('small', 'sensor-widget-status', detail));
+            if (isObject(sample) && sample.signal_id) {
+                card.appendChild(createElement('code', 'inventory-path', sample.signal_id));
+            }
             grid.appendChild(card);
         });
     }
@@ -253,10 +383,13 @@
                         path: schemaPath,
                         stream: streamName,
                         name: name,
-                        provider: node.provider || provider,
+                        provider: isObject(sample) && sample.source_id || node.provider || provider,
                         sample: sample,
                         error: errors[name] || null,
-                        timestamp: (isObject(sample) && sample.timestamp) || snapshot.timestamp || null
+                        signalId: isObject(sample) ? sample.signal_id : null,
+                        moduleId: isObject(sample) ? sample.module_id : null,
+                        quality: isObject(sample) ? sample.quality : null,
+                        timestamp: observationTimestamp(sample, snapshot)
                     });
                 });
 
@@ -270,7 +403,7 @@
                         provider: node.provider || provider,
                         sample: null,
                         error: errors[name],
-                        timestamp: snapshot.timestamp || null
+                        timestamp: nativeClient.isNative() ? null : snapshot.timestamp ?? null
                     });
                 });
 
@@ -288,8 +421,8 @@
                         provider: node.provider || provider,
                         sample: null,
                         error: null,
-                        note: 'Supported by the active ECU; not sampled in this profile',
-                        timestamp: snapshot.timestamp || null
+                        note: 'Reported supported by the current connection; no observation exists in this snapshot.',
+                        timestamp: nativeClient.isNative() ? null : snapshot.timestamp ?? null
                     });
                 });
 
@@ -336,7 +469,7 @@
         const records = Array.from(inventoryRecords.values()).filter(function (record) {
             if (streamFilter !== 'all' && record.stream !== streamFilter) return false;
             if (!query) return true;
-            return [record.name, record.path, record.provider, record.error]
+            return [record.name, record.path, record.signalId, record.moduleId, record.provider, record.error, record.quality]
                 .filter(Boolean)
                 .join(' ')
                 .toLowerCase()
@@ -363,15 +496,20 @@
             value.appendChild(createElement(
                 'small',
                 '',
-                normalized.unit ? bindings.displayUnit(normalized.unit) : ''
+                normalized.unit ? bindings.unitLabel(record.sample) : ''
             ));
             card.appendChild(value);
+            if (record.signalId) card.appendChild(createElement('code', 'inventory-path', 'Signal: ' + record.signalId));
             card.appendChild(createElement('code', 'inventory-path', record.path));
             card.appendChild(createElement(
                 'small',
                 'inventory-meta',
-                (record.provider || 'unknown provider') + ' · ' + formatTimestamp(record.timestamp)
+                (record.provider || 'unknown provider') + ' | ' + formatTimestamp(record.timestamp)
             ));
+            if (record.quality) card.appendChild(createElement('small', 'inventory-meta',
+                'Quality: ' + (presentationMode === 'recorded' && ['live', 'recorded'].includes(record.quality) ?
+                    'recorded (original: ' + record.quality + ')' : record.quality) +
+                ' / module: ' + (record.moduleId || bindings.UNAVAILABLE)));
             if (record.error) card.appendChild(createElement('small', 'inventory-error', record.error));
             else if (record.note) card.appendChild(createElement('small', 'inventory-meta', record.note));
             grid.appendChild(card);
@@ -396,17 +534,12 @@
         const samples = stream && stream.samples ? stream.samples : {};
         const names = Object.keys(samples).sort();
         names.forEach(function (name) {
-            const sample = bindings.normalizeSample(samples[name]);
             const row = document.createElement('tr');
             const values = [
                 name,
                 bindings.formatSample(samples[name], 2, false),
-                sample.unit ? bindings.displayUnit(sample.unit) : bindings.UNAVAILABLE,
-                samples[name] && samples[name].timestamp
-                    ? String(samples[name].timestamp)
-                    : (currentSnapshot && currentSnapshot.timestamp
-                        ? String(currentSnapshot.timestamp)
-                        : bindings.UNAVAILABLE)
+                bindings.unitLabel(samples[name]),
+                formatTimestamp(observationTimestamp(samples[name], currentSnapshot))
             ];
             values.forEach(function (value) {
                 const cell = document.createElement('td');
@@ -419,7 +552,7 @@
             const row = document.createElement('tr');
             const cell = document.createElement('td');
             cell.colSpan = 4;
-            cell.textContent = stream && stream.reason
+            cell.textContent = presentationMode === 'recorded' ? 'No observations stored at this selected snapshot.' : stream && stream.reason
                 ? stream.reason
                 : 'No vehicle telemetry is available.';
             row.appendChild(cell);
@@ -427,37 +560,109 @@
         }
     }
 
-    function renderSnapshot(snapshot) {
-        currentSnapshot = snapshot;
-        bindings.applyBindings(document, snapshot);
-        updateInventory(snapshot);
-        renderProfileWidgets(snapshot);
-        renderStreamStatus(snapshot);
+    function renderSnapshotDetails() {
+        lastDetailRenderAt = Date.now();
+        updateInventory(currentSnapshot);
+        renderProfileWidgets(currentSnapshot);
+        renderStreamStatus(currentSnapshot);
         renderSensorInventory();
+        renderLiveTable(bindings.getPath(currentSnapshot, 'streams.obd2') || {});
+        if (nativeClient.isNative()) {
+            nativeWorkflows.renderSnapshot(currentSemanticSnapshot, presentationMode === 'recorded');
+        }
+    }
+
+    function publishAcquisition(metrics) {
+        liveViews.setAcquisition(metrics);
+        nativeWorkflows.setAcquisition(metrics);
+    }
+
+    async function refreshAcquisition() {
+        if (acquisitionInFlight || presentationMode !== 'live' || !nativeClient.isNative()) return;
+        acquisitionInFlight = true;
+        nextAcquisitionAt = Date.now() + ACQUISITION_DELAY_MS;
+        const epoch = pollEpoch;
+        const connectionKey = acquisitionConnectionKey;
+        try {
+            const metrics = await nativeClient.acquisition();
+            if (presentationMode === 'live' && epoch === pollEpoch && connectionKey === acquisitionConnectionKey) {
+                publishAcquisition(metrics);
+            }
+        } catch {
+            // Timing is optional cached metadata. Its endpoint must never interrupt telemetry.
+            if (presentationMode === 'live' && epoch === pollEpoch && connectionKey === acquisitionConnectionKey) {
+                publishAcquisition(null);
+            }
+        } finally {
+            acquisitionInFlight = false;
+            nextAcquisitionAt = Date.now() + ACQUISITION_DELAY_MS;
+        }
+    }
+
+    function renderSnapshot(snapshot, context, semanticSnapshot) {
+        currentSnapshot = snapshot;
+        currentSemanticSnapshot = semanticSnapshot;
         const stream = bindings.getPath(snapshot, 'streams.obd2') || {};
-        renderLiveTable(stream);
-        if (stream.connection) {
+        const connection = snapshot && snapshot.native_connection;
+        const connectionKey = presentationMode === 'live' && connection
+            ? JSON.stringify([connection.state, connection.adapter_id, connection.protocol]) : null;
+        if (connectionKey !== acquisitionConnectionKey) {
+            acquisitionConnectionKey = connectionKey;
+            nextAcquisitionAt = 0;
+            publishAcquisition(null);
+        }
+        liveViews.update(snapshot, Object.assign({
+            mode: presentationMode, native: nativeClient.isNative()
+        }, context || {}));
+        // Fast path updates existing readings. Rebuilding inventories and detail tables is slower.
+        bindings.applyBindings(document, snapshot);
+        if (!context || !context.cachedPoll || presentationMode !== 'live' ||
+            Date.now() - lastDetailRenderAt >= DETAIL_RENDER_DELAY_MS) renderSnapshotDetails();
+        if (nativeClient.isNative()) {
+            if (presentationMode === 'live' && snapshot) {
+                renderNativeConnection(snapshot.native_connection || {
+                    state: 'unavailable', vehicle_connected: false, error: stream.reason
+                });
+            }
+        } else if (stream.connection) {
             renderConnection(stream.connection, stream.reason);
         } else if (!stream.available) {
             renderConnection({ connected: false }, stream.reason || 'Disconnected');
         }
-        if (Date.now() >= nextLogStatusAt) refreshLoggingStatus();
+        if (nativeClient.isNative() && presentationMode === 'live' && Date.now() >= nextAcquisitionAt) {
+            refreshAcquisition();
+        }
+        if (presentationMode === 'live' && Date.now() >= nextLogStatusAt) refreshLoggingStatus();
     }
 
     function schedulePoll() {
         window.clearTimeout(pollTimer);
-        pollTimer = window.setTimeout(pollTelemetry, POLL_DELAY_MS);
+        if (presentationMode === 'live') {
+            pollTimer = window.setTimeout(pollTelemetry, nativeClient.isNative() ? NATIVE_POLL_DELAY_MS : POLL_DELAY_MS);
+        }
     }
 
     async function pollTelemetry() {
+        if (presentationMode !== 'live') return;
         if (pollInFlight || fullSnapshotInFlight) {
             schedulePoll();
             return;
         }
+        const epoch = pollEpoch;
         pollInFlight = true;
         try {
-            renderSnapshot(await api('/api/telemetry/snapshot?profile=live'));
+            if (nativeClient.isNative()) {
+                const results = await Promise.all([nativeClient.snapshot(), nativeClient.signals()]);
+                if (presentationMode !== 'live' || epoch !== pollEpoch) return;
+                nativeWorkflows.setSignalDefinitions(results[1]);
+                renderSnapshot(nativeClient.projectSnapshotToDashboard(results[0], results[1], 'live'),
+                    { mode: 'live', native: true, cachedPoll: true }, results[0]);
+            } else {
+                const snapshot = await api('/api/telemetry/snapshot?profile=live');
+                if (presentationMode === 'live' && epoch === pollEpoch) renderSnapshot(snapshot);
+            }
         } catch (error) {
+            if (presentationMode !== 'live' || epoch !== pollEpoch) return;
             renderSnapshot({
                 streams: {
                     obd2: {
@@ -476,11 +681,12 @@
     }
 
     function renderLoggingStatus(status) {
+        lastLoggingStatus = status;
         const running = Boolean(status && status.running);
         const startButton = byId('logging-start');
         const stopButton = byId('logging-stop');
-        if (startButton) startButton.disabled = running;
-        if (stopButton) stopButton.disabled = !running;
+        if (startButton) startButton.disabled = loggingOperationInFlight || running;
+        if (stopButton) stopButton.disabled = loggingOperationInFlight || !running;
         if (!status) {
             text('logging-status', 'Logger status is unavailable.');
             return;
@@ -491,16 +697,42 @@
         if (status.interval_seconds !== undefined) parts.push(status.interval_seconds + ' s interval');
         if (status.path) parts.push(status.path);
         if (status.last_error) parts.push('Error: ' + status.last_error);
-        text('logging-status', parts.join(' · '));
+        text('logging-status', parts.join(' | '));
+    }
+
+    function renderNativeLoggingStatus(status) {
+        lastLoggingStatus = status;
+        const recording = Boolean(status && status.recording === true);
+        byId('logging-start').disabled = loggingOperationInFlight || !status || recording || presentationMode !== 'live';
+        byId('logging-stop').disabled = loggingOperationInFlight || !status || !recording;
+        if (!status) {
+            text('logging-status', 'Native recorder state unavailable; no recording state is inferred.');
+            return;
+        }
+        const parts = [recording ? 'Recording live observations' : 'Recorder stopped'];
+        if (status.session_id) parts.push('session ' + status.session_id);
+        if (status.sample_count !== null && status.sample_count !== undefined) parts.push(status.sample_count + ' stored samples');
+        if (status.interval_ms !== null && status.interval_ms !== undefined) parts.push(status.interval_ms + ' ms interval');
+        if (status.started_at) parts.push('started ' + formatTimestamp(status.started_at));
+        if (status.error) parts.push('Error: ' + nativeClient.errorMessage(status.error));
+        if (presentationMode === 'recorded') parts.push('Viewing a stored session; this is the live recorder state');
+        text('logging-status', parts.join(' | '));
     }
 
     async function refreshLoggingStatus() {
-        if (logStatusInFlight) return;
+        if (logStatusInFlight || loggingOperationInFlight) return;
         logStatusInFlight = true;
+        const epoch = loggingEpoch;
         nextLogStatusAt = Date.now() + LOG_STATUS_DELAY_MS;
         try {
-            renderLoggingStatus(await api('/api/telemetry/log/status'));
+            const status = nativeClient.isNative() ? await nativeClient.recordingStatus() :
+                await api('/api/telemetry/log/status');
+            if (epoch !== loggingEpoch) return;
+            if (nativeClient.isNative()) renderNativeLoggingStatus(status);
+            else renderLoggingStatus(status);
         } catch (error) {
+            if (epoch !== loggingEpoch) return;
+            if (nativeClient.isNative()) renderNativeLoggingStatus(null);
             text('logging-status', 'Logger status unavailable: ' + error.message);
         } finally {
             logStatusInFlight = false;
@@ -508,6 +740,15 @@
     }
 
     async function startTelemetryLogging() {
+        if (loggingOperationInFlight) return;
+        if (!runtimeReady) {
+            text('logging-status', 'Wait for runtime identification before starting a recording.');
+            return;
+        }
+        if (presentationMode !== 'live') {
+            text('logging-status', 'Return to live before starting a recording of current observations.');
+            return;
+        }
         const intervalInput = byId('logging-interval');
         const profileInput = byId('logging-profile');
         const interval = Number(intervalInput && intervalInput.value);
@@ -515,8 +756,17 @@
             text('logging-status', 'Interval must be at least 0.2 seconds.');
             return;
         }
-        text('logging-status', 'Starting read-only telemetry logging…');
+        loggingOperationInFlight = true;
+        loggingEpoch += 1;
+        byId('logging-start').disabled = true;
+        byId('logging-stop').disabled = true;
+        text('logging-status', 'Starting read-only telemetry logging...');
         try {
+            if (nativeClient.isNative()) {
+                renderNativeLoggingStatus(await nativeClient.startRecording(Math.round(interval * 1000)));
+                await nativeWorkflows.refreshRecordings();
+                return;
+            }
             const status = await api('/api/telemetry/log/start', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -527,32 +777,73 @@
             renderLoggingStatus(status);
         } catch (error) {
             text('logging-status', 'Logging could not start: ' + error.message);
+        } finally {
+            loggingOperationInFlight = false;
+            updateLoggingControls();
         }
     }
 
     async function stopTelemetryLogging() {
-        text('logging-status', 'Stopping telemetry logging…');
+        if (loggingOperationInFlight || !runtimeReady) return;
+        loggingOperationInFlight = true;
+        loggingEpoch += 1;
+        byId('logging-start').disabled = true;
+        byId('logging-stop').disabled = true;
+        text('logging-status', 'Stopping telemetry logging...');
         try {
+            if (nativeClient.isNative()) {
+                renderNativeLoggingStatus(await nativeClient.stopRecording());
+                await nativeWorkflows.refreshRecordings();
+                return;
+            }
             renderLoggingStatus(await api('/api/telemetry/log/stop', {
                 method: 'POST',
                 body: JSON.stringify({})
             }));
         } catch (error) {
             text('logging-status', 'Logging could not stop: ' + error.message);
+        } finally {
+            loggingOperationInFlight = false;
+            updateLoggingControls();
+        }
+    }
+
+    function updateLoggingControls() {
+        if (nativeClient.isNative()) {
+            const recording = lastLoggingStatus && lastLoggingStatus.recording === true;
+            byId('logging-start').disabled = !lastLoggingStatus || recording || presentationMode !== 'live';
+            byId('logging-stop').disabled = !lastLoggingStatus || !recording;
+        } else {
+            const running = lastLoggingStatus && lastLoggingStatus.running === true;
+            byId('logging-start').disabled = Boolean(running);
+            byId('logging-stop').disabled = !running;
         }
     }
 
     async function refreshFullSnapshot() {
-        if (fullSnapshotInFlight) return;
+        if (fullSnapshotInFlight || presentationMode !== 'live') return;
+        const epoch = pollEpoch;
         fullSnapshotInFlight = true;
         window.clearTimeout(pollTimer);
         const button = byId('full-snapshot-btn');
         if (button) button.disabled = true;
-        text('full-snapshot-status', 'Refreshing live readings and the complete supported-command inventory…');
+        text('full-snapshot-status', 'Refreshing live readings and the complete supported-command inventory...');
         try {
+            if (nativeClient.isNative()) {
+                text('full-snapshot-status', 'Refreshing cached native observations and signal definitions. No extra adapter queries are dispatched.');
+                const results = await Promise.all([nativeClient.snapshot(), nativeClient.signals(true)]);
+                if (presentationMode !== 'live' || epoch !== pollEpoch) return;
+                nativeWorkflows.setSignalDefinitions(results[1]);
+                renderSnapshot(nativeClient.projectSnapshotToDashboard(results[0], results[1], 'live'),
+                    { mode: 'live', native: true }, results[0]);
+                text('full-snapshot-status', 'Cached native snapshot and ' + results[1].length +
+                    ' signal definitions refreshed at ' + formatTimestamp(results[0].generated_at) + '.');
+                return;
+            }
             const snapshot = await api('/api/telemetry/snapshot?profile=full', {
                 timeoutMs: 20000
             });
+            if (presentationMode !== 'live' || epoch !== pollEpoch) return;
             renderSnapshot(snapshot);
             text(
                 'full-snapshot-status',
@@ -563,7 +854,7 @@
             text('full-snapshot-status', 'Full snapshot failed: ' + error.message);
         } finally {
             fullSnapshotInFlight = false;
-            if (button) button.disabled = false;
+            if (button) button.disabled = presentationMode !== 'live';
             schedulePoll();
         }
     }
@@ -572,7 +863,7 @@
         const port = device.port || '';
         const description = device.description || device.name || device.device || '';
         const transport = device.transport || '';
-        return [port, description, transport].filter(Boolean).join(' — ');
+        return [port, description, transport].filter(Boolean).join(' - ');
     }
 
     function renderDevices(devices) {
@@ -595,20 +886,49 @@
         });
     }
 
+    function renderNativeAdapters(adapters) {
+        nativeAdapters = adapters;
+        const select = byId('bluetooth-devices');
+        const previousId = select.value;
+        select.textContent = '';
+        const automatic = createElement('option', '', adapters.length ?
+            'Automatic adapter selection (prefer OBDLink)' : 'No serial OBD-II adapters discovered');
+        automatic.value = '';
+        select.appendChild(automatic);
+        adapters.forEach(function (adapter) {
+            const option = createElement('option', '', [adapter.display_name, adapter.port_name,
+                adapter.transport, adapter.preferred === true ? 'preferred' : null].filter(Boolean).join(' / '));
+            option.value = adapter.id;
+            select.appendChild(option);
+        });
+        if (adapters.some(function (adapter) { return adapter.id === previousId; })) select.value = previousId;
+    }
+
     async function scanDevices() {
+        if (presentationMode !== 'live') return;
         const button = byId('scan-btn');
         if (button) button.disabled = true;
         try {
+            if (nativeClient.isNative()) {
+                renderNativeAdapters(await nativeClient.adapters());
+                if (presentationMode === 'live') renderNativeConnection(lastConnection);
+                return;
+            }
             const result = await api('/api/scan', {
                 method: 'POST',
                 body: JSON.stringify({ nearby: false })
             });
             renderDevices(Array.isArray(result.devices) ? result.devices : []);
         } catch (error) {
-            renderDevices([]);
-            renderConnection({ connected: false }, 'Device scan failed: ' + error.message);
+            if (nativeClient.isNative()) {
+                renderNativeAdapters([]);
+                text('connection-status', 'Adapter discovery failed: ' + error.message + '. Vehicle state is not inferred.');
+            } else {
+                renderDevices([]);
+                renderConnection({ connected: false }, 'Device scan failed: ' + error.message);
+            }
         } finally {
-            if (button) button.disabled = false;
+            if (button) button.disabled = presentationMode !== 'live';
         }
     }
 
@@ -619,25 +939,55 @@
     }
 
     async function connectVehicle() {
-        const button = byId('connect-btn');
-        if (button) button.disabled = true;
-        renderConnection({ connected: false }, 'Connecting…');
+        if (!runtimeReady || connectionOperation || presentationMode !== 'live') return;
+        if (nativeClient.isNative()) {
+            connectionOperation = 'Opening the adapter and verifying a vehicle response...';
+            renderNativeConnection(lastConnection);
+            try {
+                renderNativeConnection(await nativeClient.connect(byId('bluetooth-devices').value || null));
+            } catch (error) {
+                renderNativeConnection({ state: 'error', vehicle_connected: false, error: error.message });
+            } finally {
+                connectionOperation = null;
+                renderNativeConnection(lastConnection);
+            }
+            if (presentationMode === 'live') await pollTelemetry();
+            return;
+        }
+        connectionOperation = 'Connecting...';
+        let result = { connected: false };
+        renderConnection(result);
         try {
-            const result = await api('/api/connect', {
+            result = await api('/api/connect', {
                 method: 'POST',
                 body: JSON.stringify({ port: selectedPort() }),
                 timeoutMs: 45000
             });
-            renderConnection(result);
-            await pollTelemetry();
         } catch (error) {
-            renderConnection({ connected: false }, 'Connection failed: ' + error.message);
+            result = { connected: false, error: 'Connection failed: ' + error.message };
         } finally {
-            if (button) button.disabled = false;
+            connectionOperation = null;
+            renderConnection(result);
         }
+        if (result.connected) await pollTelemetry();
     }
 
     async function disconnectVehicle() {
+        if (!runtimeReady || connectionOperation || presentationMode !== 'live') return;
+        if (nativeClient.isNative()) {
+            connectionOperation = 'Releasing the native adapter connection...';
+            renderNativeConnection(lastConnection);
+            try {
+                renderNativeConnection(await nativeClient.disconnect());
+            } catch (error) {
+                renderNativeConnection({ state: 'error', vehicle_connected: false, error: error.message });
+            } finally {
+                connectionOperation = null;
+                renderNativeConnection(lastConnection);
+            }
+            if (presentationMode === 'live') await pollTelemetry();
+            return;
+        }
         const button = byId('disconnect-btn');
         if (button) button.disabled = true;
         try {
@@ -665,34 +1015,96 @@
         }
     }
 
-    async function sendReadOnlyCommand(command, outputId) {
+    async function sendObdCommand(command, outputId, allowConfirmation) {
         const normalized = String(command || '').trim().toUpperCase();
-        if (!normalized) return;
-        text(outputId, 'Querying ' + normalized + '…');
+        if (!normalized || manualCommandInFlight) return;
+        if (!runtimeReady) {
+            text(outputId, 'Runtime identity is unavailable or still being checked. No vehicle request was dispatched.');
+            return;
+        }
+        if (presentationMode !== 'live') {
+            text(outputId, 'Recorded presentation is active. Return to live before requesting a vehicle observation.');
+            return;
+        }
+        const epoch = pollEpoch;
+        manualCommandInFlight = true;
+        text(outputId, 'Requesting ' + normalized + '...');
         try {
-            const result = await api('/api/command', {
-                method: 'POST',
-                body: JSON.stringify({ command: normalized })
-            });
-            text(outputId, JSON.stringify(result, null, 2));
+            if (nativeClient.isNative()) {
+                const definitions = await nativeClient.signals();
+                const definition = definitions.find(function (item) { return item.legacy_command === normalized; });
+                if (!definition || normalized === 'CLEAR_DTC' || Number(definition.mode) === 4) {
+                    text(outputId, JSON.stringify({
+                        code: 'policy_denied',
+                        message: 'OBD Bot accepts only implemented read-only signal definitions. Unknown commands and vehicle-changing operations are blocked.',
+                        compatibility_command: normalized
+                    }, null, 2));
+                    return;
+                }
+                if (presentationMode !== 'live') return;
+            }
+            let result;
+            try {
+                result = await api('/api/command', {
+                    method: 'POST',
+                    body: JSON.stringify({ command: normalized })
+                });
+            } catch (error) {
+                const confirmationRequired = error.status === 403 && error.message ===
+                    "OBD command '" + normalized + "' changes vehicle state; confirm this operation explicitly";
+                if (nativeClient.isNative() || !allowConfirmation || !confirmationRequired) throw error;
+                // This specific backend rejection happens before command dispatch.
+                // Never retry timeouts, transport errors, or other permission failures.
+                if (!window.confirm(
+                    'Send ' + normalized + ' to the connected vehicle?\n\n' +
+                    error.message + '\n\nThis may erase diagnostic evidence, reset readiness monitors, ' +
+                    'or otherwise change vehicle state. Continue only while safely parked and when ' +
+                    'you understand this command. A response does not prove the intended effect.'
+                )) {
+                    text(outputId, JSON.stringify({
+                        status: 'cancelled', command: normalized, reason: error.message
+                    }, null, 2));
+                    return;
+                }
+                result = await api('/api/command', {
+                    method: 'POST',
+                    body: JSON.stringify({ command: normalized, confirmed: true })
+                });
+            }
+            if (presentationMode === 'live' && epoch === pollEpoch) text(outputId, JSON.stringify(result, null, 2));
+            else text(outputId, 'The previous live query completed. Its response is not a recorded-session observation.');
         } catch (error) {
-            text(outputId, 'Query failed: ' + error.message);
+            showOperationError(outputId, error);
+        } finally {
+            manualCommandInFlight = false;
         }
     }
 
-    function showPage(pageName) {
+    function showPage(pageName, cardId) {
+        const focusWithinPage = document.activeElement && document.activeElement.closest('.page');
         document.querySelectorAll('.page').forEach(function (page) {
             page.classList.toggle('active', page.id === pageName);
         });
         document.querySelectorAll('#nav-pane [data-page]').forEach(function (item) {
             item.classList.toggle('active', item.dataset.page === pageName);
+            item.setAttribute('aria-current', item.dataset.page === pageName ? 'page' : 'false');
         });
+        if (window.DarbotViewportCards) window.DarbotViewportCards.showPage(pageName, cardId, Boolean(focusWithinPage));
+        if (currentSnapshot) renderSnapshotDetails();
     }
 
     function wireNavigation() {
         document.querySelectorAll('#nav-pane [data-page]').forEach(function (item) {
+            item.tabIndex = 0;
+            item.setAttribute('role', 'link');
             item.addEventListener('click', function () {
                 showPage(item.dataset.page);
+            });
+            item.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    showPage(item.dataset.page);
+                }
             });
         });
         document.querySelectorAll('.tool-card[data-tool]').forEach(function (button) {
@@ -703,7 +1115,11 @@
     }
 
     async function scanCan() {
-        text('canbus-output', 'Scanning host CAN interfaces…');
+        if (nativeClient.isNative()) {
+            text('canbus-output', 'Native CAN discovery is not implemented. No request was dispatched.');
+            return;
+        }
+        text('canbus-output', 'Scanning host CAN interfaces...');
         try {
             text('canbus-output', JSON.stringify(await api('/api/canbus/scan'), null, 2));
         } catch (error) {
@@ -712,6 +1128,10 @@
     }
 
     async function toggleCanMonitor() {
+        if (nativeClient.isNative()) {
+            text('canbus-output', 'Native CAN monitoring is not implemented. No request was dispatched.');
+            return;
+        }
         const action = canMonitoring ? 'stop' : 'start';
         try {
             const result = await api('/api/canbus/monitor', {
@@ -728,10 +1148,103 @@
         }
     }
 
+    async function sendCanFrame(event) {
+        event.preventDefault();
+        if (!runtimeReady) return;
+        if (nativeClient.isNative()) {
+            text('canbus-send-output', 'policy_denied: native arbitrary CAN transmission is blocked.');
+            return;
+        }
+        const button = byId('canbus-inject');
+        if (button.disabled) return;
+        let request;
+        try {
+            const channel = byId('canbus-channel').value.trim();
+            const indexedChannel = byId('canbus-channel-type').value === 'index';
+            const backend = byId('canbus-backend').value.trim();
+            const identifier = byId('canbus-id').value.trim();
+            const bitrate = byId('canbus-bitrate').value.trim();
+            const format = byId('canbus-extended').value;
+            const isFd = byId('canbus-frame-format').value === 'fd';
+            const bitrateSwitch = byId('canbus-bitrate-switch').value === 'on';
+            const data = byId('canbus-data').value.replace(/\s/g, '').toUpperCase();
+            if (!channel || !backend) throw new Error('Provide a CAN channel and python-can backend.');
+            if (indexedChannel && (!/^\d+$/.test(channel) || !Number.isSafeInteger(Number(channel)))) {
+                throw new Error('A channel index must be a non-negative integer.');
+            }
+            if (!/^(?:0x[0-9a-f]+|\d+)$/i.test(identifier)) {
+                throw new Error('Enter the CAN ID as decimal digits or 0x-prefixed hexadecimal.');
+            }
+            const canId = Number(identifier);
+            const extended = format === 'auto' ? null : format === 'extended';
+            const maximumId = extended === false ? 0x7FF : 0x1FFFFFFF;
+            if (!Number.isSafeInteger(canId) || canId < 0 || canId > maximumId) {
+                throw new Error('The CAN ID is outside the selected identifier range.');
+            }
+            if (!/^(?:[0-9a-f]{2})*$/i.test(data)) {
+                throw new Error('Data must contain complete hexadecimal byte pairs.');
+            }
+            const byteCount = data.length / 2;
+            if (byteCount > 8 && (!isFd || ![12, 16, 20, 24, 32, 48, 64].includes(byteCount))) {
+                throw new Error('Use 0-8 bytes for Classical CAN, or a valid CAN FD length: 12, 16, 20, 24, 32, 48, or 64 bytes.');
+            }
+            if (bitrateSwitch && !isFd) throw new Error('Bitrate switching requires CAN FD.');
+            if (bitrate && (!/^\d+$/.test(bitrate) || !Number.isSafeInteger(Number(bitrate)) || Number(bitrate) <= 0)) {
+                throw new Error('Bitrate must be a positive integer.');
+            }
+            request = {
+                interface: indexedChannel ? Number(channel) : channel,
+                backend: backend,
+                bitrate: bitrate ? Number(bitrate) : null,
+                can_id: canId,
+                data: data,
+                is_extended_id: extended,
+                is_fd: isFd,
+                bitrate_switch: bitrateSwitch,
+                confirmed: true
+            };
+        } catch (error) {
+            showOperationError('canbus-send-output', error);
+            return;
+        }
+        if (!window.confirm(
+            'Send exactly one CAN frame with these settings?\n\n' + JSON.stringify(request, null, 2) +
+            '\n\nThis may change vehicle state. Confirm only while safely parked and when you ' +
+            'understand the frame. A successful send does not verify ECU acceptance or effect.'
+        )) return;
+        button.disabled = true;
+        text('canbus-send-output', 'Submitting one CAN frame...');
+        try {
+            const result = await api('/api/canbus/inject', {
+                method: 'POST',
+                body: JSON.stringify(request)
+            });
+            text('canbus-send-output', JSON.stringify(result, null, 2));
+        } catch (error) {
+            showOperationError('canbus-send-output', error);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     async function summarizeTelemetry() {
         const input = byId('summary-input');
         const container = byId('summary-chat');
         if (!container) return;
+        if (presentationMode === 'recorded') {
+            const samples = bindings.getPath(currentSnapshot, 'streams.obd2.samples') || {};
+            const observed = Object.entries(samples).filter(function ([_name, sample]) {
+                return bindings.normalizeSample(sample).available;
+            }).map(function ([name, sample]) {
+                return sensorDefinition(name).label + ': ' + bindings.formatSample(sample, 2, true);
+            });
+            const message = createElement('div', 'message system', 'RECORDED observations / ' +
+                (currentSnapshot ? formatTimestamp(currentSnapshot.timestamp) : 'no stored snapshot') + '\n' +
+                (observed.length ? observed.join('\n') : 'No available observations at this stored selection.') +
+                '\nNo diagnosis or live vehicle request was made.');
+            container.appendChild(message);
+            return;
+        }
         try {
             const result = await api('/api/analysis/summary', {
                 method: 'POST',
@@ -750,7 +1263,11 @@
     }
 
     async function loadFobdStatus() {
-        text('fobd-output', 'Loading native fobd capability status…');
+        if (nativeClient.isNative()) {
+            await nativeWorkflows.loadFordCapabilities();
+            return;
+        }
+        text('fobd-output', 'Loading fobd provider capability status...');
         try {
             const results = await Promise.all([
                 api('/api/fobd/capabilities'),
@@ -765,17 +1282,198 @@
         }
     }
 
+    function showOperationError(outputId, error) {
+        text(outputId, JSON.stringify({
+            error: error.message,
+            http_status: error.status || null,
+            response: error.payload || null
+        }, null, 2));
+    }
+
+    async function refreshExternalTools() {
+        if (nativeClient.isNative()) {
+            await nativeWorkflows.loadCapabilities();
+            return;
+        }
+        const button = byId('tools-refresh');
+        if (button) button.disabled = true;
+        try {
+            const result = await api('/api/tools/capabilities');
+            const external = bindings.getPath(result, 'capabilities.external') || {};
+            Object.keys(EXTERNAL_TOOLS).forEach(function (name) {
+                const capability = external[name];
+                if (!isObject(capability)) {
+                    text('tool-status-' + name, 'The service did not return availability for this tool.');
+                    return;
+                }
+                const state = capability.available === true
+                    ? 'Available'
+                    : (capability.available === false ? 'Not available' : 'Availability unknown');
+                text('tool-status-' + name, [state, capability.executable || capability.path,
+                    capability.script || capability.jar_path, capability.reason]
+                    .filter(Boolean).join(' - '));
+            });
+            text('tools-capabilities', JSON.stringify(result, null, 2));
+        } catch (error) {
+            Object.keys(EXTERNAL_TOOLS).forEach(function (name) {
+                text('tool-status-' + name, 'Availability check failed: ' + error.message);
+            });
+            showOperationError('tools-capabilities', error);
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    async function launchExternalTool(event) {
+        if (!runtimeReady) return;
+        if (nativeClient.isNative()) {
+            text('tools-output', 'Native external process launching is not implemented. Reference applications are not native providers.');
+            return;
+        }
+        const button = event.currentTarget;
+        const definition = EXTERNAL_TOOLS[button.dataset.externalTool];
+        if (!definition || button.disabled) return;
+        let args;
+        try {
+            args = JSON.parse(byId('external-tool-args').value || '[]');
+            if (!Array.isArray(args) || args.some(function (arg) { return typeof arg !== 'string'; })) {
+                throw new Error('Arguments must be a JSON array containing only strings.');
+            }
+        } catch (error) {
+            showOperationError('tools-output', error);
+            return;
+        }
+        if (!window.confirm(
+            'Launch or run ' + definition.label + ' with these arguments?\n' +
+            JSON.stringify(args) + '\n\nThis will stop Darbot telemetry logging and release its OBD adapter ' +
+            'connection so the external program can use it. The external program may send vehicle commands. ' +
+            'Reconnect manually from the Dashboard after the external program is finished. ' +
+            'A process starting does not verify vehicle connectivity.'
+        )) return;
+        const buttons = document.querySelectorAll('[data-external-tool]');
+        buttons.forEach(function (item) { item.disabled = true; });
+        text('tools-output', 'Requesting ' + definition.label + '...');
+        try {
+            const result = await api(definition.endpoint, {
+                method: 'POST',
+                body: JSON.stringify({
+                    tool: button.dataset.externalTool,
+                    args: args,
+                    confirmed: true,
+                    release_obd: true
+                }),
+                timeoutMs: 75000
+            });
+            text('tools-output', JSON.stringify(result, null, 2));
+        } catch (error) {
+            showOperationError('tools-output', error);
+        } finally {
+            buttons.forEach(function (item) { item.disabled = false; });
+        }
+    }
+
+    function renderHolleyStatus(result) {
+        if (result.transport_connected === true || result.connected === true ||
+                result.status === 'transport_connected') {
+            text('holley-status', 'Bluetooth transport open. ECU protocol and vehicle telemetry are not verified.');
+        } else if (result.transport_connected === false || result.connected === false ||
+                result.status === 'disconnected') {
+            text('holley-status', 'Bluetooth transport disconnected.');
+        } else {
+            text('holley-status', 'Transport status: ' + (result.status || 'not returned by the service') +
+                '. No vehicle connection is inferred.');
+        }
+    }
+
+    async function holleyRequest(path, body) {
+        if (!runtimeReady) return;
+        if (nativeClient.isNative()) {
+            text('holley-output', 'Native Holley transport is not implemented. No Bluetooth action was dispatched.');
+            return;
+        }
+        if (HOLLEY_ACTION_IDS.some(function (id) { return byId(id).disabled; })) return;
+        HOLLEY_ACTION_IDS.forEach(function (id) { byId(id).disabled = true; });
+        text('holley-output', 'Waiting for the transport service...');
+        try {
+            const result = await api(path, body === undefined ? undefined : {
+                method: 'POST',
+                body: JSON.stringify(body),
+                timeoutMs: 30000
+            });
+            text('holley-output', JSON.stringify(result, null, 2));
+            if (path !== '/api/holley/send') renderHolleyStatus(result);
+        } catch (error) {
+            showOperationError('holley-output', error);
+            text('holley-status', 'Transport state is unverified after the failed request. Refresh status before retrying.');
+        } finally {
+            HOLLEY_ACTION_IDS.forEach(function (id) { byId(id).disabled = false; });
+        }
+    }
+
+    async function connectHolley(event) {
+        event.preventDefault();
+        const address = byId('holley-address').value.trim();
+        const port = Number(byId('holley-port').value);
+        if (!address || !Number.isInteger(port) || port < 1 || port > 30) {
+            text('holley-output', 'Provide a Bluetooth address and an RFCOMM channel from 1 to 30.');
+            return;
+        }
+        await holleyRequest('/api/holley/connect', { address: address, port: port });
+    }
+
+    async function sendHolleyMessage(event) {
+        event.preventDefault();
+        if (!runtimeReady) return;
+        if (nativeClient.isNative()) {
+            text('holley-output', 'policy_denied: raw vehicle messages are blocked in OBD Bot.');
+            return;
+        }
+        const message = byId('holley-message').value;
+        const encoding = byId('holley-encoding').value;
+        if (!message.trim()) return;
+        if (encoding === 'hex') {
+            const hex = message.replace(/\s/g, '');
+            if (!/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) {
+                text('holley-output', 'Hexadecimal messages must contain complete byte pairs, optionally separated by spaces.');
+                return;
+            }
+        }
+        if (!window.confirm(
+            'Send this raw ' + encoding + ' message to the open Bluetooth transport?\n\n' +
+            message + '\n\nThis may change vehicle state. Confirm only if the vehicle is safely parked ' +
+            'and you understand the command. The message is not validated as a Holley protocol command.'
+        )) return;
+        await holleyRequest('/api/holley/send', { message: message, encoding: encoding, confirmed: true });
+    }
+
+    async function clearTroubleCodes() {
+        if (!runtimeReady) return;
+        if (nativeClient.isNative()) {
+            text('dtc-output', 'policy_denied: native clear-DTC is blocked; it changes vehicle state.');
+            return;
+        }
+        const button = byId('clear-codes');
+        if (button.disabled || !window.confirm(
+            'Clear diagnostic trouble codes on the connected vehicle? This changes ECU state and may ' +
+            'erase diagnostic evidence and reset emissions readiness monitors. Save the current codes first. ' +
+            'Continue only while safely parked.'
+        )) return;
+        button.disabled = true;
+        text('dtc-output', 'Requesting trouble-code clearing...');
+        try {
+            const result = await api('/api/dtc/clear', {
+                method: 'POST',
+                body: JSON.stringify({ confirmed: true })
+            });
+            text('dtc-output', JSON.stringify(result, null, 2));
+        } catch (error) {
+            showOperationError('dtc-output', error);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     function disableUnavailableControls() {
-        const unavailable = {
-            'units': 'Unit conversion is not implemented; source units are shown.'
-        };
-        Object.keys(unavailable).forEach(function (id) {
-            const element = byId(id);
-            if (!element) return;
-            element.disabled = true;
-            element.setAttribute('aria-disabled', 'true');
-            element.title = unavailable[id];
-        });
         const analytics = byId('analytics-toggle');
         if (analytics) {
             analytics.checked = false;
@@ -788,6 +1486,19 @@
     }
 
     function wireDisplaySettings() {
+        const speedUnits = byId('units');
+        if (speedUnits) speedUnits.value = bindings.getSpeedUnit();
+        listen('units', 'change', function (event) {
+            text('speed-units-status', bindings.setSpeedUnit(event.target.value)
+                ? 'Applies to every view. Source data and recordings keep their original units.'
+                : 'Changed for this session; the preference could not be saved.');
+        });
+        window.addEventListener('darbot-speed-unit-change', function () {
+            if (speedUnits) speedUnits.value = bindings.getSpeedUnit();
+            if (!currentSnapshot) return;
+            bindings.applyBindings(document, currentSnapshot);
+            renderSnapshotDetails();
+        });
         const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
         const applyTheme = function () {
             const mode = (byId('theme-mode') || {}).value || 'dark';
@@ -809,6 +1520,7 @@
             document.documentElement.style.fontSize = value + '%';
             const label = event.target.parentElement && event.target.parentElement.querySelector('span');
             if (label) label.textContent = value + '%';
+            if (window.DarbotViewportCards) window.DarbotViewportCards.refresh();
         });
     }
 
@@ -827,17 +1539,40 @@
     }
 
     async function loadInitialState() {
+        const runtime = await nativeWorkflows.initialize({
+            onReplay: presentRecordedSelection,
+            onReturnToLive: returnToLive,
+            canReadLive: function () { return presentationMode === 'live'; },
+            showPage: showPage,
+            onNativeReady: function () {
+                runtimeReady = true;
+                renderNativeLoggingStatus(null);
+                text('presentation-detail', 'OBD Bot live cache / schema 2.0 observations. A running service does not establish a vehicle connection.');
+            }
+        });
+        runtimeReady = !runtime.error;
+        if (window.DarbotViewportCards) window.DarbotViewportCards.initialize();
+        refreshPresentationControls();
         try {
-            renderConnection(await api('/api/status'));
+            if (nativeClient.isNative()) renderNativeConnection(await nativeClient.connection());
+            else renderConnection(await api('/api/status'));
         } catch (error) {
-            renderConnection({ connected: false }, 'Service unavailable: ' + error.message);
+            if (nativeClient.isNative()) renderNativeConnection({ state: 'unavailable', vehicle_connected: false, error: error.message });
+            else renderConnection({ connected: false }, 'Service unavailable: ' + error.message);
         }
+        loadFobdStatus();
         await scanDevices();
         await refreshLoggingStatus();
+        window.setInterval(function () {
+            if (nativeClient.isNative() && presentationMode === 'recorded') refreshLoggingStatus();
+        }, LOG_STATUS_DELAY_MS);
         await pollTelemetry();
     }
 
     function initialize() {
+        liveViews.mount(byId('dashboard-live-view'), 'fobd');
+        liveViews.mount(byId('live-data-view'), 'all-streams');
+        liveViews.mount(byId('fobd-live-view'), 'fobd');
         wireNavigation();
         disableUnavailableControls();
         wireDisplaySettings();
@@ -850,13 +1585,37 @@
         listen('cmd-disconnect-btn', 'click', disconnectVehicle);
         listen('canbus-scan', 'click', scanCan);
         listen('canbus-monitor', 'click', toggleCanMonitor);
+        listen('canbus-send-form', 'submit', sendCanFrame);
         listen('summary-send', 'click', summarizeTelemetry);
         listen('fobd-refresh', 'click', loadFobdStatus);
+        listen('tools-refresh', 'click', refreshExternalTools);
+        document.querySelectorAll('[data-external-tool]').forEach(function (button) {
+            button.addEventListener('click', launchExternalTool);
+        });
+        listen('holley-connect-form', 'submit', connectHolley);
+        listen('holley-send-form', 'submit', sendHolleyMessage);
+        listen('holley-disconnect', 'click', function () {
+            holleyRequest('/api/holley/disconnect', {});
+        });
+        listen('holley-refresh', 'click', function () {
+            holleyRequest('/api/holley/status');
+        });
+        listen('read-codes', 'click', function () {
+            if (nativeClient.isNative()) nativeWorkflows.readDiagnostics();
+            else sendObdCommand('GET_DTC', 'dtc-output', false);
+        });
+        listen('clear-codes', 'click', clearTroubleCodes);
         listen('logging-start', 'click', startTelemetryLogging);
         listen('logging-stop', 'click', stopTelemetryLogging);
         listen('full-snapshot-btn', 'click', refreshFullSnapshot);
-        listen('sensor-stream-filter', 'change', renderSensorInventory);
-        listen('sensor-search', 'input', renderSensorInventory);
+        listen('sensor-stream-filter', 'change', function () {
+            updateInventory(currentSnapshot);
+            renderSensorInventory();
+        });
+        listen('sensor-search', 'input', function () {
+            updateInventory(currentSnapshot);
+            renderSensorInventory();
+        });
         listen('dashboard-profile', 'change', function (event) {
             activeDashboardProfile = Object.prototype.hasOwnProperty.call(
                 PROFILE_DEFINITIONS,
@@ -867,20 +1626,22 @@
 
         listen('send-command-btn', 'click', function () {
             const input = byId('quick-command');
-            sendReadOnlyCommand(input && input.value, 'result');
+            sendObdCommand(input && input.value, 'quick-command-output', true);
         });
         const form = byId('command-form');
         if (form) {
             form.addEventListener('submit', function (event) {
                 event.preventDefault();
                 const input = byId('command-input');
-                sendReadOnlyCommand(input && input.value, 'result');
+                sendObdCommand(input && input.value, 'result', true);
             });
         }
 
         renderProfileWidgets(null);
         renderSensorInventory();
-        loadFobdStatus();
+        byId('logging-start').disabled = true;
+        byId('logging-stop').disabled = true;
+        refreshPresentationControls();
         loadInitialState();
     }
 

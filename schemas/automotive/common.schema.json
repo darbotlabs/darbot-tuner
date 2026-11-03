@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/common.schema.json",
+  "title": "Automotive common definitions",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "hex_bytes": {
+      "type": "string",
+      "pattern": "^(?:[0-9A-F]{2})*$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "live",
+            "recorded",
+            "simulated",
+            "definition"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validated_against_vehicle": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "source",
+        "validated_against_vehicle"
+      ],
+      "additionalProperties": false
+    },
+    "transport": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "serial",
+            "can",
+            "can_fd",
+            "ethernet",
+            "ble",
+            "bluetooth_spp",
+            "usb",
+            "gpio",
+            "file",
+            "simulation"
+          ]
+        },
+        "protocol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interface_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "bitrate_bps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "data_bitrate_bps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "addressing": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "response_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "module_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "timestamp_origin": {
+          "enum": [
+            "sensor",
+            "adapter",
+            "kernel",
+            "host",
+            "synthetic"
+          ]
+        },
+        "maximum_payload_bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind",
+        "protocol",
+        "interface_id",
+        "timestamp_origin"
+      ],
+      "additionalProperties": false
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "implementation": {
+          "enum": [
+            "implemented",
+            "partial",
+            "definition_only",
+            "unimplemented"
+          ]
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "access": {
+          "enum": [
+            "observe",
+            "diagnose",
+            "vehicle_write"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "implementation",
+        "availability",
+        "access",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

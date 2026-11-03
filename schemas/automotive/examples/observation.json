@@ -1,0 +1,11 @@
+{
+  "signal_id": "obd2.engine_speed",
+  "source_id": "recording:fixture",
+  "module_id": "pcm",
+  "observed_at": "2026-11-01T00:00:00Z",
+  "value": 2000,
+  "unit": "revolutions_per_minute",
+  "quality": "recorded",
+  "reason": null,
+  "raw_hex": "1F40"
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "darbot-tuner.track/1.0",
+  "id": "oasis-darbot-test-track",
+  "name": "Darbot Tuner — Oasis test route",
+  "units": "meter",
+  "lane_width_m": 6,
+  "layout_resolution_m": 2,
+  "initial_pose": { "x_m": 0, "y_m": 0, "heading_rad": 0 },
+  "segments": [
+    { "id": "launch-straight", "kind": "straight", "length_m": 120, "target_speed_mps": 12, "curvature_per_m": 0 },
+    { "id": "long-sweeper", "kind": "curve", "length_m": 120, "target_speed_mps": 11, "curvature_per_m": 0.016666666666666666 },
+    { "id": "slalom", "kind": "slalom", "length_m": 100, "target_speed_mps": 8, "curvature_amplitude_per_m": 0.035, "wavelength_m": 25 },
+    { "id": "brake-zone", "kind": "braking", "length_m": 70, "target_speed_mps": 3, "entry_speed_mps": 11, "curvature_per_m": 0 },
+    { "id": "skidpad", "kind": "curve", "length_m": 125.66370614359172, "target_speed_mps": 8, "curvature_per_m": 0.05 },
+    { "id": "return-straight", "kind": "straight", "length_m": 80, "target_speed_mps": 9, "curvature_per_m": 0 }
+  ],
+  "workshop": { "x_m": 12, "y_m": -16, "length_m": 24, "width_m": 12, "height_m": 6, "bays": 3 },
+  "fidelity": {
+    "kind": "procedural_test_route",
+    "surveyed": false,
+    "closed_loop": false,
+    "notes": "A continuous test route with a complete skidpad circle. Final endpoint is not geometrically connected to the starting line. A new traversal resets the vehicle pose and emits route_reset. No road/collision/suspension model."
+  }
+}

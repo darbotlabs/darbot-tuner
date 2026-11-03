@@ -1,0 +1,543 @@
+/* Content is paged into measured viewport cards, never clipped to disguise overflow. */
+[hidden],
+.viewport-empty-scaffold {
+    display: none !important;
+}
+
+#compact-page-select {
+    display: none;
+}
+
+body[data-viewports-ready] #page-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: clamp(10px, 1.25vw, 18px);
+    container: workspace / inline-size;
+}
+
+body[data-viewports-ready] .presentation-context {
+    flex: 0 0 auto;
+    gap: 4px 12px;
+    padding: 8px 12px;
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+body[data-viewports-ready] .page.active {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.viewport-page-header,
+.viewport-view-nav,
+.viewport-content-nav,
+.viewport-detail-header {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+}
+
+.viewport-page-header h2,
+.viewport-detail-header h2 {
+    flex: 1 1 15rem;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+
+.viewport-page-header > .workflow-status {
+    flex: 1 0 100%;
+    min-height: 0;
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.viewport-view-nav,
+.viewport-content-nav {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+}
+
+.viewport-view-label {
+    display: flex;
+    flex: 1 1 13rem;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 0.75rem;
+}
+
+.viewport-view-select {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+}
+
+.viewport-view-status,
+.viewport-content-status {
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.viewport-content-status {
+    flex: 1;
+    text-align: center;
+}
+
+#page-frame .viewport-page-header > button,
+.viewport-view-nav button,
+.viewport-view-nav select,
+.viewport-content-nav button,
+.viewport-detail-header button,
+#compact-page-select {
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+    font: 0.8125rem/1.35 var(--app-font);
+}
+
+.viewport-card {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.viewport-card-body {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 2px;
+    overflow-wrap: anywhere;
+}
+
+.viewport-card-body > :first-child {
+    margin-top: 0;
+}
+
+.viewport-card-body > :last-child {
+    margin-bottom: 0;
+}
+
+.viewport-card-body :is(input, select, textarea, pre, table),
+.viewport-field,
+.viewport-card-body :is(.tool-description, .native-panel, .tool-fields, .logging-controls, .inventory-controls, .chat-input) {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.viewport-card-body :is(pre, .tool-output, .chat-messages, .live-widget-options) {
+    max-height: none;
+    overflow: visible;
+}
+
+.viewport-card-body pre,
+#fobd-output,
+#result {
+    margin: 8px 0;
+    padding: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 0.8125rem/1.5 var(--app-font);
+}
+
+.viewport-card-body :is(h3, h4, p) {
+    margin-top: 6px;
+    margin-bottom: 8px;
+}
+
+.viewport-card-body p,
+.viewport-card-body small,
+.viewport-card-body label,
+.viewport-card-body summary,
+.viewport-card-body code {
+    font-size: max(0.75rem, 1em);
+    line-height: 1.45;
+}
+
+.viewport-card-body :is(.native-panel, .tool-fields, .connection-panel, .stream-inventory, .telemetry-logging-card) {
+    padding: 12px;
+    margin-bottom: 8px;
+}
+
+.viewport-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.viewport-field label {
+    margin: 0;
+}
+
+.viewport-field :is(input, select, textarea) {
+    width: 100%;
+    min-height: 40px;
+    font: 0.875rem/1.4 var(--app-font);
+}
+
+.viewport-card-body .viewport-field > label,
+.viewport-card-body .viewport-field > :is(input, select, textarea) {
+    grid-row: auto;
+}
+
+.viewport-card-body :is(.logging-controls, .inventory-controls, .recording-seek) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 10px;
+    align-items: end;
+}
+
+.viewport-card-body :is(.logging-controls, .inventory-controls) > button {
+    grid-row: auto;
+    min-height: 40px;
+    white-space: normal;
+}
+
+.viewport-card-body :is(.telemetry-logging-card, .dashboard-profile-bar) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.viewport-card-body .command-bar {
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: start;
+}
+
+.viewport-card-body .command-bar > .viewport-field {
+    flex: 1 1 18rem;
+}
+
+.viewport-card-body .command-bar > input {
+    flex: 1 1 18rem;
+}
+
+.viewport-card-body .command-bar > button {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+}
+
+.viewport-card-body .native-facts {
+    display: block;
+}
+
+.viewport-fact {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.7fr) minmax(0, 1fr);
+    gap: 6px 12px;
+    margin-bottom: 8px;
+}
+
+.viewport-fact :is(dt, dd) {
+    margin: 0;
+}
+
+.viewport-card-body .native-table-scroll,
+.viewport-card-body .native-table-scroll table,
+.viewport-card-body #live-data-grid {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+}
+
+.viewport-card-body :is(th, td) {
+    padding: 8px;
+    overflow-wrap: anywhere;
+    font: 0.8125rem/1.45 var(--app-font);
+}
+
+.viewport-card-body .chat-container {
+    height: auto;
+    min-height: 0;
+}
+
+.viewport-card-body .chat-messages {
+    flex: 0 1 auto;
+    padding: 12px;
+}
+
+.viewport-card-body .chat-input {
+    padding: 10px;
+}
+
+.viewport-card-body .message {
+    max-width: 100%;
+    white-space: pre-wrap;
+}
+
+.viewport-card-body .live-view-shell {
+    margin: 0;
+    padding: 8px;
+}
+
+.viewport-card-body .live-view-health {
+    padding: 6px 8px;
+    margin: 0 0 8px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.viewport-card-body .live-view-stage {
+    gap: 8px;
+    padding: 8px;
+}
+
+.viewport-card-body .live-view-toolbar {
+    gap: 10px;
+    padding-bottom: 10px;
+}
+
+.viewport-card-body .live-view-toolbar > label {
+    flex-basis: 12rem;
+}
+
+.viewport-card-body .live-widget-picker {
+    margin-top: 8px;
+}
+
+.viewport-card-body .live-widget-options {
+    padding: 8px 12px;
+}
+
+.viewport-card-body .live-view-heading {
+    margin: 12px 0;
+}
+
+.viewport-card-body .drive-mode-banner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-bottom: 8px;
+}
+
+.viewport-card-body .drive-mode-title {
+    font-size: clamp(1.3rem, 2vw, 2rem);
+}
+
+.viewport-card-body :is(.drive-mode-kicker, .drive-mode-truth, .drive-mode-data-status, .live-sample-status, .live-history small) {
+    font-size: 0.75rem;
+    white-space: normal;
+}
+
+.viewport-card-body .mode-board > .live-flipcard {
+    min-height: min(15rem, calc(var(--viewport-card-height, 400px) * 0.65));
+}
+
+.viewport-card-body :is(.live-card-front, .live-card-back) {
+    padding: 10px;
+}
+
+.viewport-card-body .live-gauge-face {
+    min-width: min(100%, 11.25rem);
+    max-width: min(100%, 16rem, calc(var(--viewport-card-height, 400px) - 8rem));
+}
+
+.viewport-card-body .live-flipcard[data-kind="bar"] .live-gauge-face {
+    max-width: 100%;
+}
+
+.viewport-card-body :is(.mode-board, .live-view-gauges, .live-view-tiles) > [data-compact-viewport] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+}
+
+.viewport-card-body .live-flipcard[data-compact-viewport] .live-card-front {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 12px;
+    align-items: center;
+}
+
+.viewport-card-body .live-flipcard[data-compact-viewport] :is(.live-gauge-label, .live-tile-label) {
+    grid-column: 1 / -1;
+}
+
+.viewport-card-body .live-flipcard[data-compact-viewport] .live-gauge-face {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+}
+
+.viewport-card-body .live-flipcard[data-compact-viewport] :is(.live-sample-status, .live-history) {
+    grid-column: 2;
+    margin: 0;
+}
+
+.viewport-card-body .mode-board .live-flipcard[data-kind="numeric"][data-slot="hero"] .live-value {
+    font-size: clamp(2.5rem, 5vw, 5rem);
+}
+
+.viewport-card-body .live-view-center {
+    gap: 6px;
+    padding: 8px;
+}
+
+.viewport-card.is-full-viewport,
+.viewport-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.viewport-detail > .live-card-back {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    transform: none;
+    border: 1px solid var(--border);
+}
+
+.viewport-detail .live-schema-json {
+    min-height: 0;
+    font: 0.8125rem/1.5 var(--app-font);
+}
+
+.viewport-detail .live-card-return {
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--text);
+    font: 0.8125rem/1.35 var(--app-font);
+}
+
+.viewport-detail :is(.live-schema-title, .live-schema-context) {
+    margin: 0 0 8px;
+    font-family: var(--app-font);
+}
+
+.viewport-card-body .viewport-text {
+    white-space: pre-wrap;
+}
+
+.reference-document .container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    height: 100dvh;
+    min-width: 0;
+    min-height: 0;
+    padding: 16px;
+}
+
+.reference-document h1 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.reference-document #search {
+    min-height: 40px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font: 0.875rem var(--app-font);
+}
+
+.reference-document #results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-content: start;
+    gap: 12px;
+}
+
+.reference-item {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.reference-item h2 {
+    margin: 0 0 8px;
+    font-size: 0.875rem;
+}
+
+.reference-item a {
+    color: var(--primary-neon);
+}
+
+@container workspace (max-width: 48rem) {
+    .viewport-card-body table,
+    .viewport-card-body tbody,
+    .viewport-card-body tr,
+    .viewport-card-body td {
+        display: block;
+    }
+
+    .viewport-card-body thead {
+        display: none;
+    }
+
+    .viewport-card-body td[data-column-label]::before {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--primary-neon);
+        font-weight: 700;
+        content: attr(data-column-label);
+    }
+}
+
+@media (max-width: 48rem), (max-height: 46rem) {
+    #nav-pane {
+        width: 100%;
+        padding: 8px 12px;
+        gap: 6px;
+    }
+
+    #app {
+        flex-direction: column;
+    }
+
+    #nav-pane ul {
+        display: none;
+    }
+
+    #compact-page-select {
+        display: block;
+        width: 100%;
+    }
+
+    #nav-pane .title,
+    #runtime-status,
+    #status {
+        margin: 0;
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
+    .viewport-view-nav,
+    .viewport-content-nav {
+        gap: 6px;
+    }
+}

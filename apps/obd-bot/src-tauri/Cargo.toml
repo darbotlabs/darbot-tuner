@@ -1,0 +1,36 @@
+[package]
+name = "obd-bot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Darbot Tuner's native Rust HTTP service and Tauri desktop host"
+default-run = "obd-bot"
+
+[features]
+default = ["desktop"]
+desktop = ["dep:tauri", "dep:tauri-build"]
+custom-protocol = ["desktop", "tauri/custom-protocol"]
+
+[dependencies]
+obd-bot-core = { path = "../../../crates/obd-bot-core" }
+axum = "0.8"
+chrono.workspace = true
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+mime_guess = "2"
+rust-embed = { version = "8", features = ["debug-embed", "include-exclude"] }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "io-util"] }
+tower-http = { version = "0.6", features = ["limit", "trace"] }
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

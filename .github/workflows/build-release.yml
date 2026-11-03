@@ -11,8 +11,61 @@ permissions:
   contents: read
 
 jobs:
+  native:
+    name: Native Rust and Tauri
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install shared UI tooling
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check native contracts and shared presentation
+        run: |
+          cargo fmt --all -- --check &&
+          cargo clippy --locked --workspace --all-targets -- -D warnings &&
+          cargo test --locked --workspace &&
+          npm run lint:js
+      - name: Build native desktop and headless service
+        run: |
+          cargo build --locked --release --package obd-bot &&
+          cargo check --locked --package obd-bot --no-default-features
+      - name: Observe native service identity
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath '.\target\release\obd-bot.exe' `
+            -ArgumentList @('--headless', '--port', '5012', '--data-dir', "$env:RUNNER_TEMP\obd-bot") `
+            -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            $health = $null
+            while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:5012/health' -TimeoutSec 2
+                break
+              } catch {
+                Start-Sleep -Milliseconds 250
+              }
+            }
+            if ($health.runtime -ne 'rust' -or $health.service -ne 'Darbot Tuner') {
+              throw 'Native OBD Bot service identity was not observed.'
+            }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darbot-tuner-obd-bot-windows-x64
+          path: target/release/obd-bot.exe
+
   quality:
-    name: Production validation
+    name: Legacy baseline validation
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,10 +148,10 @@ jobs:
           path: DarbotTuner.WinUI/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/publish/
 
   docker:
-    name: Docker image
+    name: Legacy Python Docker image
     needs: quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build native image
+      - name: Build preserved Python image
         run: docker build --tag darbot-tuner:ci .

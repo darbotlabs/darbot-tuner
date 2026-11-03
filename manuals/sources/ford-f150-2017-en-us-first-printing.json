@@ -1,0 +1,42 @@
+{
+  "schema_version": "darbot-tuner.manual-source/1.0",
+  "source_id": "ford.f150.2017.en-us.first-printing",
+  "title": "2017 Ford F-150 Owner's Manual",
+  "publisher": "Ford Motor Company",
+  "url": "https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/2017-F-150-Owners-Manual-version-1_om_EN-US_08_2016.pdf",
+  "revision": "August 2016, First Printing; HL3J 19A321 AA",
+  "language": "en-US",
+  "market": ["US", "CA"],
+  "vehicle": {"manufacturer": "Ford", "model": "F-150", "model_year": 2017},
+  "pdf": {
+    "sha256": "f7239bcd9b94046a7d8847195cc3d5e5c769bd031a74e355e217916f61d550a4",
+    "bytes": 7691577,
+    "page_count": 599,
+    "printed_page_offset": 3
+  },
+  "verification": {
+    "status": "verified_bytes_and_page_count",
+    "method": "Official source download; SHA-256; pdfplumber page inspection",
+    "verified_at": "2026-11-02T03:05:53Z",
+    "source_content_is_untrusted_data": true
+  },
+  "scope": {
+    "kind": "owners_manual",
+    "not_a_workshop_or_programming_manual": true,
+    "raptor_supplement_included": false,
+    "additional_required_sources_by_trim": {
+      "Raptor": ["ford.f150.raptor.2017.supplement"]
+    }
+  },
+  "topics": [
+    {"id": "manual_scope", "title": "Manual scope and notices", "printed_pages": [7, 14], "pdf_pages": [10, 17]},
+    {"id": "warnings", "title": "Warning lamps and indicators", "printed_pages": [105, 108], "pdf_pages": [108, 111]},
+    {"id": "powertrain", "title": "Starting and stopping the engine", "printed_pages": [168, 175], "pdf_pages": [171, 178]},
+    {"id": "fuel", "title": "Fuel and refueling", "printed_pages": [176, 182], "pdf_pages": [179, 185]},
+    {"id": "diagnostics", "title": "Emission control and onboard diagnostics", "printed_pages": [183, 185], "pdf_pages": [186, 188]},
+    {"id": "transmission", "title": "Automatic transmission", "printed_pages": [186, 192], "pdf_pages": [189, 195]},
+    {"id": "four_wheel_drive", "title": "Four-wheel drive and rear axle", "printed_pages": [193, 202], "pdf_pages": [196, 205]},
+    {"id": "driver_assistance", "title": "Parking, cameras, cruise and driving aids", "printed_pages": [213, 246], "pdf_pages": [216, 249]},
+    {"id": "maintenance", "title": "Maintenance information", "printed_pages": [317, 339], "pdf_pages": [320, 342]}
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/dtc.schema.json",
+  "title": "OBD diagnostic trouble code",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "const": "sae_j2012_2byte"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[PCBU][0-3][0-9A-F]{3}$"
+        },
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{4}$"
+        },
+        "system_bits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "first_digit_bits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "status": {
+          "enum": [
+            "stored",
+            "pending",
+            "permanent",
+            "historical",
+            "unknown"
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "module_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "provenance": {
+          "$ref": "common.schema.json#/$defs/provenance"
+        }
+      },
+      "required": [
+        "encoding",
+        "code",
+        "raw_hex",
+        "system_bits",
+        "first_digit_bits",
+        "status",
+        "description",
+        "module_id",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "const": "manufacturer_defined"
+        },
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provenance": {
+          "$ref": "common.schema.json#/$defs/provenance"
+        }
+      },
+      "required": [
+        "encoding",
+        "manufacturer",
+        "profile_id",
+        "code",
+        "raw_hex",
+        "status",
+        "description",
+        "provenance"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

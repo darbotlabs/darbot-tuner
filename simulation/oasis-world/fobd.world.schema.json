@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:darbot:tuner:fobd-world:1",
+  "title": "FOBD Darbot Test Planet provisioning contract",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "platform", "product", "createdAtUtc", "provisioning", "location", "time", "environment", "build", "campus", "participants", "telemetry"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "schemaVersion": {"const": "1.0.0"},
+    "id": {"const": "fobd"},
+    "name": {"const": "Darbot Test Planet"},
+    "platform": {"const": "Darbot Oasis Planet"},
+    "product": {"type": "object", "required": ["name", "platformAlias"], "properties": {"name": {"const": "Darbot Tuner"}, "platformAlias": {"const": "obd-bot"}}, "additionalProperties": false},
+    "createdAtUtc": {"type": "string", "format": "date-time"},
+    "provisioning": {
+      "type": "object", "required": ["status", "requestedAction", "requestedSlug", "worldId", "revision", "receipt", "lastReadResult", "blockingCapability", "liveWorldApplied"],
+      "properties": {
+        "status": {"enum": ["unprovisioned", "created-awaiting-build", "built"]},
+        "requestedAction": {"const": "create-new-world"}, "requestedSlug": {"const": "fobd"},
+        "worldId": {"type": ["string", "null"], "minLength": 1}, "revision": {"type": ["integer", "null"], "minimum": 0},
+        "receipt": {"type": ["object", "null"]}, "lastReadResult": {"type": "string"},
+        "blockingCapability": {"type": ["string", "null"]}, "liveWorldApplied": {"type": "boolean"}
+      }, "additionalProperties": false
+    },
+    "location": {
+      "type": "object", "required": ["name", "region", "country", "timezone", "coordinateStatus", "latitude", "longitude", "elevationMeters", "coordinateReferenceSystem", "note"],
+      "properties": {
+        "name": {"const": "Reasoning Ranch"}, "region": {"const": "Montana"}, "country": {"const": "US"}, "timezone": {"const": "America/Denver"},
+        "coordinateStatus": {"enum": ["not-supplied", "verified"]}, "latitude": {"type": ["number", "null"], "minimum": -90, "maximum": 90},
+        "longitude": {"type": ["number", "null"], "minimum": -180, "maximum": 180}, "elevationMeters": {"type": ["number", "null"]},
+        "coordinateReferenceSystem": {"const": "EPSG:4326"}, "note": {"type": "string"}
+      }, "additionalProperties": false,
+      "allOf": [{"if": {"properties": {"coordinateStatus": {"const": "verified"}}}, "then": {"properties": {"latitude": {"type": "number"}, "longitude": {"type": "number"}}}}]
+    },
+    "time": {
+      "type": "object", "required": ["mode", "rate", "fastForwardAllowed", "compressedReplayAllowed", "liveStartedAtUtc", "durationClock", "eventClock", "wallClockJumpBehavior", "disconnectionBehavior", "catchUpExecution"],
+      "properties": {
+        "mode": {"const": "real-time"}, "rate": {"const": 1}, "fastForwardAllowed": {"const": false}, "compressedReplayAllowed": {"const": false},
+        "liveStartedAtUtc": {"type": ["string", "null"], "format": "date-time"}, "durationClock": {"const": "monotonic"}, "eventClock": {"const": "UTC"},
+        "wallClockJumpBehavior": {"const": "record-skew-without-changing-simulation-rate"}, "disconnectionBehavior": {"const": "record-gap-no-fabricated-observations"}, "catchUpExecution": {"const": false}
+      }, "additionalProperties": false
+    },
+    "environment": {
+      "type": "object", "required": ["requestedMode", "status", "weather", "terrain", "lighting", "missingDataBehavior", "syntheticSubstitutionAllowed"],
+      "properties": {
+        "requestedMode": {"const": "real-world-conditions"}, "status": {"enum": ["awaiting-georeference-and-provider", "configured", "running", "stale"]},
+        "weather": {"type": "object", "required": ["provider", "stationId", "observedAtUtc", "temperatureC", "windMetersPerSecond", "precipitationMillimeters", "quality"]},
+        "terrain": {"type": "object", "required": ["source", "fidelity", "liveWorldTerrainBound"]},
+        "lighting": {"type": "object", "properties": {"mode": {"const": "solar-time"}, "requiresVerifiedGeoreference": {"const": true}}},
+        "missingDataBehavior": {"const": "show-unavailable-and-retain-provenance"}, "syntheticSubstitutionAllowed": {"const": false}
+      }, "additionalProperties": false
+    },
+    "build": {
+      "type": "object", "required": ["purpose", "requestedAccess", "requestedSurfaceExpansion", "servicePolicyVerified", "actualAccess", "actualSurfaceQuota", "builderAgentId", "pieceBudget", "preserveExistingPieces", "preserveProtectedCampus", "allowTerrainDeletion", "validateBeforeApply", "revisionCompareAndSwap", "idempotencyReceipts"],
+      "properties": {
+        "purpose": {"const": "fun-open-build-darbots-and-automotive-diagnostics"}, "requestedAccess": {"const": "open-build"}, "requestedSurfaceExpansion": {"const": "free-open-expansion"},
+        "servicePolicyVerified": {"type": "boolean"}, "actualAccess": {"type": ["string", "null"]}, "actualSurfaceQuota": {"type": ["number", "null"], "minimum": 0},
+        "builderAgentId": {"type": ["string", "null"]}, "pieceBudget": {"type": ["integer", "null"], "minimum": 0},
+        "preserveExistingPieces": {"const": true}, "preserveProtectedCampus": {"const": true}, "allowTerrainDeletion": {"const": false},
+        "validateBeforeApply": {"const": true}, "revisionCompareAndSwap": {"const": true}, "idempotencyReceipts": {"const": true}
+      }, "additionalProperties": false
+    },
+    "campus": {"type": "object", "required": ["name", "blueprint", "zones", "initialContent", "simulationDataOrigin", "physicalFidelity"]},
+    "participants": {
+      "type": "object", "required": ["initialVehicleEnrollment", "automotiveAgents", "joinContract", "activeParticipants", "cellularWakeEnabled", "remoteVehicleEnrollmentEnabled", "realVehicleControlEnabled", "readinessRequired"],
+      "properties": {
+        "initialVehicleEnrollment": {"const": "none"}, "automotiveAgents": {"const": "join-when-ready"}, "joinContract": {"type": "string"},
+        "activeParticipants": {"type": "array"}, "cellularWakeEnabled": {"const": false}, "remoteVehicleEnrollmentEnabled": {"const": false},
+        "realVehicleControlEnabled": {"const": false}, "readinessRequired": {"const": true}
+      }, "additionalProperties": false
+    },
+    "telemetry": {
+      "type": "object", "required": ["recordContinuouslyWhenRunning", "timestampPolicy", "provenanceRequired", "dropAndGapEventsRequired", "originKinds", "liveSourcesConfigured", "runtimeVramLimitGiB", "parallelRuntimeCount", "runtimeAllocationStatus", "recordingStatus"],
+      "properties": {
+        "recordContinuouslyWhenRunning": {"const": true}, "timestampPolicy": {"type": "string"}, "provenanceRequired": {"const": true}, "dropAndGapEventsRequired": {"const": true},
+        "originKinds": {"type": "array", "items": {"enum": ["synthetic", "recorded", "live"]}, "uniqueItems": true},
+        "liveSourcesConfigured": {"type": "boolean"}, "runtimeVramLimitGiB": {"const": 8}, "parallelRuntimeCount": {"type": "integer", "minimum": 1},
+        "runtimeAllocationStatus": {"enum": ["requested-not-allocated", "allocated", "unavailable"]}, "recordingStatus": {"enum": ["not-running", "running", "stopped"]}
+      }, "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"provisioning": {"properties": {"status": {"const": "unprovisioned"}}}}}, "then": {"properties": {
+      "provisioning": {"properties": {"worldId": {"type": "null"}, "revision": {"type": "null"}, "receipt": {"type": "null"}, "liveWorldApplied": {"const": false}}},
+      "participants": {"properties": {"activeParticipants": {"maxItems": 0}}},
+      "time": {"properties": {"liveStartedAtUtc": {"type": "null"}}},
+      "telemetry": {"properties": {"liveSourcesConfigured": {"const": false}, "runtimeAllocationStatus": {"const": "requested-not-allocated"}, "recordingStatus": {"const": "not-running"}}}
+    }}},
+    {"if": {"properties": {"provisioning": {"properties": {"status": {"enum": ["created-awaiting-build", "built"]}}}}}, "then": {"properties": {"provisioning": {"properties": {"worldId": {"type": "string", "minLength": 1}, "revision": {"type": "integer"}, "receipt": {"type": "object"}}}}}}
+  ]
+}

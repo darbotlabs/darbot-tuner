@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/obd1-exchange.schema.json",
+  "title": "OBD-I request/response envelope",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.obd1-exchange/1.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "command_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "module_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "transport": {
+      "$ref": "common.schema.json#/$defs/transport"
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "pulse_widths_us": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "unsupported",
+            "unavailable",
+            "timeout",
+            "error"
+          ]
+        },
+        "raw_hex": {
+          "type": "string",
+          "pattern": "^(?:[0-9A-F]{2})*$"
+        },
+        "pulse_widths_us": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "decoded": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "decoded",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "profile_id",
+    "command_id",
+    "module_id",
+    "observed_at",
+    "transport",
+    "request",
+    "response",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

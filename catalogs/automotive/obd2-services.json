@@ -1,0 +1,60 @@
+{
+  "schema_version": "darbot-tuner.obd2-services/1.0",
+  "scope": "SAE J1979 service identifiers and structural classification; no implementation or complete PID database claim.",
+  "services": [
+    {
+      "id": "01",
+      "name": "current_data",
+      "access": "diagnose"
+    },
+    {
+      "id": "02",
+      "name": "freeze_frame",
+      "access": "diagnose"
+    },
+    {
+      "id": "03",
+      "name": "stored_dtcs",
+      "access": "diagnose"
+    },
+    {
+      "id": "04",
+      "name": "clear_diagnostic_information",
+      "access": "vehicle_write"
+    },
+    {
+      "id": "05",
+      "name": "oxygen_sensor_monitoring_legacy",
+      "access": "diagnose"
+    },
+    {
+      "id": "06",
+      "name": "onboard_monitor_test_results",
+      "access": "diagnose"
+    },
+    {
+      "id": "07",
+      "name": "pending_dtcs",
+      "access": "diagnose"
+    },
+    {
+      "id": "08",
+      "name": "control_operation",
+      "access": "vehicle_write"
+    },
+    {
+      "id": "09",
+      "name": "vehicle_information",
+      "access": "diagnose"
+    },
+    {
+      "id": "0A",
+      "name": "permanent_dtcs",
+      "access": "diagnose"
+    }
+  ],
+  "references": [
+    "https://saemobilus.sae.org/standards/j1979_202505-e-e-diagnostic-test-modes",
+    "https://saemobilus.sae.org/standards/j2012_202509-diagnostic-trouble-code-definitions"
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "schema_version": "darbot-tuner.stream-manifest/1.0",
+  "id": "darbot-tuner.two-mxc.fixture",
+  "product": "Darbot Tuner",
+  "platform": "OBD-BOT",
+  "amp_manifest_ref": "amp:darbot-tuner",
+  "agent_card_ref": "automotive-agent-card.json",
+  "vehicle_profile_ref": "simulation:generic-vehicle",
+  "authority": "observe",
+  "control_gateway_ref": null,
+  "device": {
+    "id": "example-device",
+    "available_vram_bytes": 19327352832,
+    "headroom_bytes": 2147483648,
+    "backends": [
+      "cpu_scalar",
+      "cuda"
+    ]
+  },
+  "containers": [
+    {
+      "id": "mxc-0",
+      "runtime": "mxc",
+      "allocation_bytes": 8589934592,
+      "weights_bytes": 2147483648,
+      "workspace_bytes": 1073741824,
+      "state_bytes": 1073741824
+    },
+    {
+      "id": "mxc-1",
+      "runtime": "mxc",
+      "allocation_bytes": 8589934592,
+      "weights_bytes": 2147483648,
+      "workspace_bytes": 1073741824,
+      "state_bytes": 1073741824
+    }
+  ],
+  "streams": [
+    {
+      "id": "camera.front",
+      "source_id": "simulation:front-camera",
+      "provenance": {
+        "kind": "simulated",
+        "source": "offline fixture",
+        "validated_against_vehicle": false
+      },
+      "transport": {
+        "kind": "simulation",
+        "protocol": "buffer_fixture",
+        "interface_id": "simulation:camera",
+        "timestamp_origin": "synthetic"
+      },
+      "rates_hz": {
+        "native": 30,
+        "available": 30,
+        "requested": 30,
+        "observed": null
+      },
+      "timebase": {
+        "clock_id": "simulation:monotonic",
+        "unit": "nanosecond",
+        "timestamp_origin": "synthetic",
+        "accuracy_ns": 0,
+        "synchronization": "synthetic",
+        "maximum_skew_ns": 0
+      },
+      "layout": {
+        "format": "rgb8",
+        "dtype": "u8",
+        "endianness": "not_applicable",
+        "shape": [
+          1080,
+          1920,
+          3
+        ],
+        "strides_bytes": [
+          5760,
+          3,
+          1
+        ],
+        "frame_bytes": 6220800,
+        "unit": null,
+        "coordinate_frame": "camera.front.optical",
+        "calibration_ref": "unmeasured:fixture",
+        "decoder_ref": null
+      },
+      "buffer": {
+        "owner_container_id": "mxc-0",
+        "memory": "cuda_device",
+        "sharing": "immutable_readers",
+        "handle_kind": "cuda_ipc",
+        "slot_count": 4,
+        "slot_bytes": 6220800,
+        "overflow": "drop_oldest",
+        "freshness_deadline_ns": 100000000
+      }
+    }
+  ],
+  "graph": [
+    {
+      "id": "vision.predict",
+      "container_id": "mxc-0",
+      "kind": "predict",
+      "input_streams": [
+        "camera.front"
+      ],
+      "depends_on": [],
+      "backend": "cuda",
+      "artifact_ref": null,
+      "artifact_sha256": null,
+      "deadline_ns": 33333333,
+      "maximum_queue_depth": 2,
+      "on_overload": "drop_oldest",
+      "fallback": "none"
+    },
+    {
+      "id": "vision.anomalies",
+      "container_id": "mxc-1",
+      "kind": "predict",
+      "input_streams": [
+        "camera.front"
+      ],
+      "depends_on": [],
+      "backend": "cuda",
+      "artifact_ref": null,
+      "artifact_sha256": null,
+      "deadline_ns": 33333333,
+      "maximum_queue_depth": 2,
+      "on_overload": "drop_oldest",
+      "fallback": "none"
+    }
+  ],
+  "recording": {
+    "enabled": true,
+    "sink": "local_file",
+    "queue_limit_bytes": 67108864,
+    "overflow": "drop_with_gap_event"
+  },
+  "adaptation": {
+    "selection": "startup_admission",
+    "allow_live_reallocation": false,
+    "require_warmup": true,
+    "report_deadline_misses": true
+  },
+  "capabilities": [
+    {
+      "id": "parallel.gpu_inference",
+      "implementation": "definition_only",
+      "availability": "unknown",
+      "access": "observe",
+      "reason": "Contract fixture; CUDA IPC, model artifacts, physical allocation and inference are not implemented by this schema pack."
+    }
+  ],
+  "provenance": {
+    "kind": "definition",
+    "source": "Darbot Tuner first-party example",
+    "validated_against_vehicle": false
+  }
+}

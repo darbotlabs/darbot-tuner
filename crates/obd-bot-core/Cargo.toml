@@ -1,0 +1,23 @@
+[package]
+name = "obd-bot-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Native, read-only OBD Bot acquisition, diagnostics, and recording engine"
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serialport = { version = "4.8", default-features = false }
+rusqlite = { version = "0.41", features = ["bundled"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+csv = "1.3"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }

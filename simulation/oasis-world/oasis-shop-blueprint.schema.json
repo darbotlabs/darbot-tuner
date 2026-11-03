@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:darbot:tuner:oasis-shop-blueprint:1",
+  "title": "Darbot Tuner Oasis design blueprint",
+  "description": "Portable authoring blueprint; not the Oasis live build API proposal schema.",
+  "type": "object",
+  "required": ["id", "version", "status", "provenance", "binding", "placementPolicy", "site", "zones", "track", "vehicles", "simulationContract", "buildPhases"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "id": {"type": "string", "minLength": 1},
+    "version": {"const": "1.0.0"},
+    "name": {"type": "string"},
+    "status": {"enum": ["design-ready-awaiting-world-binding", "bound-awaiting-validation", "validated", "applied"]},
+    "provenance": {"type": "object", "required": ["liveWorldApplied", "physicsValidation", "vehicleFidelity"], "properties": {"liveWorldApplied": {"type": "boolean"}, "modelExecutionClaim": {"type": "boolean"}}},
+    "binding": {"type": "object", "required": ["worldId", "builderAgentId", "expectedRevision"], "properties": {"worldId": {"type": ["string", "null"]}, "builderAgentId": {"type": ["string", "null"]}, "expectedRevision": {"type": ["integer", "null"], "minimum": 0}}},
+    "placementPolicy": {"type": "object", "required": ["preserveExistingPieces", "requiresBuildValidate"], "properties": {"preserveExistingPieces": {"const": true}, "preserveProtectedCampus": {"const": true}, "allowTerrainDeletion": {"const": false}, "requiresBuildValidate": {"const": true}}},
+    "site": {"type": "object", "required": ["width", "depth"]},
+    "palette": {"type": "object"},
+    "zones": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "kind", "label"]}},
+    "track": {"type": "object", "required": ["id", "centerline", "scenarios"], "properties": {"centerline": {"type": "array", "minItems": 4, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}}},
+    "vehicles": {"type": "array", "items": {"type": "object", "required": ["id", "fidelity"]}},
+    "simulationContract": {"type": "object", "required": ["telemetryOrigin", "publishRealControlCommands"], "properties": {"telemetryOrigin": {"const": "synthetic"}, "publishRealControlCommands": {"const": false}}},
+    "buildPhases": {"type": "array", "minItems": 1}
+  },
+  "additionalProperties": false
+}

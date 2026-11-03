@@ -1,0 +1,8 @@
+{
+  "agent_id": "darbot-swe-diagnostics",
+  "task_id": "f150-2017-join-context",
+  "vehicle": {"manufacturer": "Ford", "model": "F-150", "model_year": 2017},
+  "topics": ["manual_scope", "warnings", "diagnostics"],
+  "query": "onboard diagnostics warning lamps malfunction indicator service engine",
+  "max_context_chars": 16000
+}

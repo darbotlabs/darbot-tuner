@@ -1,0 +1,362 @@
+/* Original illustrative scenery, selected by the user; never vehicle telemetry. */
+.live-view-stage[data-background] {
+    --scene-accent: #a2d5e8;
+    --scene-haze: #173b4e;
+    --scene-ground: #263e4b;
+    --scene-road: #172832;
+    --scene-edge: #4c6978;
+    --scene-line: #aec7d0;
+    --scene-terrain: #69896c;
+    --scene-stone: #697d82;
+    --scene-side: #526e83;
+    --scene-roof: #c4d6de;
+    min-width: 0;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="sport"]) {
+    --scene-accent: #f2ad94;
+    --scene-haze: #412b32;
+    --scene-ground: #473238;
+    --scene-road: #26232a;
+    --scene-edge: #8e5b57;
+    --scene-line: #e6bca7;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="eco"]) {
+    --scene-accent: #b1dcc3;
+    --scene-haze: #1a4039;
+    --scene-ground: #2a493d;
+    --scene-road: #243c37;
+    --scene-edge: #668b77;
+    --scene-terrain: #b0c792;
+    --scene-line: #a7cbb7;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="tow"]) {
+    --scene-accent: #ebce9a;
+    --scene-haze: #3e3827;
+    --scene-ground: #474633;
+    --scene-road: #2c302b;
+    --scene-edge: #82795b;
+    --scene-line: #d7c4a0;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="rain"]) {
+    --scene-accent: #b5d9ef;
+    --scene-haze: #234151;
+    --scene-ground: #2b4654;
+    --scene-road: #1c3543;
+    --scene-edge: #648b9e;
+    --scene-line: #b5dae9;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="trail"]) {
+    --scene-accent: #c5d4a6;
+    --scene-haze: #2b3e2d;
+    --scene-ground: #3b4d37;
+    --scene-road: #43513c;
+    --scene-edge: #718662;
+    --scene-terrain: #a0b27e;
+    --scene-stone: #88907b;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="snow"]) {
+    --scene-accent: #d7e7f1;
+    --scene-haze: #33475c;
+    --scene-ground: #7d96a8;
+    --scene-road: #688699;
+    --scene-edge: #bed2de;
+    --scene-line: #e4eef2;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="sand"]) {
+    --scene-accent: #e4c99e;
+    --scene-haze: #463d2a;
+    --scene-ground: #796346;
+    --scene-road: #6b593f;
+    --scene-edge: #b39a6e;
+    --scene-line: #cfb788;
+    --scene-stone: #aa8d62;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="baja"]) {
+    --scene-accent: #efc777;
+    --scene-haze: #4b3422;
+    --scene-ground: #805b39;
+    --scene-road: #6c4b33;
+    --scene-edge: #ba8754;
+    --scene-line: #d9ae79;
+    --scene-stone: #bc8b5a;
+}
+
+.live-view-stage:has(.mode-scene[data-environment="rock"]) {
+    --scene-accent: #c5d0ba;
+    --scene-haze: #353f35;
+    --scene-ground: #4c564b;
+    --scene-road: #404b41;
+    --scene-edge: #83917b;
+    --scene-line: #a7b39d;
+    --scene-stone: #a3ad98;
+}
+
+.live-view-stage[data-background="scene"] {
+    background: radial-gradient(ellipse at 95% 0, var(--scene-haze), transparent 57%),
+        linear-gradient(145deg, #12212c, #0b141c 65%);
+}
+
+.live-view-stage[data-background="grid"] {
+    background-color: #101c26;
+    background-image: linear-gradient(#96b8c50b 1px, transparent 1px),
+        linear-gradient(90deg, #96b8c50b 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+
+.live-view-stage[data-background="plain"] {
+    background: #101b25;
+}
+
+/* Figure placement overrides the normal two-column text banner only in scene view. */
+.live-view-stage[data-background="scene"] .drive-mode-banner {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto auto auto auto;
+    align-items: start;
+    column-gap: clamp(12px, 2vw, 32px);
+    row-gap: 6px;
+    padding: 4px 4px 14px;
+    border-bottom-color: var(--scene-edge);
+}
+
+.live-view-stage[data-background="scene"] .drive-mode-kicker {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--scene-accent);
+}
+
+.live-view-stage[data-background="scene"] .drive-mode-title {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+}
+
+.live-view-stage[data-background="scene"] .drive-mode-description {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+    max-width: 52ch;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.live-view-stage[data-background="scene"] .drive-mode-truth {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 2px;
+    font-size: 0.75rem;
+}
+
+.live-view-stage[data-background="scene"] .drive-mode-data-status {
+    grid-column: 1;
+    grid-row: 5;
+    margin: 2px 0 0;
+    color: #bacbd5;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.live-view-stage .mode-scene {
+    display: none;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-family: var(--app-font);
+    pointer-events: none;
+}
+
+.live-view-stage[data-background="scene"] .mode-scene {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: center;
+    align-content: center;
+    justify-items: stretch;
+    padding: 0 0 6px;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 52% 56%, #ffffff06, transparent 65%);
+}
+
+.mode-scene .mode-scene-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 250px;
+    aspect-ratio: 640 / 300;
+    overflow: hidden;
+    shape-rendering: geometricPrecision;
+}
+
+.mode-scene .mode-scene-caption {
+    max-width: 100%;
+    padding: 0 8px;
+    color: #b6c8d3;
+    font: 500 0.75rem/1.45 var(--app-font);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Each polygon is drawn by the embedded scene renderer, with no vendor artwork. */
+.mode-scene .scene-ground {
+    fill: var(--scene-ground);
+    stroke: var(--scene-edge);
+    stroke-width: 1;
+}
+
+.mode-scene .scene-road { fill: var(--scene-road); }
+.mode-scene .scene-lane { stroke: var(--scene-line); stroke-width: 1.5; opacity: 0.65; }
+.mode-scene .scene-contour { fill: none; stroke: var(--scene-line); stroke-width: 0.8; opacity: 0.26; }
+.mode-scene .scene-rock { fill: var(--scene-stone); stroke: var(--scene-ground); stroke-width: 0.8; }
+.mode-scene .scene-grass { fill: none; stroke: var(--scene-terrain); stroke-width: 2; }
+.mode-scene .scene-shadow { fill: #02090e; opacity: 0.52; }
+
+.mode-scene :is(.scene-contour, .scene-rock, .scene-grass, .scene-trailer, .scene-particle) {
+    display: none;
+}
+
+.mode-scene[data-environment="sport"] .scene-lane {
+    stroke-dasharray: 14 5;
+    stroke-width: 3;
+    opacity: 0.9;
+}
+
+.mode-scene[data-environment="eco"] :is(.scene-grass, .scene-contour),
+.mode-scene[data-environment="trail"] :is(.scene-grass, .scene-contour, .scene-rock),
+.mode-scene[data-environment="snow"] .scene-contour,
+.mode-scene[data-environment="sand"] .scene-contour,
+.mode-scene[data-environment="baja"] :is(.scene-contour, .scene-rock),
+.mode-scene[data-environment="rock"] :is(.scene-contour, .scene-rock),
+.mode-scene[data-environment="tow"] .scene-trailer {
+    display: inline;
+}
+
+.mode-scene:is([data-environment="trail"], [data-environment="snow"], [data-environment="sand"], [data-environment="baja"], [data-environment="rock"]) .scene-lane {
+    display: none;
+}
+
+.mode-scene:is([data-environment="trail"], [data-environment="sand"], [data-environment="baja"], [data-environment="rock"]) .scene-road {
+    opacity: 0.45;
+}
+
+.mode-scene[data-environment="rain"] .scene-road {
+    stroke: #93c6e033;
+    stroke-width: 2;
+}
+
+.mode-scene[data-environment="rain"] .scene-rain {
+    display: inline;
+    fill: none;
+    stroke: #c0e5f0;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    opacity: 0.6;
+}
+
+.mode-scene[data-environment="snow"] .scene-snow {
+    display: inline;
+    fill: #eaf5fb;
+    opacity: 0.85;
+}
+
+/* Keep the renderer's metallic body gradient; these styles shade its other faces. */
+.mode-scene .vehicle-body { stroke: #e2edf333; stroke-width: 0.7; }
+.mode-scene .vehicle-side { fill: var(--scene-side); stroke: #d8e6ef36; stroke-width: 0.6; }
+.mode-scene .vehicle-roof { fill: var(--scene-roof); stroke: #e7f1f56e; stroke-width: 0.7; }
+.mode-scene .vehicle-window { fill: #132c3c; stroke: #afc8d078; stroke-width: 0.75; }
+.mode-scene polygon.vehicle-detail { fill: #14232e; }
+.mode-scene polyline.vehicle-detail { fill: none; stroke: #162b39; stroke-width: 1.3; stroke-linejoin: round; }
+.mode-scene .vehicle-lamp { fill: none; stroke: #eef8ff; stroke-width: 3; stroke-linecap: round; }
+.mode-scene .vehicle-wheel { fill: #0c151d; stroke: #40515d; stroke-width: 1.2; }
+.mode-scene .vehicle-hub { fill: #8597a1; stroke: #bfd0d8; stroke-width: 1; }
+
+.mode-scene[data-vehicle="raptor-2017"] {
+    --scene-side: #65747c;
+    --scene-roof: #c4cfd2;
+    border-radius: 4px;
+}
+
+.mode-scene[data-vehicle="raptor-2017"] .vehicle-wheel { stroke-width: 2.2; }
+.mode-scene[data-vehicle="raptor-2017"] .vehicle-hub { fill: #6f818c; }
+
+/* A single reveal communicates a view change, not simulated vehicle movement. */
+.live-view-stage:where([data-background="scene"][data-motion="subtle"]) .mode-scene:where([data-entering="true"]) {
+    animation: darbot-scene-reveal 320ms ease-out both;
+}
+
+@keyframes darbot-scene-reveal {
+    from { opacity: 0.45; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.live-view-stage[data-motion="off"] .mode-scene,
+.live-view-stage[data-motion="off"] .mode-scene *,
+.live-view-stage[data-motion="off"] .live-flip-inner {
+    animation: none;
+    transition: none;
+}
+
+@media (max-width: 850px) {
+    .live-view-stage[data-background="scene"] .drive-mode-banner {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 12px;
+    }
+
+    .live-view-stage[data-background="scene"] .drive-mode-truth,
+    .live-view-stage[data-background="scene"] .drive-mode-data-status { grid-column: 1 / -1; }
+    .live-view-stage[data-background="scene"] .mode-scene { grid-row: 1 / 4; }
+    .mode-scene .mode-scene-art { max-height: 180px; }
+    .mode-scene .mode-scene-caption { text-align: center; }
+}
+
+@media (max-width: 560px) {
+    .live-view-stage[data-background="scene"] .drive-mode-banner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        gap: 6px;
+    }
+
+    .live-view-stage[data-background="scene"] .drive-mode-banner > * {
+        grid-column: 1;
+        grid-row: auto;
+        min-width: 0;
+    }
+
+    .live-view-stage[data-background="scene"] .mode-scene {
+        padding-top: 2px;
+        border-top: 1px solid #b6c9d117;
+    }
+
+    .mode-scene .mode-scene-art { max-height: 165px; }
+}
+
+@media (max-height: 560px) and (min-width: 561px) {
+    .live-view-stage[data-background="scene"] .drive-mode-banner { column-gap: 14px; row-gap: 3px; }
+    .live-view-stage[data-background="scene"] .drive-mode-title { font-size: 1.5rem; }
+    .live-view-stage[data-background="scene"] .drive-mode-description { font-size: 0.8rem; line-height: 1.4; }
+    .mode-scene .mode-scene-art { max-height: 145px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-view-stage[data-background][data-motion] .mode-scene,
+    .live-view-stage[data-background][data-motion] .mode-scene *,
+    .live-view-stage .live-flip-inner {
+        animation: none;
+        transition: none;
+    }
+}
+
+/* Keep artwork and its caption together when the viewport pager compacts a scene. */
+.mode-scene[data-compact-viewport] .mode-scene-art {
+    max-height: min(180px, max(32px, calc(var(--viewport-card-height, 240px) - 64px)));
+}
+
+.mode-scene[data-compact-viewport] .mode-scene-caption {
+    font-size: 0.65rem;
+}

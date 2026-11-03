@@ -1,5 +1,28 @@
 {
-  "tasks": {
-    "build": "pip install -r requirements.txt && python setup.py install"
-  }
+  "name": "Darbot Tuner - OBD Bot native",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "1.99.1"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
+    }
+  },
+  "postCreateCommand": "cargo fetch --locked && npm ci --ignore-scripts --no-audit --no-fund",
+  "forwardPorts": [5012],
+  "portsAttributes": {
+    "5012": {
+      "label": "OBD Bot native local API",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer"]
+    }
+  },
+  "remoteUser": "vscode"
 }

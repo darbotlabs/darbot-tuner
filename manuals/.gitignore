@@ -1,0 +1,5 @@
+.cache/
+contexts/
+receipts/
+*.pages.json
+*.index.json

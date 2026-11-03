@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/realtime-simulation-event.schema.json",
+  "title": "Darbot Tuner wall-clock paced synthetic event",
+  "description": "Local schema identifier, not proof of deployed AC3 hosting. A separate wrapper preserves the synthetic sample contract and adds measured software timing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provenance", "timing", "sample"],
+  "properties": {
+    "schema_version": {"const": "darbot-tuner.realtime-simulation-event/1.0"},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "real_vehicle_data", "hardware_acceleration_executed"],
+      "properties": {
+        "kind": {"const": "simulated"},
+        "real_vehicle_data": {"const": false},
+        "hardware_acceleration_executed": {"const": false}
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "timescale", "source_rate_hz", "source_elapsed_ns", "dispatch_wall_elapsed_ns", "lateness_ns", "minimum_dispatch_period_ns", "max_lateness_budget_ns", "clock", "utc_reference"],
+      "properties": {
+        "mode": {"const": "wall_clock_paced"},
+        "timescale": {"const": 1},
+        "source_rate_hz": {"type": "integer", "minimum": 20, "maximum": 1000},
+        "source_elapsed_ns": {"type": "integer", "minimum": 0},
+        "dispatch_wall_elapsed_ns": {"type": "integer", "minimum": 0},
+        "lateness_ns": {"type": "integer", "minimum": 0},
+        "minimum_dispatch_period_ns": {"type": "integer", "minimum": 1000000},
+        "max_lateness_budget_ns": {"type": "integer", "minimum": 0, "maximum": 10000000000},
+        "clock": {"const": "monotonic"},
+        "utc_reference": {"type": "string", "format": "date-time"}
+      }
+    },
+    "sample": {"$ref": "https://ac3.one/schemas/automotive/1.0/simulation-event.schema.json"}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "signal_id": "obd2.engine_speed",
+  "source_id": "elm327:COM3",
+  "module_id": "pcm",
+  "observed_at": null,
+  "value": null,
+  "unit": "revolutions_per_minute",
+  "quality": "no_data",
+  "reason": "ECU returned NO DATA",
+  "raw_hex": null
+}

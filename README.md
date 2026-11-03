@@ -1,8 +1,49 @@
 # Darbot Tuner 0.4.0
 
-Darbot Tuner is a local, read-only OBD-II telemetry service and Windows dashboard. It owns one `python-obd` connection and shares that connection with the dashboard, telemetry logger, and native `fobd` Ford diagnostics foundation.
+Darbot Tuner targets **OBD Bot**, a native Rust diagnostic runtime and Tauri
+application. The browser, desktop, and API consume the same semantic objects and
+owned adapter connection. Python and WinUI remain preserved migration baselines,
+not the destination architecture.
 
-## Implemented now
+## Native OBD Bot
+
+Start with the [workspace ownership map](docs/obd-bot/WORKSPACE.md) to distinguish
+native runtime code, shared presentation, preserved integrations, reference
+projects, user knowledge and generated output. No folder listing establishes parity.
+
+The [native specification](docs/obd-bot/SPECIFICATION.md) defines the semantic
+objects, naming rules, API, and full parity target. The
+[per-application burn-down](docs/obd-bot/BURN_DOWN.md) distinguishes source
+implementation, launched observations, and hardware coverage. Full parity is not
+claimed from an application launcher, a display preset, or an empty interface.
+
+The native workspace is `crates\obd-bot-core` and `apps\obd-bot\src-tauri`.
+It does not execute Python, AndrOBD, FreeDiag, or diagnostic-script sidecars.
+Shared web assets remain in `darbot_tuner\web_app` during migration.
+
+```powershell
+cargo build --locked --release --package obd-bot
+.\target\release\obd-bot.exe --port 5012
+```
+
+For a native browser/API service without the desktop window:
+
+```powershell
+cargo run --locked --package obd-bot --no-default-features -- --headless --port 5012
+```
+
+See [INSTALL.md](INSTALL.md) for Rust, C++ build tools, and WebView2 prerequisites.
+Do not connect the native and legacy services to the same serial adapter at the
+same time. Native vehicle-changing operations remain blocked pending a separately
+authorized safety design.
+
+## Preserved Python / WinUI baseline
+
+The legacy implementation owns one `python-obd` connection shared by its
+dashboard, telemetry logger, and `fobd` diagnostic facade. Its existing manual
+operations and external integrations are not native Rust parity.
+
+### Existing baseline functionality
 
 - Real Windows/Linux serial-port discovery for paired Bluetooth OBD-II readers.
 - OBDLink adapters are preferred when present; Vgate, Veepeak, ELM327/STN, and other serial readers can be selected.
@@ -16,25 +57,39 @@ Darbot Tuner is a local, read-only OBD-II telemetry service and Windows dashboar
 - Read-only CAN interface discovery/monitoring when a real `python-can` backend is configured.
 - Native `fobd` capability and topology APIs.
 
-## Safety and scope
+### Legacy safety and scope
 
-Darbot Tuner 0.4.0 is read-only by default and in the shipped web/API surface:
+Automatic sampling never clears DTCs or transmits arbitrary frames. Manual operations are available with explicit per-operation confirmation:
 
-- CAN injection is disabled.
-- DTC clearing is blocked.
-- Arbitrary vehicle writes, actuator controls, module configuration, PATS/security access, and firmware flashing are not exposed.
-- External AndrOBD, FreeDiag, CarHackingTools, and Holley wrapper launchers have been removed.
+- Generic OBD-II DTC clearing: dashboard Diagnostics, `POST /api/dtc/clear` with `{"confirmed": true}`, or `--clear-dtc --confirm-write` on the CLI.
+- Registered python-OBD commands: `POST /api/command`; non-read commands require `confirmed: true`. The CLI exposes `--command` and `--confirm-write`.
+- CAN transmission: `POST /api/canbus/inject` with an explicit interface/backend, frame and `confirmed: true`. A completed send is not an ECU acknowledgement.
+- AndrOBD, FreeDiag, CarHackingTools and Holley launchers are restored in the legacy Python package, API, CLI and External Tools dashboard. They report real executable/script availability and actual process outcomes.
+- Holley RFCOMM connect/send/disconnect is restored separately from launching the Holley application. A Bluetooth socket is not proof of a Holley protocol handshake.
+- Vehicle-changing HTTP operations are restricted to same-origin local requests. Confirmation is per request, not an irreversible feature ban.
+- Actuator controls, module configuration, PATS/security access and firmware programming require actual provider implementations; these are reported unavailable, not permanently retired by policy.
 - Generic OBD-II support does not imply Ford enhanced multi-module, HS-CAN/MS-CAN, J2534, or EEC-IV support.
+
+### External tool setup
+
+Inspect actual availability with `python -m darbot_tuner --tools` or the dashboard's External Tools panel. Missing tools are not replaced by placeholder binaries or success messages.
+
+- AndrOBD: the real Android application is launched through `adb`; configure `ADB_PATH` and optional `ANDROID_SERIAL`. An explicitly supplied `ANDROBD_JAR_PATH` is accepted only if it is a runnable JAR, not a library or text placeholder.
+- FreeDiag: build/install its `freediag` executable, or configure `FREEDIAG_PATH` / `SCANTOOL_PATH`.
+- CarHackingTools: configure real `CARINFO_SCRIPT` and `OBDINFO_SCRIPT` files, plus optional `CARHACKING_PYTHON`. External scripts are not presumed read-only.
+- Holley desktop application: configure `HOLLEY_APP_PATH` / `HOLLEY_SNIPER_PATH` if it cannot be discovered. Raw RFCOMM requires an installed Bluetooth backend and an explicit device address/channel.
+
+The dashboard asks before handing the OBD adapter to an external tool: it stops logging and releases Darbot's connection only after availability checks. Reconnect Darbot manually afterward. A launched process is reported as started, not as a verified vehicle connection.
 
 See [docs/fobd/FEATURE_PARITY.md](docs/fobd/FEATURE_PARITY.md) for the evidence-based Ford feature matrix and roadmap.
 
-## Requirements
+## Legacy requirements
 
 - Python 3.10 or newer.
 - A paired Bluetooth OBD-II adapter that exposes a serial port (for example, `COM3` on Windows or `/dev/rfcomm0` on Linux).
 - For the Windows host: .NET 10 SDK to build; the published app is self-contained.
 
-## Install and run
+## Run the legacy Python service
 
 ```powershell
 python -m venv .venv
@@ -55,7 +110,7 @@ python -m darbot_tuner --connect --device COM3 --snapshot live
 python -m darbot_tuner --connect --device COM3 --vehicle-details
 ```
 
-## Build the Windows host
+## Build the legacy WinUI host
 
 ```powershell
 dotnet publish DarbotTuner.WinUI\DarbotTuner.WinUI.csproj -c Release -r win-x64 -p:Platform=x64
@@ -69,7 +124,7 @@ DarbotTuner.WinUI\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish\Da
 
 The host verifies that `/health` identifies itself as Darbot Tuner before it shows the embedded dashboard. Its green service indicator means the local service is healthy; vehicle connection state remains sourced from the dashboard/API.
 
-## Local HTTP API
+## Legacy local HTTP API
 
 Core read-only endpoints:
 
@@ -88,14 +143,17 @@ Core read-only endpoints:
 
 `mcp.json` is an honest capability manifest for these local HTTP endpoints. This repository does not yet ship an MCP protocol server.
 
-## Docker
+## Legacy Python Docker image
 
 ```powershell
 docker build -t darbot-tuner:0.4.0 .
 docker run --rm -p 5000:5000 darbot-tuner:0.4.0
 ```
 
-The container binds to `0.0.0.0:5000`. Real adapter access additionally requires an operating-system-supported serial-device mapping; Docker does not create Bluetooth pairing or a COM/rfcomm device for you.
+This Dockerfile currently packages the legacy Python service, not the native
+Rust/Tauri application. It binds to `0.0.0.0:5000`. Real adapter access additionally
+requires an operating-system-supported serial-device mapping; Docker does not
+create Bluetooth pairing or a COM/rfcomm device for you.
 
 ## Privacy
 

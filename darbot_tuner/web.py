@@ -4,6 +4,7 @@ import json
 from ipaddress import ip_address
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, request
 
@@ -24,6 +25,7 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
     )
     app.extensions["darbot_tuner"] = tuner
     app.extensions["darbot_telemetry"] = telemetry
+    tuner.comprehensive_obd.telemetry = telemetry
 
     local_state_routes = frozenset(
         {
@@ -32,6 +34,20 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
             "/api/telemetry/log/start",
             "/api/telemetry/log/stop",
             "/api/canbus/monitor",
+            "/api/command",
+            "/api/dtc/clear",
+            "/api/fobd/modules/obd2_powertrain/dtcs/clear",
+            "/api/canbus/inject",
+            "/api/holley/connect",
+            "/api/holley/send",
+            "/api/holley/disconnect",
+            "/api/launch/androbd",
+            "/api/launch/freediag",
+            "/api/tools/launch",
+            "/api/tools/car_info",
+            "/api/tools/obd_info",
+            "/api/tools/comprehensive_scan",
+            "/api/androbd",
         }
     )
 
@@ -57,6 +73,14 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
                 ),
                 403,
             )
+        host = urlsplit(request.host_url).hostname
+        if host != "localhost" and not is_loopback(host):
+            return jsonify(
+                {
+                    "error": "Vehicle operations require a loopback Host",
+                    "type": "PermissionError",
+                }
+            ), 403
         origin = request.headers.get("Origin")
         expected_origin = request.host_url.rstrip("/")
         if origin and origin.rstrip("/") != expected_origin:
@@ -73,6 +97,45 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
 
     def payload():
         return request.get_json(silent=True) or {}
+
+    def confirmed(data):
+        if data.get("confirmed") is not True:
+            raise PermissionError(
+                "Confirm this requested operation with confirmed: true"
+            )
+
+    def launch_external(tool):
+        from .tools.process_runner import arguments
+
+        data = payload()
+        confirmed(data)
+        tool = str(tool or "").lower()
+        capability_key = "car_info" if tool == "carhacking" else tool
+        capabilities = tuner.external_tool_capabilities()
+        if capability_key not in capabilities:
+            raise ValueError(f"Unknown external tool {tool!r}")
+        tool_args = arguments(data.get("args"))
+        if "release_obd" in data and not isinstance(data["release_obd"], bool):
+            raise ValueError("release_obd must be a JSON boolean")
+        # The user can hand the adapter to an external owner without a second
+        # process racing Darbot on the same COM port. Never reconnect implicitly.
+        released = False
+        if data.get("release_obd") and capabilities[capability_key].get("available"):
+            telemetry.stop_logging()
+            if tuner.connection is not None:
+                tuner.disconnect()
+                released = True
+        result = tuner.run_external_tool(tool, tool_args)
+        result = dict(result)
+        result["darbot_connection_released"] = released
+        if tuner.is_connected:
+            result["adapter_ownership_note"] = (
+                "Darbot still owns its selected port; an external tool must use another port or request release_obd"
+            )
+        failed = result.get("returncode") not in (None, 0) or result.get(
+            "status"
+        ) not in {"succeeded", "started"}
+        return jsonify(result), (502 if failed else 200)
 
     @app.before_request
     def validate_json_payload():
@@ -154,8 +217,19 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
             return error_response(ValueError("An OBD command name is required"))
         try:
             return jsonify(
-                {"command": command, "response": tuner.send_command(command)}
+                tuner.send_command(
+                    command, allow_write=data.get("confirmed") is True, details=True
+                )
             )
+        except Exception as exc:
+            return error_response(exc)
+
+    @app.post("/api/dtc/clear")
+    @app.post("/api/fobd/modules/obd2_powertrain/dtcs/clear")
+    def api_clear_dtcs():
+        try:
+            confirmed(payload())
+            return jsonify(tuner.fobd.clear_dtcs(confirmed=True))
         except Exception as exc:
             return error_response(exc)
 
@@ -289,76 +363,56 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
 
     @app.post("/api/launch/androbd")
     def api_launch_androbd():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "External AndrOBD launching was removed; use Darbot's shared native connection",
-                }
-            ),
-            410,
-        )
+        try:
+            return launch_external("androbd")
+        except Exception as exc:
+            return error_response(exc)
 
     @app.post("/api/launch/freediag")
     def api_launch_freediag():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "External FreeDiag launching was removed; use Darbot's shared native connection",
-                }
-            ),
-            410,
-        )
+        try:
+            return launch_external("freediag")
+        except Exception as exc:
+            return error_response(exc)
 
-    @app.get("/api/tools/car_info")
+    @app.route("/api/tools/car_info", methods=["GET", "POST"])
     def api_car_info():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "External CarHackingTools scripts were removed; use /api/vehicle-details",
-                }
-            ),
-            410,
-        )
+        try:
+            if request.method == "GET":
+                return jsonify(tuner.external_tool_capabilities()["car_info"])
+            return launch_external("car_info")
+        except Exception as exc:
+            return error_response(exc)
 
-    @app.get("/api/tools/obd_info")
+    @app.route("/api/tools/obd_info", methods=["GET", "POST"])
     def api_obd_info():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "External CarHackingTools scripts were removed; use /api/status and /api/vehicle-details",
-                }
-            ),
-            410,
-        )
+        try:
+            if request.method == "GET":
+                return jsonify(tuner.external_tool_capabilities()["obd_info"])
+            return launch_external("obd_info")
+        except Exception as exc:
+            return error_response(exc)
 
     @app.post("/api/tools/launch")
     def api_launch_tool():
-        tool = payload().get("tool")
-        return (
-            jsonify(
-                {
-                    "error": f"Tool {tool!r} has no validated launcher",
-                    "status": "unavailable",
-                }
-            ),
-            501,
-        )
+        try:
+            return launch_external(payload().get("tool"))
+        except Exception as exc:
+            return error_response(exc)
 
     @app.post("/api/tools/comprehensive_scan")
     def api_comprehensive_scan():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "The wrapper aggregator was removed; use /api/telemetry/snapshot and /api/fobd/capabilities",
-                }
-            ),
-            410,
-        )
+        try:
+            data = payload()
+            results = tuner.comprehensive_obd.run_comprehensive_scan(
+                include_external=data.get("include_external", False),
+                confirmed=data.get("confirmed", False),
+                tool_args=data.get("tool_args"),
+                release_obd=data.get("release_obd", False),
+            )
+            return jsonify({"results": results})
+        except Exception as exc:
+            return error_response(exc)
 
     @app.get("/api/tools/vehicle_info")
     def api_vehicle_info():
@@ -375,45 +429,57 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
                     "obd2": tuner.connection_info(),
                     "fobd": tuner.fobd.capabilities(),
                     "canbus": tuner.canbus_manager.capabilities(),
+                    "external": tuner.external_tool_capabilities(),
                 }
             }
         )
 
     @app.post("/api/holley/connect")
     def api_holley_connect():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "Unvalidated external Holley transport is not exposed by the web service",
-                }
-            ),
-            410,
-        )
+        try:
+            data = payload()
+            tuner.connect_sniper(data.get("address"), data.get("port", 1))
+            return jsonify(tuner.sniper.status())
+        except Exception as exc:
+            return error_response(exc)
+
+    @app.get("/api/holley/status")
+    def api_holley_status():
+        return jsonify(tuner.sniper.status())
 
     @app.post("/api/holley/send")
     def api_holley_send():
-        return (
-            jsonify(
+        try:
+            data = payload()
+            confirmed(data)
+            message = data.get("message", "")
+            if not isinstance(message, str) or not message:
+                raise ValueError("A non-empty message string is required")
+            encoding = data.get("encoding", "utf8")
+            if encoding not in {"utf8", "hex"}:
+                raise ValueError("encoding must be utf8 or hex")
+            outgoing = (
+                bytes.fromhex(message) if encoding == "hex" else message.encode("utf-8")
+            )
+            response = tuner.sniper_send(outgoing)
+            return jsonify(
                 {
-                    "status": "forbidden",
-                    "error": "Arbitrary vehicle data transmission is disabled",
+                    "status": "response_received" if response else "no_response",
+                    "response": response.decode("utf-8", errors="replace"),
+                    "response_hex": response.hex(),
+                    "protocol_validated": False,
                 }
-            ),
-            403,
-        )
+            )
+        except Exception as exc:
+            return error_response(exc)
 
     @app.post("/api/holley/disconnect")
     def api_holley_disconnect():
-        return (
-            jsonify(
-                {
-                    "status": "retired",
-                    "error": "Unvalidated external Holley transport is not exposed by the web service",
-                }
-            ),
-            410,
-        )
+        try:
+            tuner.disconnect_sniper()
+            return jsonify(tuner.sniper.status())
+        except Exception as exc:
+            return error_response(exc)
 
     @app.post("/api/analysis/summary")
     def api_telemetry_summary():
@@ -485,15 +551,30 @@ def create_app(tuner=None, telemetry=None, log_dir=None):
 
     @app.post("/api/canbus/inject")
     def api_can_inject():
-        return (
-            jsonify(
-                {
-                    "status": "forbidden",
-                    "error": "CAN transmission is disabled; Darbot Tuner currently exposes read-only monitoring only",
-                }
-            ),
-            403,
-        )
+        try:
+            data = payload()
+            confirmed(data)
+            identifier = data.get("can_id")
+            if isinstance(identifier, bool) or not isinstance(identifier, (int, str)):
+                raise ValueError("can_id must be an integer or hexadecimal string")
+            can_id = int(identifier, 0) if isinstance(identifier, str) else identifier
+            frame = bytes.fromhex(data.get("data", ""))
+            return jsonify(
+                tuner.canbus_manager.inject_message(
+                    data.get("interface"),
+                    can_id,
+                    frame,
+                    backend=data.get("backend"),
+                    bitrate=data.get("bitrate"),
+                    is_extended_id=data.get("is_extended_id"),
+                    is_fd=data.get("is_fd", False),
+                    bitrate_switch=data.get("bitrate_switch", False),
+                    timeout=data.get("timeout", 1.0),
+                    allow_write=True,
+                )
+            )
+        except Exception as exc:
+            return error_response(exc)
 
     @app.get("/api/canbus/analyze")
     def api_can_analyze():

@@ -1,0 +1,42 @@
+{
+  "schema_version": "darbot-tuner.obd1-profile/1.0",
+  "id": "obd1.ford.eec_iv.unverified",
+  "manufacturer": "Ford",
+  "family": "EEC-IV",
+  "model_years": {
+    "minimum": 1983,
+    "maximum": 1995
+  },
+  "controller_ids": [],
+  "transport": {
+    "kind": "gpio",
+    "protocol": "manufacturer_defined",
+    "interface_id": "unconfigured",
+    "timestamp_origin": "host"
+  },
+  "connector": {
+    "name": "manufacturer-specific",
+    "pinout_source": null,
+    "verified": false
+  },
+  "framing": {
+    "encoding": "pulse_train",
+    "specification_ref": null,
+    "checksum": null
+  },
+  "commands": [],
+  "capabilities": [
+    {
+      "id": "obd1.ford.eec_iv",
+      "implementation": "definition_only",
+      "availability": "unknown",
+      "access": "diagnose",
+      "reason": "No validated electrical interface, request or decoder is installed."
+    }
+  ],
+  "provenance": {
+    "kind": "definition",
+    "source": "Darbot Tuner first-party example",
+    "validated_against_vehicle": false
+  }
+}

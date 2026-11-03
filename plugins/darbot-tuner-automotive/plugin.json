@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "darbot-tuner.automotive",
+  "version": "1.1.0",
+  "description": "Darbot Tuner OBD-BOT automotive contracts, manual context, capability inspection, and offline simulation evidence.",
+  "author": {"name": "Darbot"},
+  "repository": "https://github.com/darbotlabs/darbot-tuner",
+  "license": "MIT",
+  "keywords": ["automotive", "obd", "darbot-tuner", "ac3", "amp"],
+  "extensions": {
+    "dev.darbot.automotive": {
+      "requiresRepositoryCheckout": true,
+      "repositoryPaths": {
+        "workspaceMap": "docs/obd-bot/WORKSPACE.md",
+        "nativeParityLedger": "docs/obd-bot/BURN_DOWN.md",
+        "nativeCore": "crates/obd-bot-core",
+        "nativeDesktop": "apps/obd-bot/src-tauri",
+        "sharedPresentation": "darbot_tuner/web_app",
+        "companionSchema": "schemas/automotive/stream-manifest.schema.json",
+        "schemaDirectory": "schemas/automotive",
+        "simulationDirectory": "simulation",
+        "manualSourceDirectory": "manuals/sources",
+        "manualContextTool": "tools/manuals/manual_context.mjs",
+        "manualContextDocumentation": "docs/manuals/CONTEXT.md"
+      },
+      "executionEngineIncluded": false,
+      "mcpServerIncluded": false
+    }
+  }
+}

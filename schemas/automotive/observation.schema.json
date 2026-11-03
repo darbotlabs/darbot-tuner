@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/observation.schema.json",
+  "title": "Native semantic observation contract (snapshot 2.0 compatible)",
+  "type": "object",
+  "properties": {
+    "signal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "source_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "module_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quality": {
+      "enum": [
+        "live",
+        "stale",
+        "unavailable",
+        "unsupported",
+        "no_data",
+        "error",
+        "recorded"
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "raw_hex": {
+      "description": "Original ELM response frame lines, preserving CAN responder headers, numbered-fragment prefixes, spaces and line boundaries. This is not a concatenated payload.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9A-F: \\r\\n\\t]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    },
+    "state": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "enumeration" },
+            "raw": { "type": "integer", "minimum": 0 },
+            "label": { "type": ["string", "null"] }
+          },
+          "required": ["kind", "raw", "label"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "const": "boolean" },
+            "raw": { "type": "integer", "minimum": 0 },
+            "value": { "type": "boolean" }
+          },
+          "required": ["kind", "raw", "value"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "signal_id",
+    "source_id",
+    "module_id",
+    "observed_at",
+    "value",
+    "unit",
+    "quality",
+    "reason",
+    "raw_hex"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "quality": {
+            "enum": [
+              "unavailable",
+              "unsupported",
+              "no_data",
+              "error"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "null"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "quality": {
+            "const": "live"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "value": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

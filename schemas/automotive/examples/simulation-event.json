@@ -1,0 +1,50 @@
+{
+  "schema_version": "darbot-tuner.simulation-event/1.0",
+  "run_id": "sim-fixture",
+  "sequence": 0,
+  "monotonic_ns": 0,
+  "observed_at": "2026-01-01T00:00:00Z",
+  "source_id": "simulation:track",
+  "vehicle_id": "generic-fixture",
+  "track_id": "fixture-track",
+  "provenance": {
+    "kind": "simulated",
+    "model": "kinematic-bicycle-v1",
+    "validated_against_real_vehicle": false
+  },
+  "observations": {
+    "simulation.vehicle_speed": {
+      "signal_id": "simulation.vehicle_speed",
+      "source_id": "simulation:track",
+      "module_id": "synthetic-vehicle",
+      "observed_at": "2026-01-01T00:00:00Z",
+      "value": 0,
+      "unit": "kilometer_per_hour",
+      "quality": "simulated",
+      "reason": "synthetic_reference_model",
+      "raw_hex": null
+    }
+  },
+  "ground_truth": {
+    "x_m": 0,
+    "y_m": 0,
+    "heading_rad": 0,
+    "speed_mps": 0,
+    "acceleration_mps2": 0,
+    "yaw_rate_rps": 0,
+    "steering_rad": 0,
+    "distance_m": 0,
+    "segment_id": "fixture",
+    "traversal": 0
+  },
+  "predictions": {
+    "method": "constant-curvature-extrapolation",
+    "neural_inference": false,
+    "horizon_s": 1,
+    "x_m": 0,
+    "y_m": 0,
+    "heading_rad": 0,
+    "speed_mps": 0
+  },
+  "events": []
+}

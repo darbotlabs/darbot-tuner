@@ -1,4 +1,5 @@
 :root {
+    --app-font: 'OCR A Extended', 'OCR-A', 'OCR A', 'Consolas', 'Cascadia Mono', monospace;
     --bg: #0E0E0E;
     --surface: #1b1b1b;
     --border: #2a2a2a;
@@ -35,14 +36,31 @@ body[data-theme-color="sunset-orange"] {
     --accent: #FFFF66;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+    font-family: var(--app-font);
     background-color: var(--bg);
     color: var(--text);
     margin: 0;
     padding: 0;
-    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
     display: flex;
+}
+
+button,
+input,
+select,
+textarea,
+code,
+pre,
+svg text {
+    font-family: var(--app-font);
 }
 
 body[data-theme="light"] {
@@ -56,10 +74,14 @@ body[data-theme="light"] {
     display: flex;
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
 }
 
 #nav-pane {
-    width: 220px;
+    width: clamp(13rem, 18vw, 16rem);
+    flex: 0 0 auto;
+    min-height: 0;
     background-color: var(--surface);
     border-right: 1px solid var(--border);
     display: flex;
@@ -68,10 +90,8 @@ body[data-theme="light"] {
 }
 
 #nav-pane .title {
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     color: var(--primary-neon);
-    margin-bottom: 24px;
-    font-size: 0.8rem;
 }
 
 #nav-pane ul {
@@ -79,22 +99,14 @@ body[data-theme="light"] {
     padding: 0;
     margin: 0;
     flex: 1;
+    min-height: 0;
 }
 
 #nav-pane li {
-    padding: 8px 4px;
     cursor: pointer;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.7rem;
+    font-family: var(--app-font);
     display: flex;
     align-items: center;
-}
-
-#nav-pane li::before {
-    content: attr(data-icon);
-    display: inline-block;
-    margin-right: 6px;
-    width: 1em;
 }
 
 #nav-pane li.active {
@@ -102,8 +114,8 @@ body[data-theme="light"] {
 }
 
 #status {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.7rem;
+    font-family: var(--app-font);
+    font-size: 0.75rem;
     margin-top: auto;
 }
 
@@ -117,8 +129,9 @@ body[data-theme="light"] {
 
 #page-frame {
     flex: 1;
+    min-width: 0;
+    min-height: 0;
     padding: 20px;
-    overflow-y: auto;
 }
 
 .page { display: none; }
@@ -126,7 +139,7 @@ body[data-theme="light"] {
 
 h2 {
     color: var(--primary-neon);
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     font-size: 1rem;
     margin-bottom: 20px;
 }
@@ -140,12 +153,15 @@ h2 {
 
 .connection-controls {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 10px;
 }
 
 .connection-controls select {
-    flex: 1;
+    flex: 1 1 20rem;
+    min-width: 0;
+    max-width: 100%;
     padding: 8px;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -165,7 +181,7 @@ h2 {
 }
 
 .connection-status {
-    font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+    font-family: var(--app-font);
     font-size: 0.8rem;
 }
 
@@ -189,7 +205,7 @@ h2 {
 }
 
 .gauge .digital {
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     font-size: 1rem;
     color: var(--secondary-neon);
 }
@@ -212,19 +228,20 @@ h2 {
     justify-content: center;
     align-items: center;
     text-align: center;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.6rem;
+    font-family: var(--app-font);
+    font-size: 0.75rem;
 }
 
 .command-bar {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     justify-content: center;
 }
 
 .command-bar input {
     flex: 1;
-    min-width: 200px;
+    min-width: 0;
     padding: 8px;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -235,7 +252,7 @@ h2 {
     background: var(--accent);
     border: none;
     padding: 8px 12px;
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     cursor: pointer;
 }
 
@@ -251,8 +268,8 @@ h2 {
     color: var(--text);
     padding: 10px 16px;
     cursor: pointer;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.7rem;
+    font-family: var(--app-font);
+    font-size: 0.875rem;
 }
 
 .button-container button:hover {
@@ -277,7 +294,7 @@ h2 {
     background: var(--accent);
     border: none;
     padding: 8px 12px;
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     cursor: pointer;
 }
 
@@ -304,17 +321,15 @@ h2 {
     background: var(--bg);
     border: 1px solid var(--border);
     padding: 10px;
-    min-height: 200px;
+    min-height: 0;
     margin-top: 20px;
-    font-family: monospace;
+    font-family: var(--app-font);
     white-space: pre-wrap;
-    overflow-y: auto;
 }
 
 .chat-container {
     display: flex;
     flex-direction: column;
-    height: 400px;
     border: 1px solid var(--border);
     background: var(--bg);
 }
@@ -322,7 +337,6 @@ h2 {
 .chat-messages {
     flex: 1;
     padding: 10px;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -383,7 +397,7 @@ h2 {
     background: var(--accent);
     border: none;
     padding: 8px 16px;
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     cursor: pointer;
     margin-left: 10px;
 }
@@ -395,24 +409,20 @@ h2 {
 #live-data-grid th, #live-data-grid td {
     border-bottom: 1px solid var(--border);
     padding: 4px 8px;
-    font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+    font-family: var(--app-font);
 }
 #live-data-grid th {
     text-align: left;
     color: var(--primary-neon);
 }
 
-.diag-container { display: flex; gap: 20px; }
-.dtc-list { width: 40%; border-right: 1px solid var(--border); }
-.dtc-detail { flex: 1; }
-
 .tool-card {
     background: var(--surface);
     border: 1px solid var(--border);
     padding: 20px;
     text-align: center;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.7rem;
+    font-family: var(--app-font);
+    font-size: 0.875rem;
     cursor: pointer;
     transition: transform 0.2s, box-shadow 0.2s;
 }
@@ -466,7 +476,7 @@ h2 {
     justify-content: center;
     align-items: center;
     cursor: pointer;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
 }
 
 .theme-swatch.active {
@@ -498,7 +508,7 @@ details {
 summary {
     padding: 10px;
     cursor: pointer;
-    font-family: 'Press Start 2P', monospace;
+    font-family: var(--app-font);
     font-size: 0.8rem;
 }
 
@@ -509,20 +519,6 @@ summary:hover {
 @media (max-width: 768px) {
     #app {
         flex-direction: column;
-    }
-    
-    #nav-pane {
-        width: 100%;
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        padding: 10px;
-    }
-    
-    #nav-pane ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
     }
     
     .gauges {
@@ -583,7 +579,7 @@ summary:hover {
 
 .sensor-widget-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
     gap: 14px;
     margin-bottom: 20px;
 }
@@ -627,7 +623,7 @@ summary:hover {
 .sensor-widget-pid,
 .inventory-path {
     color: var(--primary-neon);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     overflow-wrap: anywhere;
 }
 
@@ -640,7 +636,7 @@ summary:hover {
 
 .sensor-widget-value {
     color: var(--primary-neon);
-    font-family: "Courier New", monospace;
+    font-family: var(--app-font);
     font-size: clamp(1.8rem, 4vw, 3.2rem);
     line-height: 1;
 }
@@ -720,7 +716,7 @@ summary:hover {
 .stream-status-grid,
 .sensor-inventory-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
     gap: 10px;
     margin: 14px 0;
 }
@@ -754,7 +750,7 @@ summary:hover {
     color: var(--bg);
     background: var(--accent);
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -794,7 +790,7 @@ summary:hover {
 
 .inventory-value span {
     color: var(--primary-neon);
-    font-family: "Courier New", monospace;
+    font-family: var(--app-font);
     font-size: 1.45rem;
 }
 
@@ -851,7 +847,7 @@ summary:hover {
 
 .tool-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -908,9 +904,7 @@ summary:hover {
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 16px;
-    max-height: 300px;
-    overflow-y: auto;
-    font-family: 'Courier New', monospace;
+    font-family: var(--app-font);
     font-size: 0.85rem;
     line-height: 1.4;
 }
@@ -948,7 +942,6 @@ summary:hover {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    height: 500px;
     display: flex;
     flex-direction: column;
 }
@@ -956,7 +949,6 @@ summary:hover {
 .chat-messages {
     flex: 1;
     padding: 20px;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -1001,13 +993,15 @@ summary:hover {
 
 .chat-input {
     display: flex;
+    flex-wrap: wrap;
     padding: 16px;
     border-top: 1px solid var(--border);
     gap: 12px;
 }
 
 .chat-input input {
-    flex: 1;
+    flex: 1 1 16rem;
+    min-width: 0;
     padding: 12px 16px;
     border: 1px solid var(--border);
     border-radius: 20px;
@@ -1027,7 +1021,6 @@ summary:hover {
     border-collapse: collapse;
     background: var(--surface);
     border-radius: 8px;
-    overflow: hidden;
 }
 
 #live-data-grid th {
@@ -1050,9 +1043,8 @@ summary:hover {
 /* Diagnostic Interface */
 .diag-container {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 24px;
-    height: 400px;
 }
 
 .dtc-list {
@@ -1060,7 +1052,6 @@ summary:hover {
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 16px;
-    overflow-y: auto;
 }
 
 .dtc-detail {
@@ -1073,12 +1064,81 @@ summary:hover {
     justify-content: flex-end;
 }
 
+/* Explicit tool launches and transport operations share the dashboard theme. */
+.external-tool-card,
+.tool-fields {
+    padding: 16px;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.external-tool-card h3 {
+    color: var(--accent);
+    margin-top: 0;
+}
+
+.tool-fields {
+    display: grid;
+    gap: 10px;
+}
+
+.tool-fields input,
+.tool-fields select,
+.tool-fields textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 10px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+}
+
+.external-tool-card button,
+.tool-fields button,
+#diagnostics button {
+    min-height: 40px;
+    padding: 10px 14px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--primary-neon);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button.vehicle-write {
+    border-color: var(--error);
+}
+
+.external-tool-card button:disabled,
+.tool-fields button:disabled,
+#diagnostics button:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
+.operation-output {
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: 0.85rem/1.5 var(--app-font);
+}
+
+#diagnostics .dtc-list {
+    box-sizing: border-box;
+    width: 100%;
+}
+
 /* Responsive Design Enhancements */
 @media (max-width: 768px) {
-    #nav-pane {
-        width: 180px;
-    }
-    
     .tool-grid {
         grid-template-columns: 1fr;
     }

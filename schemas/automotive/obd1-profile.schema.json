@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/obd1-profile.schema.json",
+  "title": "Manufacturer-specific OBD-I profile",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.obd1-profile/1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "manufacturer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_years": {
+      "type": "object",
+      "properties": {
+        "minimum": {
+          "type": "integer",
+          "minimum": 1900
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": 1900
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "additionalProperties": false
+    },
+    "controller_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "transport": {
+      "$ref": "common.schema.json#/$defs/transport"
+    },
+    "connector": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pinout_source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "pinout_source",
+        "verified"
+      ],
+      "additionalProperties": false
+    },
+    "framing": {
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "enum": [
+            "serial_bytes",
+            "pulse_train",
+            "proprietary",
+            "unknown"
+          ]
+        },
+        "specification_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checksum": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "encoding",
+        "specification_ref",
+        "checksum"
+      ],
+      "additionalProperties": false
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "request_hex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9A-F]{2})*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation": {
+            "enum": [
+              "read_codes",
+              "read_data",
+              "self_test",
+              "clear_codes",
+              "other"
+            ]
+          },
+          "access": {
+            "enum": [
+              "observe",
+              "diagnose",
+              "vehicle_write"
+            ]
+          },
+          "decoder_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "request_hex",
+          "operation",
+          "access",
+          "decoder_ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/capability"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "manufacturer",
+    "family",
+    "model_years",
+    "controller_ids",
+    "transport",
+    "connector",
+    "framing",
+    "commands",
+    "capabilities",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

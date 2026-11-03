@@ -1,28 +1,28 @@
-"""Default-deny safety policy for native ``fobd`` operations."""
+"""Separate passive observations from explicitly confirmed user operations."""
 
 from .models import AccessClass
 
 
 class FOBDPolicy:
-    """Allow only non-mutating observation in the initial foundation."""
+    """Require operation-specific consent without retiring capability classes."""
 
-    _ALLOWED = frozenset({AccessClass.OBSERVE})
-
-    def allows(self, access, *, mutating=False):
+    def allows(self, access, *, mutating=False, confirmed=False):
         try:
             access = AccessClass(access)
         except (TypeError, ValueError):
             return False
-        return not mutating and access in self._ALLOWED
+        if access == AccessClass.OBSERVE and not mutating:
+            return True
+        return confirmed is True
 
-    def require(self, access, *, mutating=False):
+    def require(self, access, *, mutating=False, confirmed=False):
         try:
             access = AccessClass(access)
         except (TypeError, ValueError) as exc:
             raise PermissionError("Unknown fobd operation class") from exc
-        if not self.allows(access, mutating=mutating):
+        if not self.allows(access, mutating=mutating, confirmed=confirmed):
             kind = "mutating " if mutating else ""
             raise PermissionError(
-                f"FOBD policy denies {kind}{access.value!r} operations"
+                f"Confirm the requested {kind}{access.value!r} operation explicitly"
             )
         return True

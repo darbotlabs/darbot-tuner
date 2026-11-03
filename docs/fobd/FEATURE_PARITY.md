@@ -29,10 +29,11 @@ The repository currently provides these relevant foundations:
 
 - A single validated `python-OBD` owner for the physical serial adapter.
 - Windows serial-port discovery and adapter ranking, with OBDLink preferred while compatible ELM/STN readers remain selectable.
-- Generic SAE J1979/OBD-II command reads through `python-OBD`.
+- Generic SAE J1979/OBD-II reads and explicitly confirmed manual commands through `python-OBD`, including generic Mode 04 DTC clearing.
 - A canonical telemetry envelope with distinct `obd2`, `canbus`, and unavailable-provider semantics.
 - JSONL telemetry logging.
-- Optional raw CAN observation through `python-can` when a real CAN provider is configured.
+- Optional CAN observation and explicitly confirmed manual transmission through a real `python-can` provider.
+- Restored external AndrOBD, FreeDiag, CarHackingTools and Holley integration entry points, with actual dependency/transport status.
 - A local Flask HTTP surface and a manifest-only MCP description.
 
 That baseline does **not** establish Ford multi-module discovery, ISO-TP/UDS sessions, Ford enhanced PID/DID definitions, HS-CAN/MS-CAN scheduling, J2534, EEC-IV workflows, As-Built configuration, PATS, service procedures, or module programming.
@@ -46,8 +47,8 @@ Status terms:
 - **Available**: implemented and backed by a real provider.
 - **Foundation**: a safe narrow contract exists; broad coverage is not claimed.
 - **Planned**: a target with no availability claim.
-- **Restricted**: requires separate policy, authorization, validation, and usually licensed data.
-- **Excluded**: intentionally outside the current product boundary.
+- **Restricted**: requires explicit user authorization and capability-specific validation; this is not a permanent feature prohibition.
+- **Unavailable**: a required implementation, dependency, or validated provider is missing; the feature is not retired from the product goal.
 
 | Domain | Official comparison behavior | `fobd` status | Required proof before parity is claimed |
 |---|---|---|---|
@@ -57,7 +58,7 @@ Status terms:
 | Ford enhanced live data | Module-specific PIDs/DIDs and multiple visualizations | **Planned** | Versioned definitions, scaling/unit tests, provenance, module/bus metadata, quality/timestamps |
 | Multi-module aggregation | Combines PIDs while switching modules, buses, and protocols | **Planned** | Scheduler fairness, switching-cost accounting, dropped-sample reporting, manual-switch restrictions |
 | DTC read | Reads generic and manufacturer DTCs per/all modules | **Foundation** for generic PCM/emissions DTCs only | Ford DTC services, status masks, definitions, negative-response handling |
-| DTC clear | Clears DTCs per/all modules | **Restricted mutation** | Explicit scope, state checks, user confirmation, audit, post-read verification |
+| DTC clear | Clears DTCs per/all modules | **Implemented generic Mode 04 with explicit confirmation**; Ford all-module clearing remains **Planned** | Verify the actual response and resulting DTC state; no all-module claim |
 | Raw CAN observation | Observes transport/bus traffic | **Available only with a configured real `python-can` provider** | Provider identity, receive-only proof, bus/bitrate metadata, loss counters |
 | On-board tests | Runs module-specific automated or interactive tests | Read-only discovery **Planned**; active tests **Restricted** | Typed procedure registry, applicability, preconditions, timeout and abort semantics |
 | Output control | Temporarily controls actuators/outputs | **Restricted** | Parked/stopped and voltage checks, deadman release, disconnect recovery, confirmation |
@@ -67,7 +68,7 @@ Status terms:
 | Configuration read/backup | Reads human-readable, raw As-Built, and central configuration | **Planned**, read/backup first | Authorized data source, checksums, provenance, immutable backup, round-trip parser |
 | Configuration write | Writes configuration and performs follow-up initialization | **Restricted** | Validated layout, backup, power/adapter qualification, confirmation, read-back, recovery |
 | PATS/key programming | Model-specific protected security procedures | **Restricted provider contract only** | Lawful authorization, licensed provider, supported vehicle matrix, strong audit |
-| Firmware/module flashing | Historical 2.4 beta programming workflow | **Excluded** | See the official 2026 discontinuation below |
+| Firmware/module flashing | Historical 2.4 beta programming workflow | **Unavailable / separate development track** | Qualified provider, calibration/recovery workflow and hardware validation; no implementation claimed |
 | Ford OBD-I | Official support includes only some 1994-95 vehicles | **Separate planned hardware-qualified track**, not universal | EEC-IV/V provider, connector/electrical validation, KOEO/KOER traces, vehicle matrix |
 
 ## Platform and user experience
@@ -96,7 +97,7 @@ Physical/link, transport, and application capabilities must remain separate.
 
 | Capability | `fobd` treatment |
 |---|---|
-| SAE J1979 generic OBD-II | Existing read-only baseline through `python-OBD` |
+| SAE J1979 generic OBD-II | Passive telemetry and explicitly confirmed manual diagnostics through `python-OBD` |
 | Ford HS-CAN | Planned; support must be probed, not inferred |
 | Ford MS-CAN | Planned; automatic, command-driven, and manual switching must be distinguished |
 | ISO 15765 / ISO-TP | Planned multiframe CAN transport |
@@ -171,11 +172,11 @@ Operations use increasing risk classes:
 6. `security`: PATS/key/security-access procedures.
 7. `flash`: firmware or bootloader transfer.
 
-Only `observe` is enabled by default. Unknown operations are denied.
+Automatic telemetry uses observation operations only. Manual supported operations require explicit per-operation confirmation. Missing implementations are reported unavailable; operation classes are not permanently prohibited.
 
 Classes 3-7 require an exclusive adapter lease, exact applicability, ignition/vehicle-state checks, stable battery voltage, compatible adapter grade, a dry-run plan, explicit human confirmation, bounded timeout, append-only audit, and post-operation verification. Control requires deadman release on timeout, disconnect, cancellation, or error.
 
-Autonomous tools and agents may inspect capabilities, analyze telemetry/logs, and propose plans. They must not receive generic raw-send authority or execute control, service, configuration, security, or programming operations.
+Tools and agents may inspect capabilities, analyze telemetry/logs, and propose plans. Permission to develop or test the application does not authorize sending vehicle-changing commands. Executing such an operation requires a separate explicit user request for that operation; restoration verification does not exercise vehicle writes.
 
 ### PATS and security
 
@@ -183,15 +184,15 @@ PATS is model- and procedure-specific. Official documentation distinguishes time
 
 `fobd` must not embed, infer, scrape, or expose seed/key bypass algorithms. Any future PATS/security operation must use a separate licensed and authorized provider, verify lawful user/vehicle authorization, limit the supported matrix, and maintain a strong audit trail. “Connected” never means “PATS supported.”
 
-### Firmware programming is excluded
+### Firmware programming needs its own implementation and validation
 
 On 2026-04-20, the FORScan team officially discontinued the 2.4 firmware-update beta. Its stated reasons included inability to ensure safe/stable flashing, restricted data access preventing complete PMI, unavoidable ECU/firmware failures, inability to verify operator readiness, recovery limitations, and unsustainable support cost.
 
-Firmware/module flashing is therefore **not** a current parity requirement and is intentionally excluded from `fobd`. Historical programming documents may inform risk analysis, but do not authorize a shipping feature. Reconsideration would require a separate program covering licensed calibration/SBL data, qualified J2534 hardware, stable power, compatibility validation, power-loss recovery, hardware-in-loop testing, operator qualification, and incident support.
+That other product's discontinuation does not authorize removing firmware programming from Darbot's requested product scope. Darbot currently has no implemented flashing provider. A genuine implementation needs a separate program covering authorized calibration/SBL data, qualified hardware, stable power, compatibility validation, power-loss recovery, hardware-in-loop testing, and incident support. Neither a renamed capability nor a UI button establishes completion.
 
 ## Native API and telemetry contract
 
-The safe initial API is read-only:
+Telemetry and discovery APIs remain read-only. Implemented generic clearing is a separate confirmed action; additional entries below remain roadmap contracts unless an actual route/provider exists:
 
 ```text
 GET  /api/fobd/capabilities
@@ -201,6 +202,7 @@ GET  /api/fobd/modules/{module}/identity
 GET  /api/fobd/modules/{module}/dtcs
 GET  /api/fobd/modules/{module}/parameters
 POST /api/fobd/snapshot
+POST /api/fobd/modules/obd2_powertrain/dtcs/clear
 GET  /api/fobd/catalog/status
 ```
 
@@ -227,7 +229,7 @@ Telemetry extends the existing schema additively:
 
 Raw frames remain under `streams.canbus`. Decoded Ford samples belong under `streams.fobd.modules.<MODULE>`. A BCM value appears there only when a real BCM provider and qualified decoder produced it; otherwise the stream remains unavailable with a reason.
 
-Any future mutation API must use prepare/confirm/execute/audit transactions with expiring nonces. Generic `/send`, arbitrary UDS, or raw CAN injection is not an acceptable vehicle-control API.
+Confirmed raw CAN and Holley transport operations are retained as manual diagnostic tools, with accurate transport results. They do not substitute for validated named service procedures. Higher-level procedures should add explicit scope, confirmation, audit and post-operation verification rather than removing these integration paths.
 
 ## Phased delivery
 
@@ -271,10 +273,10 @@ Any future mutation API must use prepare/confirm/execute/audit transactions with
 - Enable narrowly validated output controls and procedures one at a time.
 - Keep configuration writes disabled until backup, checksum, read-back, recovery, and hardware-in-loop tests pass.
 
-### Separate restricted programs
+### Separate provider-development tracks
 
-- PATS/security: licensed authorized provider only; never ordinary tool/agent authority.
-- Firmware flashing: excluded under the current product boundary.
+- PATS/security: an authorized provider and supported-vehicle matrix are required; not currently implemented.
+- Firmware flashing: not currently implemented; no product-scope retirement is implied.
 
 ## Validation gates
 

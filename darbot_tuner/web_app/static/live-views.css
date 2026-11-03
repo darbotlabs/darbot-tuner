@@ -1,0 +1,781 @@
+/* Original, schema-bound instrument views. Color is presentation, not an alarm. */
+.live-view-shell {
+    --instrument-bg: #10161d;
+    --instrument-panel: #17212b;
+    --instrument-line: #31414f;
+    --instrument-text: #f1f5f8;
+    --instrument-muted: #b1bfcc;
+    --instrument-accent: #73d9ee;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 18px 0 24px;
+    padding: clamp(12px, 2vw, 24px);
+    border: 1px solid var(--instrument-line);
+    border-radius: 18px;
+    background: var(--instrument-bg);
+    color: var(--instrument-text);
+    font-family: var(--app-font);
+    color-scheme: dark;
+}
+
+.live-view-shell *,
+.live-view-shell *::before,
+.live-view-shell *::after {
+    box-sizing: border-box;
+}
+
+.live-view-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--instrument-line);
+}
+
+.live-view-toolbar > label {
+    display: grid;
+    flex: 1 1 180px;
+    gap: 7px;
+    min-width: 0;
+    color: var(--instrument-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+}
+
+.live-view-toolbar select,
+.live-view-toolbar button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #435767;
+    border-radius: 7px;
+    background: #1c2934;
+    color: var(--instrument-text);
+    font: 500 0.85rem var(--app-font);
+}
+
+.live-view-toolbar select {
+    width: 100%;
+    max-width: 100%;
+}
+
+.live-view-toolbar button {
+    cursor: pointer;
+}
+
+.live-view-toolbar button:hover:not(:disabled) {
+    border-color: var(--instrument-accent);
+    background: #243646;
+}
+
+.live-view-toolbar button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.live-view-shell :focus-visible {
+    outline: 2px solid var(--instrument-accent);
+    outline-offset: 4px;
+}
+
+.live-view-heading {
+    margin: 22px 0 14px;
+}
+
+.live-view-heading h3 {
+    margin: 0 0 8px;
+    color: var(--instrument-text);
+    font: 650 clamp(1.15rem, 2vw, 1.6rem) var(--app-font);
+    letter-spacing: -0.025em;
+}
+
+.live-view-heading p,
+.live-view-notice,
+.live-view-footer {
+    max-width: 100ch;
+    margin: 8px 0;
+    color: var(--instrument-muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.live-view-health {
+    margin: 14px 0;
+    padding: 10px 13px;
+    border: 1px solid var(--instrument-line);
+    border-radius: 6px;
+    background: #18222c;
+    color: #d6e0e8;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.live-channel-source,
+.live-stream-summary {
+    color: var(--instrument-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.live-channel-source {
+    display: block;
+    margin-top: 6px;
+}
+
+.live-view-stage {
+    --gauge-accent: #79ddf0;
+    --gauge-panel: #15212b;
+    --gauge-track: #3b505d;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    padding: clamp(10px, 1.6vw, 20px);
+    border: 1px solid var(--instrument-line);
+    border-radius: 14px;
+    background: linear-gradient(145deg, #18252e 0%, #0b1117 75%);
+}
+
+.live-view-gauges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: clamp(12px, 2vw, 28px);
+    min-width: 0;
+}
+
+.live-view-gauges:has(.live-view-center) {
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 0.65fr) minmax(0, 1fr);
+}
+
+.live-gauge {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 14px 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.live-gauge-label,
+.live-tile-label {
+    display: block;
+    color: #cfdae3;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+}
+
+.live-gauge-label {
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.live-gauge-face {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 360px;
+    flex: 0 0 auto;
+}
+
+.live-gauge-dial {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    overflow: visible;
+}
+
+.live-gauge-dial .gauge-track,
+.live-gauge-dial .gauge-fill,
+.live-gauge-dial .gauge-tick {
+    fill: none;
+}
+
+.live-gauge-dial .gauge-track {
+    stroke: var(--gauge-track);
+    stroke-width: 8;
+    stroke-linecap: round;
+}
+
+.live-gauge-dial .gauge-fill {
+    stroke: var(--gauge-accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+}
+
+.live-gauge-dial .gauge-tick {
+    stroke: #b3c2ce;
+    stroke-width: 1;
+}
+
+.live-gauge-dial .gauge-scale {
+    fill: #c4d2dd;
+    font: 16px var(--app-font);
+    text-anchor: middle;
+}
+
+.live-gauge-dial .gauge-scale:last-of-type {
+    text-anchor: end;
+}
+
+.live-gauge-reading {
+    position: absolute;
+    top: 44%;
+    left: 10%;
+    right: 10%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.live-value {
+    color: var(--instrument-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.live-gauge-reading .live-value {
+    font-size: 1.8rem;
+    font-size: clamp(1.4rem, 19cqw, 4rem);
+}
+
+.live-gauge-reading .live-unit {
+    font-size: clamp(0.65rem, 4.5cqw, 0.78rem);
+}
+
+.live-unit {
+    color: var(--instrument-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.live-sample-status {
+    display: block;
+    margin-top: 8px;
+    color: var(--instrument-muted);
+    font-size: 0.7rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.live-gauge > .live-sample-status {
+    max-width: 34ch;
+}
+
+.live-view-center {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 20px 10px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.live-view-center h4 {
+    margin: 0;
+    color: var(--gauge-accent);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.live-view-center p {
+    margin: 0;
+    color: var(--instrument-muted);
+    font-size: 0.75rem;
+    line-height: 1.55;
+}
+
+.live-view-center > small {
+    color: var(--instrument-muted);
+    font-size: 0.65rem;
+    line-height: 1.55;
+    letter-spacing: 0.04em;
+}
+
+.live-view-center .live-value {
+    display: block;
+    font-size: clamp(1.8rem, 3vw, 3.2rem);
+}
+
+.live-view-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 10px;
+    min-width: 0;
+}
+
+.live-view-auxiliary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.live-view-auxiliary .live-tile {
+    padding: 12px 16px;
+}
+
+.live-tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #354653;
+    border-radius: 9px;
+    background: var(--gauge-panel);
+}
+
+.live-tile-reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px 8px;
+    margin: 12px 0 2px;
+}
+
+.live-tile-reading .live-value {
+    font-size: clamp(1.55rem, 2.4vw, 2.2rem);
+}
+
+.live-tile .live-sample-status {
+    flex: 1;
+}
+
+.live-history {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    margin-top: 10px;
+    color: var(--gauge-accent);
+}
+
+.live-history:empty {
+    display: none;
+}
+
+.live-history svg {
+    display: block;
+    width: 100%;
+    max-width: 140px;
+    max-height: 30px;
+    aspect-ratio: 14 / 3;
+    overflow: visible;
+}
+
+.live-history small {
+    color: var(--instrument-muted);
+    font-size: 0.65rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.live-gauge .live-history {
+    justify-items: center;
+}
+
+.live-source {
+    width: 100%;
+    margin-top: 10px;
+    color: var(--instrument-muted);
+    font-size: 0.65rem;
+    text-align: left;
+}
+
+.live-source summary {
+    padding: 2px 0;
+    color: #b8cbd9;
+    font: 500 0.65rem var(--app-font);
+}
+
+.live-source summary:hover {
+    color: var(--instrument-text);
+    background: transparent;
+}
+
+.live-source code {
+    display: block;
+    margin-top: 7px;
+    color: #c5d4df;
+    font: 0.65rem/1.6 var(--app-font);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.live-view-stage [data-state="unavailable"] .live-value,
+.live-view-stage [data-state="unsupported"] .live-value,
+.live-view-stage [data-state="no_data"] .live-value,
+.live-view-stage [data-state="error"] .live-value,
+.live-view-stage [data-state="stale"] .live-value {
+    color: #9bafbd;
+}
+
+.live-view-stage [data-state="unavailable"] .gauge-fill,
+.live-view-stage [data-state="unsupported"] .gauge-fill,
+.live-view-stage [data-state="no_data"] .gauge-fill,
+.live-view-stage [data-state="error"] .gauge-fill,
+.live-view-stage [data-state="stale"] .gauge-fill {
+    visibility: hidden;
+}
+
+.live-view-stage [data-state="stale"] .live-sample-status {
+    color: #edc989;
+}
+
+.live-widget-picker {
+    margin-top: 16px;
+    border: 1px solid var(--instrument-line);
+    border-radius: 8px;
+    background: #15212b;
+}
+
+.live-widget-picker > summary {
+    padding: 13px 15px;
+    color: #dbe6ee;
+    font: 600 0.8rem var(--app-font);
+}
+
+.live-widget-picker > summary:hover {
+    border-radius: 8px;
+    background: #20303e;
+}
+
+.live-widget-picker > p {
+    margin: 0;
+    padding: 0 16px 12px;
+    color: var(--instrument-muted);
+    font-size: 0.75rem;
+    line-height: 1.6;
+}
+
+.live-widget-picker > button {
+    min-height: 38px;
+    margin: 4px 16px 16px;
+    padding: 8px 12px;
+    border: 1px solid #435767;
+    border-radius: 6px;
+    background: #1c2934;
+    color: var(--instrument-text);
+    font: 500 0.75rem var(--app-font);
+    cursor: pointer;
+}
+
+.live-widget-picker > button:hover {
+    border-color: var(--instrument-accent);
+    background: #243646;
+}
+
+.live-widget-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 8px 16px;
+    padding: 8px 16px 16px;
+}
+
+.live-widget-options label {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    gap: 3px 8px;
+    min-width: 0;
+    color: #cfdae3;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.live-widget-options label > span {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.live-widget-options label > small {
+    grid-column: 2;
+    grid-row: 2;
+    color: var(--instrument-muted);
+    font: 0.65rem/1.5 var(--app-font);
+    overflow-wrap: anywhere;
+}
+
+.live-widget-options input[type="checkbox"] {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--instrument-accent);
+}
+
+.live-view-footer {
+    margin-top: 14px;
+    font-size: 0.7rem;
+}
+
+/* Theme changes never imply that a measurement crossed a safety threshold. */
+.live-view-stage[data-theme="sport"] {
+    --gauge-accent: #ffb16c;
+    --gauge-panel: #211e1c;
+    --gauge-track: #51463c;
+    background: linear-gradient(145deg, #2a221c, #111416 75%);
+}
+
+.live-view-stage[data-theme="classic"] {
+    --gauge-accent: #ece4cb;
+    --gauge-panel: #202422;
+    --gauge-track: #4b554f;
+    background: #121816;
+}
+
+.live-view-stage[data-theme="classic"] .live-gauge {
+    border-color: #53625a;
+    background: #1a2420;
+}
+
+.live-view-stage[data-theme="minimalist"] {
+    --gauge-accent: #d0dce4;
+    --gauge-panel: #182028;
+    --gauge-track: #40505c;
+    background: #10171d;
+}
+
+.live-view-stage[data-theme="minimalist"] .live-tile,
+.live-view-stage[data-theme="minimalist"] .live-gauge {
+    border-radius: 3px;
+}
+
+.live-view-stage[data-layout="tiles"] .live-gauge {
+    border-color: var(--instrument-line);
+    background: var(--gauge-panel);
+}
+
+.live-view-stage[data-layout="tiles"] .live-view-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+
+.live-view-stage[data-layout="strip"] .live-view-gauges {
+    max-width: 950px;
+    width: 100%;
+    justify-self: center;
+}
+
+.live-view-stage[data-layout="strip"] .live-view-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+}
+
+.live-view-stage[data-layout="strip"] .live-tile {
+    padding: 12px;
+    border-radius: 4px;
+}
+
+.live-view-stage[data-layout="compact"] {
+    gap: 10px;
+    padding: 10px;
+}
+
+.live-view-stage[data-layout="compact"] .live-gauge-face {
+    max-width: 240px;
+}
+
+.live-view-stage[data-layout="compact"] .live-view-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+    gap: 7px;
+}
+
+.live-view-stage[data-layout="compact"] .live-tile {
+    padding: 11px;
+}
+
+.live-view-stage[data-layout="compact"] .live-tile-reading .live-value {
+    font-size: 1.65rem;
+}
+
+.live-view-shell:fullscreen,
+.live-view-shell.is-expanded {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    padding: clamp(16px, 3vw, 42px);
+    border: 0;
+    border-radius: 0;
+}
+
+.live-view-shell.is-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+}
+
+.live-view-shell.is-expanded .live-view-toolbar {
+    padding-bottom: 8px;
+    gap: 8px;
+}
+
+.live-view-shell.is-expanded .live-view-toolbar > label {
+    gap: 3px;
+}
+
+.live-view-shell.is-expanded .live-view-health {
+    margin: 8px 0;
+    padding: 5px 10px;
+}
+
+@media (max-height: 760px) and (min-width: 600px) {
+    .live-view-shell.is-expanded {
+        padding: 10px 16px;
+    }
+
+    .is-expanded .live-view-stage {
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .is-expanded .live-view-gauges:has(.live-view-center) {
+        grid-template-columns: minmax(0, 1fr) minmax(100px, 0.65fr) minmax(0, 1fr);
+    }
+
+    .is-expanded .live-view-center {
+        grid-column: auto;
+        grid-row: auto;
+        border: 0;
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .is-expanded .live-view-center > small {
+        display: none;
+    }
+
+    .is-expanded .live-gauge {
+        padding: 4px;
+    }
+
+    .is-expanded .live-gauge-label {
+        margin-bottom: 2px;
+    }
+
+    .is-expanded .live-gauge-face {
+        width: min(100%, 45vh);
+    }
+
+    .is-expanded .live-tile,
+    .is-expanded .live-view-auxiliary .live-tile {
+        padding: 6px 10px;
+    }
+
+    .is-expanded .live-tile-reading {
+        margin: 3px 0 0;
+    }
+
+    .is-expanded .live-tile-reading .live-value {
+        font-size: 1.3rem;
+    }
+
+    .is-expanded .live-sample-status {
+        display: block;
+        max-width: 100%;
+        margin-top: 3px;
+        white-space: normal;
+    }
+
+}
+
+.live-view-shell::backdrop {
+    background: #10161d;
+}
+
+@media (max-width: 1100px) {
+    .live-view-gauges:has(.live-view-center) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .live-view-center {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        gap: 7px;
+        padding: 12px;
+        border-bottom: 1px solid var(--instrument-line);
+    }
+
+    .live-view-center .live-value {
+        font-size: 2rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .live-view-auxiliary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .live-view-shell {
+        padding: 12px;
+        border-radius: 12px;
+    }
+
+    .live-view-toolbar {
+        gap: 10px;
+    }
+
+    .live-view-toolbar > label {
+        flex-basis: 160px;
+    }
+
+    .live-view-gauges {
+        gap: 8px;
+    }
+
+    .live-gauge {
+        padding: 12px 4px;
+    }
+
+    .live-view-stage,
+    .live-view-tiles {
+        gap: 8px;
+    }
+
+    .live-tile {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 440px) {
+    .live-view-toolbar > label {
+        flex-basis: 100%;
+    }
+
+    .live-view-toolbar button {
+        flex: 1 1 auto;
+    }
+
+    .live-view-gauges,
+    .live-view-gauges:has(.live-view-center) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .live-gauge-face {
+        max-width: 260px;
+    }
+
+    .live-view-tiles,
+    .live-view-stage[data-layout="tiles"] .live-view-tiles,
+    .live-view-stage[data-layout="strip"] .live-view-tiles,
+    .live-view-stage[data-layout="compact"] .live-view-tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

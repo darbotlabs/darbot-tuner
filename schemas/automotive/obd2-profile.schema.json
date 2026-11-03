@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/obd2-profile.schema.json",
+  "title": "OBD-II controller and capability profile",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.obd2-profile/1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "manufacturer": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "controller_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "calibration_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "transport": {
+      "$ref": "common.schema.json#/$defs/transport"
+    },
+    "generic_services": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "0A"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "supported_pid_blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "enum": [
+              "01",
+              "02",
+              "03",
+              "04",
+              "05",
+              "06",
+              "07",
+              "08",
+              "09",
+              "0A"
+            ]
+          },
+          "base_pid": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 224,
+            "multipleOf": 32
+          },
+          "bitmap_hex": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{8}$"
+          }
+        },
+        "required": [
+          "service",
+          "base_pid",
+          "bitmap_hex"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "enhanced_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "manufacturer_namespace": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "service": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{2}$"
+          },
+          "request_definition_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decoder_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "access": {
+            "enum": [
+              "diagnose",
+              "vehicle_write"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "manufacturer_namespace",
+          "service",
+          "request_definition_ref",
+          "decoder_ref",
+          "access"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "discovery_verified": {
+      "type": "boolean"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/capability"
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "manufacturer",
+    "controller_ids",
+    "calibration_ids",
+    "transport",
+    "generic_services",
+    "supported_pid_blocks",
+    "enhanced_definitions",
+    "discovery_verified",
+    "capabilities",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

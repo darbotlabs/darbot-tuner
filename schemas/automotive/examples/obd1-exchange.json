@@ -1,0 +1,26 @@
+{
+  "schema_version": "darbot-tuner.obd1-exchange/1.0",
+  "profile_id": "obd1.ford.eec_iv.unverified",
+  "command_id": "fixture:read-codes",
+  "module_id": "pcm",
+  "observed_at": "2026-11-01T00:00:00Z",
+  "transport": {
+    "kind": "simulation",
+    "protocol": "obd1_fixture",
+    "interface_id": "simulation:obd1",
+    "timestamp_origin": "synthetic"
+  },
+  "request": {
+    "raw_hex": ""
+  },
+  "response": {
+    "status": "unavailable",
+    "decoded": null,
+    "reason": "Profile has no validated decoder."
+  },
+  "provenance": {
+    "kind": "simulated",
+    "source": "offline fixture",
+    "validated_against_vehicle": false
+  }
+}

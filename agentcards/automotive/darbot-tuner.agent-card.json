@@ -1,0 +1,32 @@
+{
+  "kind": "CopilotStudioAgentCard",
+  "schemaVersion": "3.1",
+  "id": "dev.darbot.tuner.observer",
+  "name": "Darbot Tuner — OBD-BOT",
+  "description": "Automotive observation and continuous-inference contract for Darbot Tuner. Describes requirements and companion schemas; does not assert installed sensor adapters, GPU models, or control implementations.",
+  "language": "en-US",
+  "instructions": "Inspect the declared vehicle profile, stream provenance, data freshness, and capability availability. Load only manifests admitted by the host. Explain unknown or unsupported data as unknown or unsupported. Recorded and simulated sources retain their identity. The host runtime owns acquisition, shared buffers, graph execution, and any authorized vehicle control gateway.",
+  "requires": {
+    "darbot.automotive.contract": "1.0",
+    "darbot.mxc.admission": "1.0"
+  },
+  "tools": [],
+  "topics": [],
+  "knowledge": [],
+  "triggers": [],
+  "metadata": {
+    "product": "Darbot Tuner",
+    "platform": "OBD-BOT",
+    "status": "definition_only",
+    "workspaceMap": "../../docs/obd-bot/WORKSPACE.md",
+    "nativeParityLedger": "../../docs/obd-bot/BURN_DOWN.md",
+    "nativeCapabilityEndpoint": "/api/v1/capabilities",
+    "capabilityEndpointScope": "The running native loopback host only; this card is not an MCP server or a provider implementation.",
+    "authority": "observe",
+    "automotiveCompanion": "../../schemas/automotive/examples/automotive-agent-card.json",
+    "executionManifest": "../../schemas/automotive/examples/stream-manifest.json",
+    "obd1Schema": "../../schemas/automotive/obd1-profile.schema.json",
+    "obd2Schema": "../../schemas/automotive/obd2-profile.schema.json",
+    "nativeSnapshotSchemaVersion": "2.0"
+  }
+}

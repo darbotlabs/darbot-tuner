@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ac3.one/schemas/automotive/1.0/agent-card.schema.json",
+  "title": "Automotive companion agent card (not AC3 root replacement)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "darbot-tuner.automotive-agent-card/1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amp_manifest_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ac3_card_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stream_manifest_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minProperties": 1
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/capability"
+      },
+      "minItems": 1
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+          },
+          "operation": {
+            "enum": [
+              "inspect",
+              "validate",
+              "load",
+              "start",
+              "stop",
+              "record",
+              "replay"
+            ]
+          },
+          "endpoint_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "availability": {
+            "enum": [
+              "available",
+              "unavailable",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "operation",
+          "endpoint_ref",
+          "availability"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "$ref": "common.schema.json#/$defs/provenance"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "amp_manifest_ref",
+    "ac3_card_ref",
+    "stream_manifest_ref",
+    "requires",
+    "capabilities",
+    "tools",
+    "provenance"
+  ],
+  "additionalProperties": false
+}

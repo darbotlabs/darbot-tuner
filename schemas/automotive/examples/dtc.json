@@ -1,0 +1,15 @@
+{
+  "encoding": "sae_j2012_2byte",
+  "code": "P0300",
+  "raw_hex": "0300",
+  "system_bits": 0,
+  "first_digit_bits": 0,
+  "status": "stored",
+  "description": null,
+  "module_id": "pcm",
+  "provenance": {
+    "kind": "simulated",
+    "source": "offline fixture",
+    "validated_against_vehicle": false
+  }
+}

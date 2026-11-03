@@ -1,0 +1,14 @@
+{
+  "$schema": "./fobd.participant-join.schema.json",
+  "schemaVersion": "1.0.0",
+  "worldSlug": "fobd",
+  "participantId": "example-observer-not-enrolled",
+  "kind": "automotive-agent",
+  "readiness": "not-ready",
+  "capabilities": ["world.observe", "prediction.events.publish"],
+  "sourceOrigin": "synthetic",
+  "action": "declare-readiness-only",
+  "cellularWake": false,
+  "realVehicleControl": false,
+  "profileRef": null
+}

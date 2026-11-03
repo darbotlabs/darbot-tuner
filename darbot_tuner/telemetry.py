@@ -53,10 +53,13 @@ class TelemetryService:
 
     def _obd_snapshot(self, profile):
         if not self.tuner.is_connected:
-            return self._unavailable(
-                "No validated python-OBD vehicle connection",
+            connection = self.tuner.connection_info()
+            payload = self._unavailable(
+                connection.get("error") or "No validated python-OBD vehicle connection",
                 provider="python-obd",
             )
+            payload["connection"] = connection
+            return payload
         # A full profile reports the complete supported-command inventory while
         # sampling the bounded live set. Querying every PID in one request can
         # overrun an adapter and turn discovery into a transport reset.

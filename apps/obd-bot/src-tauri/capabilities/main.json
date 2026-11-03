@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The dashboard uses same-origin loopback HTTP and receives no privileged native IPC permissions.",
+  "windows": ["main"],
+  "permissions": []
+}

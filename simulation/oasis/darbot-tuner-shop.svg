@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1020" viewBox="0 0 1440 1020">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#173142" stroke-width=".6"/></pattern>
+    <pattern id="checks" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#effaff"/><path d="M0 0H10V10H0zM10 10H20V20H10z" fill="#18232e"/></pattern>
+    <linearGradient id="glass"><stop stop-color="#193b50"/><stop offset="1" stop-color="#0c1725"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4"/></filter>
+    <g id="car"><rect x="-16" y="-31" width="32" height="62" rx="7" fill="currentColor"/><rect x="-12" y="-12" width="24" height="26" rx="4" fill="#0b1c28"/><path d="M-11-16H11M-11 19H11" stroke="#b8f8ff" stroke-width="3"/><path d="M-19-21V-7M19-21V-7M-19 10V24M19 10V24" stroke="#060d14" stroke-width="6"/></g>
+  </defs>
+  <rect width="1440" height="1020" fill="#08121c"/>
+  <rect x="40" y="140" width="1360" height="744" rx="20" fill="#0c1c28"/>
+  <rect x="40" y="140" width="1360" height="744" rx="20" fill="url(#grid)"/>
+  <text x="56" y="60" fill="#39e9df" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="5">OBD-BOT PLATFORM / OASIS PLANET</text>
+  <text x="52" y="110" fill="#edf8ff" font-family="Segoe UI,Arial,sans-serif" font-size="48" font-weight="800">DARBOT TUNER</text>
+  <text x="1385" y="63" text-anchor="end" fill="#aac2d2" font-family="Segoe UI,Arial,sans-serif" font-size="16">WORKSHOP + PROVING GROUND</text>
+  <rect x="1116" y="83" width="267" height="31" rx="15" fill="#1f2c34"/>
+  <text x="1249" y="104" text-anchor="middle" fill="#ffc777" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="700">DESIGN / WORLD BINDING PENDING</text>
+  <!-- Proving loop: coarse design coordinates, no implied physical scale -->
+  <path d="M174 458V716Q174 798 267 798H1158Q1271 798 1271 690V451Q1271 382 1188 382H824L751 458Z" fill="none" stroke="#050c13" stroke-width="91" stroke-linejoin="round"/>
+  <path d="M174 458V716Q174 798 267 798H1158Q1271 798 1271 690V451Q1271 382 1188 382H824L751 458Z" fill="none" stroke="#26343e" stroke-width="78" stroke-linejoin="round"/>
+  <path d="M174 458V716Q174 798 267 798H1158Q1271 798 1271 690V451Q1271 382 1188 382H824L751 458Z" fill="none" stroke="#f3f7e6" stroke-width="2" stroke-dasharray="23 19" stroke-linejoin="round"/>
+  <path d="M218 719Q218 751 268 751H1160" fill="none" stroke="#38e8e1" stroke-width="4"/>
+  <text x="680" y="828" text-anchor="middle" fill="#94b5c8" font-family="Segoe UI,Arial,sans-serif" font-size="13" letter-spacing="4">LONG STRAIGHT / BRAKING + THERMAL SCENARIOS</text>
+  <rect x="400" y="420" width="33" height="77" fill="url(#checks)"/>
+  <!-- Shop compound -->
+  <rect x="126" y="193" width="402" height="210" rx="7" fill="#172e3c" stroke="#38e8e1" stroke-width="3"/>
+  <rect x="126" y="193" width="402" height="47" rx="5" fill="#233e50"/>
+  <text x="326" y="224" text-anchor="middle" fill="#e9ffff" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="800" letter-spacing="2">DARBOT TUNER</text>
+  <rect x="145" y="252" width="172" height="133" fill="url(#glass)" stroke="#476d7a"/>
+  <rect x="335" y="252" width="172" height="133" fill="url(#glass)" stroke="#476d7a"/>
+  <path d="M153 270H309M153 283H309M343 270H499M343 283H499" stroke="#41606e"/>
+  <rect x="198" y="343" width="65" height="11" rx="3" fill="#a4bbc1"/>
+  <rect x="198" y="303" width="65" height="11" rx="3" fill="#a4bbc1"/>
+  <use href="#car" transform="translate(232 325)" color="#ffc56d"/>
+  <use href="#car" transform="translate(421 325)" color="#a98bff"/>
+  <path d="M183 293V366M281 293V366" stroke="#ffc56d" stroke-width="6"/>
+  <rect x="475" y="343" width="23" height="27" fill="#38e8e1"/>
+  <text x="231" y="397" text-anchor="middle" fill="#c3d9e4" font-family="Segoe UI,Arial,sans-serif" font-size="12">DYNO / CALIBRATION</text>
+  <text x="421" y="397" text-anchor="middle" fill="#c3d9e4" font-family="Segoe UI,Arial,sans-serif" font-size="12">OBD I + II DIAGNOSTICS</text>
+  <!-- Stream lab -->
+  <rect x="551" y="193" width="236" height="171" rx="7" fill="#192b3d" stroke="#a98bff" stroke-width="2"/>
+  <text x="669" y="222" text-anchor="middle" fill="#d9caff" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="700">STREAM LAB</text>
+  <rect x="572" y="242" width="83" height="80" rx="3" fill="#0b1624" stroke="#62779f"/>
+  <rect x="682" y="242" width="83" height="80" rx="3" fill="#0b1624" stroke="#62779f"/>
+  <path d="M583 256H643M583 270H643M583 284H643M693 256H753M693 270H753M693 284H753" stroke="#38e8e1" stroke-width="3"/>
+  <text x="613" y="311" text-anchor="middle" fill="#c0d4ed" font-family="Segoe UI,Arial,sans-serif" font-size="12">MXC / 8 GiB</text>
+  <text x="723" y="311" text-anchor="middle" fill="#c0d4ed" font-family="Segoe UI,Arial,sans-serif" font-size="12">MXC / 8 GiB</text>
+  <text x="669" y="345" text-anchor="middle" fill="#a9bfce" font-family="Segoe UI,Arial,sans-serif" font-size="12">SYNTHETIC TELEMETRY DISPLAY</text>
+  <!-- Showcase -->
+  <rect x="813" y="193" width="360" height="161" rx="7" fill="#172c36" stroke="#4a7987" stroke-width="2"/>
+  <text x="994" y="222" text-anchor="middle" fill="#b9f9f4" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="700">DARBOT ONBOARD</text>
+  <use href="#car" transform="translate(873 284)" color="#38e8e1"/>
+  <use href="#car" transform="translate(992 284)" color="#a98bff"/>
+  <use href="#car" transform="translate(1110 284)" color="#ffc56d"/>
+  <text x="994" y="341" text-anchor="middle" fill="#9fb9c9" font-family="Segoe UI,Arial,sans-serif" font-size="12">STYLIZED VEHICLES / CAPABILITY CARDS</text>
+  <!-- Slalom -->
+  <rect x="299" y="538" width="405" height="126" rx="12" fill="#182c37" stroke="#375465"/>
+  <path d="M319 610Q357 543 399 610T479 610T559 610T639 610" fill="none" stroke="#a98bff" stroke-width="2" stroke-dasharray="7 8"/>
+  <g fill="#ff9f51" stroke="#ffe5b2" stroke-width="1"><path d="M355 558l-7 15h14zM435 627l-7 15h14zM515 558l-7 15h14zM595 627l-7 15h14z"/></g>
+  <text x="502" y="686" text-anchor="middle" fill="#b9a4ed" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="3">SLALOM / STEERING RESPONSE</text>
+  <!-- Skidpad -->
+  <circle cx="1010" cy="580" r="123" fill="#172b36" stroke="#38586a" stroke-width="2"/>
+  <circle cx="1010" cy="580" r="89" fill="none" stroke="#5a7786" stroke-width="2" stroke-dasharray="15 11"/>
+  <circle cx="1010" cy="580" r="45" fill="none" stroke="#38e8e1" stroke-width="2"/>
+  <path d="M982 580h56M1010 552v56" stroke="#38e8e1" stroke-width="1"/>
+  <text x="1010" y="724" text-anchor="middle" fill="#88dcd8" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="3">SKIDPAD / YAW + IMU</text>
+  <use href="#car" transform="translate(1092 514) rotate(38)" color="#38e8e1"/>
+  <!-- Legend -->
+  <text x="56" y="924" fill="#e6f5ff" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="700">A WORKSHOP FOR CONTINUOUS OBSERVATION</text>
+  <text x="56" y="954" fill="#91aebb" font-family="Segoe UI,Arial,sans-serif" font-size="15">Diagnostic bays · Parallel runtime lab · Vehicle showcase · Test scenarios · Timestamped data capture</text>
+  <text x="56" y="989" fill="#687f90" font-family="Segoe UI,Arial,sans-serif" font-size="13">Concept blueprint. Live placement, terrain, piece budget and physics are unvalidated. Vehicle visuals are stylized, not measured OEM digital twins.</text>
+</svg>

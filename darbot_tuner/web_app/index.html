@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Darbot Tuner</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="static/style.css">
+    <link rel="stylesheet" href="static/live-views.css">
+    <link rel="stylesheet" href="static/drive-mode-views.css">
+    <link rel="stylesheet" href="static/native-workflows.css">
+    <link rel="stylesheet" href="static/viewport-cards.css">
+    <link rel="stylesheet" href="static/mode-scenes.css">
     <style>
         /* Inject enhanced live data styles */
         .live-data-header {
@@ -24,7 +25,7 @@
 
         .gauge-row {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
             gap: 1.5rem;
             margin-bottom: 1.5rem;
         }
@@ -44,7 +45,7 @@
             color: var(--primary-neon);
             margin: 0.5rem 0;
             text-shadow: 0 0 15px currentColor;
-            font-family: 'Courier New', monospace;
+            font-family: var(--app-font);
         }
 
         .gauge-display.high { color: var(--error); animation: pulse-red 1s infinite; }
@@ -75,29 +76,38 @@
 <body>
     <div id="app">
         <nav id="nav-pane">
-            <div class="title">DARBoT TUNER</div>
+            <div class="title">Darbot Tuner</div>
+            <p id="runtime-status" role="status">Identifying the local service runtime...</p>
             <ul>
-                <li data-page="dashboard" data-icon="🏠" class="active">Dashboard</li>
-                <li data-page="live-data" data-icon="📊">Live Data</li>
-                <li data-page="diagnostics" data-icon="🛠️">Diagnostics</li>
-                <li data-page="fobd" data-icon="🚙">Ford OBD (fobd)</li>
-                <li data-page="commands" data-icon="💻">Commands</li>
-                <li data-page="canbus" data-icon="🚌">CAN Bus</li>
-                <li data-page="telemetry-summary" data-icon="📋">Telemetry Summary</li>
-                <li data-page="settings" data-icon="⚙️">Settings</li>
+                <li data-page="dashboard" class="active">Dashboard</li>
+                <li data-page="live-data">Live Data</li>
+                <li data-page="diagnostics">Diagnostics</li>
+                <li data-page="recordings">Recordings</li>
+                <li data-page="external-tools">External Tools</li>
+                <li data-page="holley">Holley Transport</li>
+                <li data-page="fobd">Ford OBD (fobd)</li>
+                <li data-page="commands">Commands</li>
+                <li data-page="canbus">CAN Bus</li>
+                <li data-page="telemetry-summary">Telemetry Summary</li>
+                <li data-page="settings">Settings</li>
             </ul>
-            <div id="status">● Disconnected</div>
+            <div id="status">Disconnected</div>
         </nav>
         <main id="page-frame">
+            <aside id="presentation-context" class="presentation-context" aria-label="Telemetry presentation mode">
+                <strong id="presentation-mode">Live observations</strong>
+                <span id="presentation-detail">Adapter connectivity and sample availability are reported separately.</span>
+                <button id="return-to-live" type="button" hidden>Return to live</button>
+            </aside>
 
             <section id="dashboard" class="page active">
                 <div class="connection-panel">
-                    <h2>OBD-II Connection</h2>
+                    <h2>Adapter &amp; vehicle connection</h2>
                     <div class="connection-controls">
-                        <select id="bluetooth-devices">
+                        <select id="bluetooth-devices" aria-label="Paired serial adapter">
                             <option value="">Detecting paired serial adapters...</option>
                         </select>
-                        <button id="scan-btn">Scan for Devices</button>
+                        <button id="scan-btn">Discover adapters</button>
                         <button id="connect-btn">Connect</button>
                         <button id="disconnect-btn">Disconnect</button>
                     </div>
@@ -108,6 +118,9 @@
                 </div>
 
                 <div class="dashboard-overview">
+                    <section id="dashboard-live-view" aria-label="Dashboard live viewport"></section>
+                    <details class="task-sensor-layouts">
+                        <summary>Task-specific sensor layouts</summary>
                     <div class="dashboard-profile-bar">
                         <div>
                             <label for="dashboard-profile">Dashboard layout</label>
@@ -124,11 +137,12 @@
                     </div>
 
                     <div id="profile-sensor-grid" class="sensor-widget-grid" aria-live="polite"></div>
+                    </details>
 
                     <section class="telemetry-logging-card" aria-labelledby="logging-title">
                         <div>
                             <h3 id="logging-title">Vehicle data logging</h3>
-                            <p>Writes real canonical snapshots as JSONL on this computer. Logging remains read-only.</p>
+                            <p id="logging-description">Writes real canonical snapshots as JSONL on this computer. Logging remains read-only.</p>
                         </div>
                         <div class="logging-controls">
                             <label for="logging-profile">Coverage</label>
@@ -141,12 +155,12 @@
                             <button id="logging-start">Start logging</button>
                             <button id="logging-stop" disabled>Stop logging</button>
                         </div>
-                        <output id="logging-status" class="logging-status">Logger status is loading…</output>
+                        <output id="logging-status" class="logging-status">Logger status is loading...</output>
                     </section>
 
                     <details class="stream-inventory" open>
-                        <summary>All datastreams and sensor paths</summary>
-                        <p>Observed samples, provider errors, and supported commands are shown. A full refresh reads the bounded live PID set and refreshes the supported-command inventory.</p>
+                        <summary>Providers, observations &amp; signal inventory</summary>
+                        <p id="inventory-description">Observed samples, provider errors, and supported commands are shown. A full refresh reads the bounded live PID set and refreshes the supported-command inventory.</p>
                         <div id="stream-status-grid" class="stream-status-grid"></div>
                         <div class="inventory-controls">
                             <label for="sensor-stream-filter">Stream</label>
@@ -166,9 +180,10 @@
                     </details>
 
                     <div class="command-bar">
-                        <input type="text" id="quick-command" placeholder="Enter a read-only OBD command...">
-                        <button id="send-command-btn">Send read-only query</button>
+                        <input type="text" id="quick-command" placeholder="Enter a registered read command...">
+                        <button id="send-command-btn">Request observation</button>
                     </div>
+                    <pre id="quick-command-output" class="operation-output" aria-live="polite">No read command has been requested.</pre>
                 </div>
 
                 <!-- Quick Tools Access -->
@@ -181,53 +196,247 @@
                         </button>
                         <button class="tool-card" data-tool="fobd">
                             <h4>Ford OBD (fobd)</h4>
-                            <p>Native capability and topology status</p>
+                            <p>Provider capability and shared OBD-II coverage</p>
                         </button>
                         <button class="tool-card" data-tool="canbus">
                             <h4>CAN Bus</h4>
-                            <p>Read-only interface discovery</p>
+                            <p>Read-only interface discovery and monitoring</p>
                         </button>
                         <button class="tool-card" data-tool="telemetry-summary">
                             <h4>Telemetry Summary</h4>
                             <p>Observed facts without fake diagnosis</p>
+                        </button>
+                        <button class="tool-card" data-tool="external-tools">
+                            <h4>External Tools</h4>
+                            <p>Reference applications and runtime capability status</p>
+                        </button>
+                        <button class="tool-card" data-tool="holley">
+                            <h4>Holley Transport</h4>
+                            <p>Transport baseline and presentation references</p>
                         </button>
                     </div>
                 </div>
             </section>
 
             <section id="live-data" class="page">
+                <section id="live-data-view" aria-label="Live Data viewport"></section>
+                <h3 id="raw-samples-heading">OBD-II observations (display units)</h3>
                 <table id="live-data-grid">
                     <thead>
-                        <tr><th>PID</th><th>Value</th><th>Units</th><th>Last Updated</th></tr>
+                        <tr><th>Compatibility command</th><th>Value</th><th>Units</th><th>Observed at</th></tr>
                     </thead>
                     <tbody></tbody>
                 </table>
+                <details id="native-observations-panel" class="native-panel" data-native-only hidden>
+                    <summary>Native signal definitions &amp; observations</summary>
+                    <p>A definition identifies a signal; an observation is one timestamped value with its own quality and source. Presentation presets do not establish vehicle support.</p>
+                    <p id="native-observations-status" role="status">No semantic snapshot has been received.</p>
+                    <div class="native-table-scroll">
+                        <table id="native-observations-table">
+                            <thead><tr><th>Signal definition</th><th>Observation</th><th>Quality / availability</th><th>Observed at</th><th>Source / module</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </details>
             </section>
             <section id="diagnostics" class="page">
+                <h2>Vehicle Diagnostics</h2>
+                <p id="diagnostics-description">Read-only diagnostic queries. Partial results, unavailable fields, and query errors remain visible.</p>
+                <p id="diagnostics-native-availability" class="workflow-status">Checking native structured diagnostic availability...</p>
+                <div class="button-container">
+                    <button id="read-codes" type="button">Read trouble codes</button>
+                </div>
+                <p id="diagnostics-status" class="workflow-status" role="status">No diagnostic query has been requested.</p>
+                <div id="native-diagnostics-panel" data-native-only hidden>
+                    <p id="diagnostics-connection">No native diagnostic report has been read.</p>
+                    <div class="native-diagnostic-grid">
+                        <section class="native-panel" aria-labelledby="diagnostic-vehicle-heading">
+                            <h3 id="diagnostic-vehicle-heading">Vehicle identity</h3>
+                            <dl id="diagnostics-vehicle" class="native-facts"><dt>Identity</dt><dd>Not requested</dd></dl>
+                        </section>
+                        <section class="native-panel" aria-labelledby="diagnostic-readiness-heading">
+                            <h3 id="diagnostic-readiness-heading">Emissions readiness</h3>
+                            <p id="diagnostics-readiness-state">Not requested</p>
+                            <dl id="diagnostics-readiness" class="native-facts"></dl>
+                            <div id="diagnostics-monitors"></div>
+                        </section>
+                    </div>
+                    <div id="diagnostics-dtc-categories" class="native-dtc-grid"></div>
+                    <section class="native-panel" aria-labelledby="diagnostic-errors-heading">
+                        <h3 id="diagnostic-errors-heading">Query errors &amp; unsupported fields</h3>
+                        <div id="diagnostics-errors">No report has been requested.</div>
+                    </section>
+                </div>
                 <div class="diag-container">
-                    <div class="dtc-list"></div>
+                    <div class="dtc-list">
+                        <h3 id="diagnostic-response-heading">Trouble-code response</h3>
+                        <pre id="dtc-output" class="operation-output" aria-live="polite">No trouble-code query has been requested.</pre>
+                    </div>
                     <div class="dtc-detail">
-                        <button id="clear-codes" disabled title="Darbot Tuner is running in read-only mode">Clear Codes (read-only mode)</button>
+                        <p id="clear-codes-reason">Clearing codes changes vehicle state and may reset emissions readiness monitors. Save any diagnostic information first.</p>
+                        <button id="clear-codes" type="button" class="vehicle-write">Clear trouble codes...</button>
                     </div>
                 </div>
             </section>
+            <section id="recordings" class="page">
+                <h2>Recorded sessions</h2>
+                <p>Browse native recordings, inspect stored snapshots, or export their observations as CSV. Seeking never queries the adapter or interpolates missing samples.</p>
+                <p id="recordings-availability" class="workflow-status" role="status">Checking native recording availability...</p>
+                <div id="native-recordings-panel" data-native-only hidden>
+                    <div class="recording-browser native-panel">
+                        <label for="recording-session">Recording</label>
+                        <select id="recording-session" disabled><option value="">No recordings loaded</option></select>
+                        <div class="workflow-actions">
+                            <button id="recordings-refresh" type="button">Refresh recordings</button>
+                            <button id="recordings-load" type="button" disabled>Load recorded session</button>
+                            <button id="recordings-export" type="button" disabled>Export CSV</button>
+                        </div>
+                        <p id="recordings-status" class="workflow-status" role="status">No recording list has been requested.</p>
+                        <dl id="recording-details" class="native-facts"></dl>
+                    </div>
+                    <section class="native-panel" aria-labelledby="recording-replay-heading">
+                        <h3 id="recording-replay-heading">Stored snapshot selector</h3>
+                        <p id="recording-replay-status" role="status">Load a session to inspect its actual stored samples.</p>
+                        <div class="recording-seek">
+                            <label for="recording-sample">Sample position</label>
+                            <input id="recording-sample" type="range" min="0" max="0" value="0" disabled>
+                            <label for="recording-sample-number">Sample number</label>
+                            <input id="recording-sample-number" type="number" min="1" max="1" value="1" step="1" disabled>
+                            <label for="recording-time">Snapshot time (local; selects nearest stored sample)</label>
+                            <input id="recording-time" type="datetime-local" step="0.001" disabled>
+                        </div>
+                        <div class="workflow-actions">
+                            <button id="recording-previous" type="button" disabled>Previous sample</button>
+                            <button id="recording-next" type="button" disabled>Next sample</button>
+                            <button id="recording-show-dashboard" type="button" disabled>View recorded dashboard</button>
+                        </div>
+                        <div class="native-table-scroll">
+                            <table id="recording-observations">
+                                <thead><tr><th>Signal ID</th><th>Stored value</th><th>Original quality</th><th>Observed at</th><th>Reason</th></tr></thead>
+                                <tbody><tr><td colspan="5">No stored snapshot selected.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+            <section id="external-tools" class="page">
+                <h2 id="external-tools-heading">External Diagnostic Tools</h2>
+                <div class="tool-description">
+                    <p id="external-tools-description">Launch installed software or run its diagnostic script. A successful launch does not prove vehicle connectivity. External tools may compete for the adapter or send their own commands; review the program and arguments before continuing.</p>
+                </div>
+                <section id="native-capabilities-panel" class="native-panel" data-native-only hidden aria-labelledby="native-capabilities-heading">
+                    <h3 id="native-capabilities-heading">OBD Bot native providers</h3>
+                    <p>Implementation is separate from availability on this computer or vehicle. Reference applications and display presets do not count as native providers.</p>
+                    <p id="native-capabilities-status" role="status">No native capability descriptors loaded.</p>
+                    <div class="native-table-scroll">
+                        <table id="native-capabilities-table">
+                            <thead><tr><th>Capability</th><th>Implementation</th><th>Availability</th><th>Access</th><th>Reason</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+                <div class="button-container">
+                    <button id="tools-refresh" type="button">Refresh installed tools</button>
+                </div>
+                <div class="tool-grid">
+                    <article class="external-tool-card">
+                        <h3>AndrOBD</h3>
+                        <p id="tool-status-androbd">Availability has not been checked.</p>
+                        <button id="launch-androbd" type="button" data-external-tool="androbd">Launch AndrOBD...</button>
+                    </article>
+                    <article class="external-tool-card">
+                        <h3>FreeDiag</h3>
+                        <p id="tool-status-freediag">Availability has not been checked.</p>
+                        <button id="launch-freediag" type="button" data-external-tool="freediag">Launch FreeDiag...</button>
+                    </article>
+                    <article class="external-tool-card">
+                        <h3>Car information</h3>
+                        <p id="tool-status-car_info">Availability has not been checked.</p>
+                        <button id="run-car-info" type="button" data-external-tool="car_info">Run car information...</button>
+                    </article>
+                    <article class="external-tool-card">
+                        <h3>OBD information</h3>
+                        <p id="tool-status-obd_info">Availability has not been checked.</p>
+                        <button id="run-obd-info" type="button" data-external-tool="obd_info">Run OBD information...</button>
+                    </article>
+                    <article class="external-tool-card">
+                        <h3>Holley application</h3>
+                        <p id="tool-status-holley">Availability has not been checked.</p>
+                        <button id="launch-holley" type="button" data-external-tool="holley">Launch Holley application...</button>
+                    </article>
+                </div>
+                <p id="external-tools-policy">Confirmed external launches stop Darbot telemetry logging and release its OBD adapter connection. When finished in the external program, reconnect manually from the Dashboard; Darbot does not reconnect automatically.</p>
+                <div class="tool-fields">
+                    <label for="external-tool-args">Arguments for the selected action (JSON array of strings)</label>
+                    <input id="external-tool-args" type="text" value="[]" spellcheck="false" aria-describedby="external-tool-args-help">
+                    <p id="external-tool-args-help">Arguments are passed to the selected program, not evaluated as shell commands.</p>
+                </div>
+                <details>
+                    <summary>Detected capabilities and paths</summary>
+                    <pre id="tools-capabilities" class="operation-output">Not requested.</pre>
+                </details>
+                <h3>Last action result</h3>
+                <pre id="tools-output" class="operation-output" aria-live="polite">No external tool has been launched.</pre>
+            </section>
+            <section id="holley" class="page">
+                <h2>Holley Bluetooth Transport</h2>
+                <div class="tool-description">
+                    <p id="holley-runtime-description">This opens a Bluetooth transport to the address you provide in the legacy service. An open socket is not proof of a Holley ECU connection, protocol compatibility, or telemetry. No connection or message is sent automatically.</p>
+                    <p>Sniper 2 module 558-498 uses BLE, not RFCOMM. The legacy transport below is preserved, but does not implement that module's BLE protocol. Holley-inspired viewports are available in Dashboard and Live Data; their labeled OBD-II samples are not Holley telemetry.</p>
+                    <p><a href="https://documents.holley.com/0737b7ebf4381d19763c5f8e04da80df3eb525d6.pdf" target="_blank" rel="noopener noreferrer">558-498 installation and connection reference</a></p>
+                </div>
+                <form id="holley-connect-form" class="tool-fields">
+                    <label for="holley-address">Bluetooth device address</label>
+                    <input id="holley-address" type="text" placeholder="AA:BB:CC:DD:EE:FF" required autocomplete="off" spellcheck="false">
+                    <label for="holley-port">RFCOMM channel / port</label>
+                    <input id="holley-port" type="number" min="1" max="30" value="1" required>
+                    <div class="button-container">
+                        <button id="holley-connect" type="submit">Open transport</button>
+                        <button id="holley-disconnect" type="button">Disconnect transport</button>
+                        <button id="holley-refresh" type="button">Refresh status</button>
+                    </div>
+                </form>
+                <p id="holley-status" role="status">Transport status has not been checked.</p>
+                <form id="holley-send-form" class="tool-fields">
+                    <label for="holley-encoding">Message encoding</label>
+                    <select id="holley-encoding">
+                        <option value="utf8">UTF-8 text</option>
+                        <option value="hex">Hexadecimal bytes</option>
+                    </select>
+                    <label for="holley-message">Raw message</label>
+                    <textarea id="holley-message" rows="4" required spellcheck="false" aria-describedby="holley-send-warning"></textarea>
+                    <p id="holley-send-warning">Raw messages may change vehicle state. Only send a command whose effect you understand, while the vehicle is safely parked.</p>
+                    <button id="holley-send" type="submit" class="vehicle-write">Review and send raw message...</button>
+                </form>
+                <pre id="holley-output" class="operation-output" aria-live="polite">No transport action has been requested.</pre>
+            </section>
             <section id="fobd" class="page">
                 <h2>Ford OBD (fobd)</h2>
+                <section id="fobd-live-view" aria-label="FOBD live viewport"></section>
+                <section id="fobd-signal-query" class="native-panel" hidden>
+                    <h3>Read a source-attributed Ford signal</h3>
+                    <p>One explicit read through the existing adapter owner. Definitions are F-150-family candidates, not verified Raptor support. Responses enter the same observation cache, flipcards and active recording; no bus switching or automatic polling is started.</p>
+                    <label for="fobd-signal-select">Signal and expected responder</label>
+                    <select id="fobd-signal-select"></select>
+                    <button id="fobd-signal-read" type="button" disabled>Read selected signal</button>
+                    <p id="fobd-signal-status" role="status">No signal requested.</p>
+                </section>
                 <div class="tool-description">
-                    <p>Native read-only Ford diagnostics status over Darbot's single shared adapter connection. Unimplemented enhanced-module features are reported as unavailable.</p>
+                    <p id="fobd-description">Ford-oriented provider capabilities and topology over Darbot's shared adapter connection. Unimplemented enhanced-module features are reported as unavailable; selecting a Ford display preset does not enable them.</p>
                 </div>
                 <button id="fobd-refresh">Refresh Capabilities</button>
-                <pre id="fobd-output">Loading native capability status...</pre>
+                <pre id="fobd-output" class="operation-output">Loading provider capability status...</pre>
             </section>
             <section id="commands" class="page">
+                <p id="commands-description">Request a registered OBD command by its compatibility name. The legacy service validates commands; OBD Bot permits only implemented read-only signals.</p>
                 <form id="command-form" class="command-bar">
                     <label for="command-input">Enter OBD-II Command:</label>
                     <input type="text" id="command-input" placeholder="YOUR_COMMAND_HERE" required>
-                    <button type="submit">Send</button>
+                    <button id="command-submit" type="submit">Request observation</button>
                     <button type="button" id="cmd-connect-btn">Connect</button>
                     <button type="button" id="cmd-disconnect-btn">Disconnect</button>
                 </form>
-                <pre id="result"></pre>
+                <pre id="result" class="operation-output"></pre>
             </section>
             <section id="telemetry-summary" class="page">
                 <h2>Vehicle Telemetry Summary</h2>
@@ -249,7 +458,7 @@
             <section id="settings" class="page">
                 <details open>
                     <summary>Connection</summary>
-                    <p>Select a discovered serial Bluetooth adapter from the Dashboard. Darbot and python-OBD negotiate the transport settings.</p>
+                    <p id="connection-settings-description">Select a discovered serial Bluetooth adapter from the Dashboard. The active runtime owns the connection and negotiates transport settings.</p>
                 </details>
                 <details>
                     <summary>Display</summary>
@@ -263,10 +472,12 @@
                             </select>
                         </div>
                         <div class="units-toggle">
-                            <label for="units">Units:</label>
-                            <select id="units" disabled title="Source units are shown without conversion">
-                                <option value="source" selected>Source units</option>
+                            <label for="units">Speed units:</label>
+                            <select id="units" aria-describedby="speed-units-status">
+                                <option value="mile_per_hour" selected>MPH</option>
+                                <option value="kilometer_per_hour">km/h</option>
                             </select>
+                            <p id="speed-units-status" role="status">Applies to every view. Source data and recordings keep their original units.</p>
                         </div>
                         <div class="font-scaling">
                             <label for="font-scale">Font Scale:</label>
@@ -301,14 +512,50 @@
             <section id="canbus" class="page">
                 <h2>CAN Bus Analysis</h2>
                 <div class="tool-description">
-                    <p>Read-only CAN interface discovery and monitoring. No interface is claimed unless a real python-can backend is configured and detected.</p>
+                    <p id="canbus-description">The legacy service can discover and monitor compatible CAN interfaces. Its manual frame workflow is preserved below; native vehicle-changing operations remain blocked.</p>
                 </div>
-                <a href="/reference/canbus">Open CAN Bus Reference</a>
+                <a href="/reference/canbus">Open offline CAN log viewer and reference</a>
                 <div class="canbus-tools">
                     <button id="canbus-scan">Scan CAN Networks</button>
                     <button id="canbus-monitor">Start Monitoring</button>
-                    <button id="canbus-inject" disabled aria-disabled="true" title="Disabled by the read-only vehicle safety policy">Injection Disabled</button>
                 </div>
+                <form id="canbus-send-form" class="tool-fields">
+                    <h3>Manual CAN frame</h3>
+                    <label for="canbus-channel">Channel name or index</label>
+                    <input id="canbus-channel" type="text" placeholder="Use a detected or configured channel" required spellcheck="false">
+                    <label for="canbus-channel-type">Channel value type</label>
+                    <select id="canbus-channel-type">
+                        <option value="name">Channel name (text)</option>
+                        <option value="index">Channel index (integer)</option>
+                    </select>
+                    <label for="canbus-backend">Legacy python-can backend</label>
+                    <input id="canbus-backend" type="text" placeholder="For example: socketcan, pcan, or vector" required spellcheck="false">
+                    <label for="canbus-bitrate">Bitrate (optional; bits per second)</label>
+                    <input id="canbus-bitrate" type="number" min="1" step="1" placeholder="Use the configured or backend default">
+                    <label for="canbus-id">Arbitration ID (decimal or 0x-prefixed hexadecimal)</label>
+                    <input id="canbus-id" type="text" required spellcheck="false">
+                    <label for="canbus-extended">Identifier format</label>
+                    <select id="canbus-extended">
+                        <option value="auto">Automatic from ID range</option>
+                        <option value="standard">Standard (11-bit)</option>
+                        <option value="extended">Extended (29-bit)</option>
+                    </select>
+                    <label for="canbus-frame-format">Frame format</label>
+                    <select id="canbus-frame-format">
+                        <option value="classic">Classical CAN (0-8 bytes)</option>
+                        <option value="fd">CAN FD (valid payload lengths up to 64 bytes)</option>
+                    </select>
+                    <label for="canbus-bitrate-switch">CAN FD bitrate switching</label>
+                    <select id="canbus-bitrate-switch">
+                        <option value="off">Off</option>
+                        <option value="on">On (CAN FD only)</option>
+                    </select>
+                    <label for="canbus-data">Data bytes (hexadecimal; blank for an empty frame)</label>
+                    <textarea id="canbus-data" rows="3" spellcheck="false" aria-describedby="canbus-send-warning"></textarea>
+                    <p id="canbus-send-warning">A raw frame may change vehicle state. Verify the channel, ID, bytes, and vehicle condition before sending. No frames are sent automatically.</p>
+                    <button id="canbus-inject" type="submit" class="vehicle-write">Review and send one frame...</button>
+                </form>
+                <pre id="canbus-send-output" class="operation-output" aria-live="polite">No CAN frame has been submitted.</pre>
                 <div class="tool-output">
                     <pre id="canbus-output"></pre>
                 </div>
@@ -317,6 +564,12 @@
         </main>
     </div>
     <script src="static/telemetry-bindings.js"></script>
+    <script src="static/dashboard-catalog.js"></script>
+    <script src="static/mode-scenes.js"></script>
+    <script src="static/live-views.js"></script>
+    <script src="static/native-api.js"></script>
+    <script src="static/native-workflows.js"></script>
+    <script src="static/viewport-cards.js"></script>
     <script src="static/script.js"></script>
 </body>
 </html>
