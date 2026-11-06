@@ -4,6 +4,7 @@ import globals from "globals";
 export default [
   {
     ignores: [
+      "purgatory/**",
       "DarbotTuner.WinUI/**",
       "AndrOBD/**",
       "CarHackingTools/**",

@@ -8,6 +8,8 @@ rust-version.workspace = true
 description = "Native, read-only OBD Bot acquisition, diagnostics, and recording engine"
 
 [dependencies]
+darbot-vehicle-model = { path = "../vehicle-model" }
+fobd = { path = "../fobd" }
 chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true

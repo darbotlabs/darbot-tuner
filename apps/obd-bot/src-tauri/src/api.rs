@@ -25,11 +25,19 @@ pub(crate) fn routes() -> Router<AppState> {
             get(connection).post(connect).delete(disconnect),
         )
         .route("/api/v1/signals", get(signals))
+        .route("/api/v1/cards", get(cards))
+        .route("/api/v1/cards/compose", post(compose_cards))
         .route("/api/v1/signals/query", post(query_signal))
         .route("/api/v1/snapshot", get(snapshot))
+        .route("/api/v1/analysis/summary", get(telemetry_summary))
+        .route("/api/v1/analysis/status", post(status_query))
         .route("/api/v1/acquisition", get(acquisition))
         .route("/api/v1/fobd/catalog", get(ford_catalog))
         .route("/api/v1/fobd/query", post(ford_query))
+        .route(
+            "/api/v1/fobd/acquisition",
+            get(ford_acquisition).post(configure_ford_acquisition),
+        )
         .route("/api/v1/can/trace/import", post(import_can_trace))
         .route("/api/v1/can/trace/analyze", post(analyze_can_trace))
         .route("/api/v1/capabilities", get(capabilities))
@@ -43,6 +51,73 @@ pub(crate) fn routes() -> Router<AppState> {
         .route("/api/v1/recordings/stop", post(stop_recording))
         .route("/api/v1/recordings/{id}/export.csv", get(export_recording))
         .route("/api/v1/recordings/{id}", get(recording))
+        .route("/api/v1/recordings/{id}/analysis", get(recording_analysis))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatusQuestion {
+    message: String,
+}
+
+async fn status_query(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<StatusQuestion>,
+) -> Result<Json<obd_bot_core::analysis::StatusAnswer>, ApiError> {
+    let definitions = state.definitions.clone();
+    let snapshot = state.read(|engine| engine.snapshot()).await?;
+    Ok(Json(obd_bot_core::analysis::status_query(
+        &snapshot,
+        &definitions,
+        &input.message,
+    )?))
+}
+
+async fn recording_analysis(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<obd_bot_core::analysis::RecordingAnalysis>, ApiError> {
+    validate_recording_id(&id)?;
+    Ok(Json(
+        state
+            .operate(move |engine| {
+                engine
+                    .recording(&id)
+                    .map(|session| obd_bot_core::analysis::analyze_recording(&session))
+            })
+            .await
+            .map_err(recording_error)?,
+    ))
+}
+
+async fn telemetry_summary(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let snapshot = state.read(|engine| engine.snapshot()).await?;
+    let mut lines = vec![format!(
+        "Cached native observations at {}. Vehicle connected: {}.",
+        snapshot.generated_at.to_rfc3339(),
+        snapshot.connection.vehicle_connected
+    )];
+    for observation in snapshot.observations.values() {
+        if snapshot.connection.vehicle_connected
+            && observation.quality == obd_bot_core::ObservationQuality::Live
+        {
+            if let Some(value) = observation.value {
+                lines.push(format!(
+                    "{}: {} {} (responder {})",
+                    observation.signal_id,
+                    value,
+                    observation.unit.as_deref().unwrap_or(""),
+                    observation.module_id.as_deref().unwrap_or("unattributed")
+                ));
+            }
+        }
+    }
+    lines.push("No new vehicle query, inferred diagnosis, or free-text question interpretation was performed.".into());
+    Ok(Json(
+        serde_json::json!({"summary": lines.join("\n"), "source": "native_cached_snapshot"}),
+    ))
 }
 
 async fn adapters(State(state): State<AppState>) -> Result<Json<Vec<AdapterDescriptor>>, ApiError> {
@@ -88,6 +163,76 @@ async fn signals(State(state): State<AppState>) -> Json<Vec<SignalDefinition>> {
     Json(state.definitions.as_ref().clone())
 }
 
+async fn cards(State(state): State<AppState>) -> Json<Vec<obd_bot_core::SignalCard>> {
+    Json(obd_bot_core::signal_cards(&state.definitions))
+}
+
+async fn compose_cards(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<obd_bot_core::ComposeCards>,
+) -> Result<Json<obd_bot_core::CardDeck>, ApiError> {
+    // Definition-only composition; intentionally never calls the adapter owner.
+    Ok(Json(obd_bot_core::compose_cards(
+        &state.definitions,
+        input,
+    )?))
+}
+
+#[cfg(test)]
+mod card_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[tokio::test]
+    async fn schema_cards_use_native_definitions_without_acquisition_or_private_data() {
+        let directory = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("test-data")
+            .join(format!("schema-cards-{}", std::process::id()));
+        let engine = Arc::new(obd_bot_core::ObdBot::new(directory.clone()).unwrap());
+        let state = AppState::new(engine.clone(), "127.0.0.1:8766".parse().unwrap(), true);
+        let catalog = cards(State(state.clone())).await.0;
+        assert_eq!(catalog.len(), engine.signal_definitions().len());
+        let ids = [
+            "obd2.engine_speed",
+            "fobd.transmission.fluid_temperature/7E8",
+            "fobd.transmission.fluid_temperature/7E9",
+        ];
+        let deck = compose_cards(
+            State(state),
+            ApiJson(obd_bot_core::ComposeCards {
+                signal_ids: ids.map(str::to_owned).to_vec(),
+                context: obd_bot_core::CardContext {
+                    vehicle_view: Some("2017 Raptor".into()),
+                    drive_mode_view: Some("Sport".into()),
+                },
+            }),
+        )
+        .await
+        .unwrap()
+        .0;
+        assert_eq!(deck.cards.len(), 3);
+        let snapshot = serde_json::to_value(engine.snapshot()).unwrap();
+        for card in &deck.cards {
+            let observation = snapshot.pointer(&card.binding.observation_pointer).unwrap();
+            assert_eq!(observation["signal_id"], card.binding.signal_id);
+            assert!(observation["value"].is_null());
+        }
+        assert_eq!(snapshot["connection"]["vehicle_connected"], false);
+        assert!(!engine.recording_status().recording);
+        assert!(engine
+            .acquisition_status()
+            .signals
+            .values()
+            .all(|timing| timing.query_count == 0));
+        let serialized = serde_json::to_value(deck).unwrap();
+        assert_eq!(serialized["acquisition"], "none");
+        assert_eq!(serialized["context_is_vehicle_detection"], false);
+        assert!(serialized.get("observations").is_none());
+        drop(engine);
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+}
+
 async fn query_signal(
     State(state): State<AppState>,
     ApiJson(input): ApiJson<FordQueryRequest>,
@@ -116,6 +261,7 @@ async fn ford_catalog() -> Json<serde_json::Value> {
         "expected_modules": obd_bot_core::fobd::MODULES,
         "modules_are_discovered": false,
         "automatic_acquisition": false,
+        "opt_in_acquisition": true,
         "ms_can_switching": false,
         "vehicle_applicability_verified": false
     }))
@@ -125,6 +271,33 @@ async fn ford_catalog() -> Json<serde_json::Value> {
 #[serde(deny_unknown_fields)]
 struct FordQueryRequest {
     signal_id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FordAcquisitionRequest {
+    signal_ids: Vec<String>,
+}
+
+async fn ford_acquisition(
+    State(state): State<AppState>,
+) -> Result<Json<obd_bot_core::FordAcquisitionStatus>, ApiError> {
+    Ok(Json(
+        state
+            .read(|engine| engine.ford_acquisition_status())
+            .await?,
+    ))
+}
+
+async fn configure_ford_acquisition(
+    State(state): State<AppState>,
+    ApiJson(input): ApiJson<FordAcquisitionRequest>,
+) -> Result<Json<obd_bot_core::FordAcquisitionStatus>, ApiError> {
+    Ok(Json(
+        state
+            .operate(move |engine| engine.configure_ford_acquisition(input.signal_ids))
+            .await?,
+    ))
 }
 
 async fn ford_query(

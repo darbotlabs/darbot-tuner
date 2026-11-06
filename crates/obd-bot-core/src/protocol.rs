@@ -39,6 +39,69 @@ impl AdapterPort {
             Self::Tcp(_) => Ok(()),
         }
     }
+
+    fn set_write_timeout(&mut self, timeout: Duration) -> Result<(), EngineError> {
+        match self {
+            Self::Serial(port) => port
+                .set_timeout(timeout)
+                .map_err(|error| EngineError::io("Could not bound adapter writes", error)),
+            Self::Tcp(stream) => stream
+                .set_write_timeout(Some(timeout))
+                .map_err(|error| EngineError::io("Could not bound TCP writes", error)),
+        }
+    }
+}
+
+// OS DNS resolution cannot be cancelled. Keep at most one outstanding resolver,
+// while the adapter owner waits with its normal deadline/cancellation checks.
+static RESOLVER_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+fn resolve_tcp_addresses(
+    address: &str,
+    context: &OperationContext<'_>,
+) -> Result<Vec<std::net::SocketAddr>, EngineError> {
+    context.check()?;
+    if let Ok(address) = address.parse() {
+        return Ok(vec![address]);
+    }
+    RESOLVER_ACTIVE
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .map_err(|_| {
+            EngineError::new(
+                ErrorCode::Unavailable,
+                "A previous DNS lookup is still pending; use the adapter IP address or retry later",
+            )
+        })?;
+    let address = address.to_owned();
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    if let Err(error) = std::thread::Builder::new()
+        .name("obd-bot-dns".into())
+        .spawn(move || {
+            let result = address
+                .to_socket_addrs()
+                .map(|addresses| addresses.take(16).collect());
+            RESOLVER_ACTIVE.store(false, Ordering::Release);
+            let _ = sender.send(result);
+        })
+    {
+        RESOLVER_ACTIVE.store(false, Ordering::Release);
+        return Err(EngineError::io("Could not start bounded DNS lookup", error));
+    }
+    loop {
+        context.check()?;
+        match receiver.recv_timeout(
+            READ_SLICE.min(context.deadline.saturating_duration_since(Instant::now())),
+        ) {
+            Ok(result) => {
+                context.check()?;
+                return result.map_err(|error| {
+                    EngineError::io("TCP ELM address could not be resolved", error)
+                });
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(error) => return Err(EngineError::io("TCP address resolver stopped", error)),
+        }
+    }
 }
 
 impl Read for AdapterPort {
@@ -160,8 +223,12 @@ impl ParsedResponse {
     /// Extract data bytes from a Mode 02 (freeze frame) response.
     ///
     /// Mode 02 response layout per ISO 15031-5: `42 PID FRAME_NUMBER DATA…`
-    /// The frame-number byte at position [2] is skipped; data starts at [3].
-    pub fn freeze_frame_payloads(&self, pid: u8) -> Vec<(Option<String>, Vec<u8>)> {
+    /// Both the PID and requested frame must match; data starts at [3].
+    pub fn freeze_frame_payloads(
+        &self,
+        pid: u8,
+        frame_number: u8,
+    ) -> Vec<(Option<String>, Vec<u8>)> {
         let mut results: Vec<_> = self
             .frames
             .iter()
@@ -169,7 +236,7 @@ impl ParsedResponse {
                 if frame.bytes.first() != Some(&0x42) {
                     return None;
                 }
-                if frame.bytes.get(1) != Some(&pid) {
+                if frame.bytes.get(1) != Some(&pid) || frame.bytes.get(2) != Some(&frame_number) {
                     return None;
                 }
                 Some((
@@ -184,8 +251,16 @@ impl ParsedResponse {
 
     /// Return the first payload from a Mode 02 freeze-frame response, or a
     /// structured error if no matching positive response was received.
-    pub fn freeze_frame_payload(&self, pid: u8) -> Result<(Option<String>, Vec<u8>), EngineError> {
-        if let Some(payload) = self.freeze_frame_payloads(pid).into_iter().next() {
+    pub fn freeze_frame_payload(
+        &self,
+        pid: u8,
+        frame_number: u8,
+    ) -> Result<(Option<String>, Vec<u8>), EngineError> {
+        if let Some(payload) = self
+            .freeze_frame_payloads(pid, frame_number)
+            .into_iter()
+            .next()
+        {
             return Ok(payload);
         }
         for frame in &self.frames {
@@ -318,9 +393,7 @@ impl ElmConnection {
                             break;
                         }
                     }
-                    Err(error)
-                        if matches!(error.code, ErrorCode::Timeout | ErrorCode::Disconnected) =>
-                    {
+                    Err(error) if error.code.is_transport_failure() => {
                         return Err(error);
                     }
                     Err(error) => {
@@ -410,22 +483,26 @@ impl ElmConnection {
         context: &OperationContext<'_>,
     ) -> Result<Self, EngineError> {
         context.check()?;
-        let remaining = context
-            .deadline
-            .checked_duration_since(Instant::now())
-            .unwrap_or(Duration::from_secs(10));
-        let mut addrs = adapter
-            .port_name
-            .to_socket_addrs()
-            .map_err(|error| EngineError::io("TCP ELM address could not be resolved", error))?;
-        let addr = addrs.next().ok_or_else(|| {
-            EngineError::new(
-                ErrorCode::Unavailable,
-                "TCP ELM address did not resolve to any socket address",
-            )
-        })?;
-        let stream = std::net::TcpStream::connect_timeout(&addr, remaining)
-            .map_err(|error| EngineError::io("TCP ELM connection failed", error))?;
+        let addresses = resolve_tcp_addresses(&adapter.port_name, context)?;
+        let mut last_error = EngineError::new(
+            ErrorCode::Unavailable,
+            "TCP ELM address did not resolve to any socket address",
+        );
+        let mut stream = None;
+        for address in addresses {
+            context.check()?;
+            let timeout = Duration::from_millis(500)
+                .min(context.deadline.saturating_duration_since(Instant::now()));
+            match std::net::TcpStream::connect_timeout(&address, timeout) {
+                Ok(connected) => {
+                    stream = Some(connected);
+                    break;
+                }
+                Err(error) => last_error = EngineError::io("TCP ELM connection failed", error),
+            }
+        }
+        context.check()?;
+        let stream = stream.ok_or(last_error)?;
         stream
             .set_read_timeout(Some(READ_SLICE))
             .map_err(|error| EngineError::io("Could not set initial TCP read timeout", error))?;
@@ -499,9 +576,7 @@ impl ElmConnection {
                         break;
                     }
                 }
-                Err(error)
-                    if matches!(error.code, ErrorCode::Timeout | ErrorCode::Disconnected) =>
-                {
+                Err(error) if error.code.is_transport_failure() => {
                     return Err(error);
                 }
                 Err(error) => {
@@ -544,9 +619,40 @@ impl ElmConnection {
         let mut bytes = Vec::new();
         let mut buffer = [0_u8; 256];
         self.port.set_read_timeout(READ_SLICE)?;
-        self.port
-            .write_all(format!("{command}\r").as_bytes())
-            .map_err(|error| EngineError::io("Serial command transmission failed", error))?;
+        self.port.set_write_timeout(READ_SLICE)?;
+        let command_bytes = format!("{command}\r").into_bytes();
+        let mut written = 0;
+        while written < command_bytes.len() {
+            context.check()?;
+            if Instant::now() >= deadline {
+                return Err(EngineError::new(
+                    ErrorCode::Timeout,
+                    "Adapter command transmission deadline expired",
+                ));
+            }
+            match self.port.write(&command_bytes[written..]) {
+                Ok(0) => {
+                    return Err(EngineError::new(
+                        ErrorCode::Disconnected,
+                        "Adapter closed during command transmission",
+                    ))
+                }
+                Ok(count) => written += count,
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::TimedOut
+                            | std::io::ErrorKind::WouldBlock
+                            | std::io::ErrorKind::Interrupted
+                    ) => {}
+                Err(error) => {
+                    return Err(EngineError::io(
+                        "Adapter command transmission failed",
+                        error,
+                    ))
+                }
+            }
+        }
         loop {
             context.check()?;
             if Instant::now() >= deadline {
@@ -744,9 +850,10 @@ fn approved_query(mode: u8, pid: Option<u8>) -> Result<String, EngineError> {
 }
 
 fn approved_freeze_query(pid: u8, frame: u8) -> Result<String, EngineError> {
-    let approved = crate::signals::definitions()
-        .iter()
-        .any(|definition| definition.pid == Some(pid));
+    let approved = matches!(pid, 0x00 | 0x02 | 0x20 | 0x40)
+        || crate::signals::definitions()
+            .iter()
+            .any(|definition| definition.obd_request() == Some((1, pid)));
     if !approved {
         return Err(EngineError::new(
             ErrorCode::PolicyDenied,
@@ -1108,6 +1215,35 @@ fn hex_bytes(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn freeze_frame_matches_frame_and_pid() {
+        let response = super::parse_response("42 0C 00 0F A0", "020C01").unwrap();
+        assert!(response.freeze_frame_payload(0x0C, 1).is_err());
+        assert!(response.freeze_frame_payload(0x0D, 0).is_err());
+        assert_eq!(
+            response.freeze_frame_payload(0x0C, 0).unwrap().1,
+            [0x0F, 0xA0]
+        );
+        assert_eq!(super::approved_freeze_query(2, 1).unwrap(), "020201");
+    }
+
+    #[test]
+    fn tcp_resolution_checks_cancellation_before_any_lookup() {
+        let generation = AtomicU64::new(1);
+        let shutdown = AtomicBool::new(false);
+        let context = OperationContext {
+            deadline: Instant::now() + Duration::from_secs(1),
+            generation: 0,
+            current_generation: &generation,
+            shutdown: &shutdown,
+        };
+        assert_eq!(
+            resolve_tcp_addresses("127.0.0.1:35000", &context)
+                .unwrap_err()
+                .code,
+            ErrorCode::Disconnected
+        );
+    }
     use super::*;
 
     fn scripted_ford_read(

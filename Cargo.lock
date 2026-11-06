@@ -669,6 +669,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "914a755b7c2d4af2bdcff7ce1739e2db9a1b81a9b07123d8015786ae03c0980d"
 
 [[package]]
+name = "darbot-vehicle-model"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1028,6 +1038,15 @@ name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
+
+[[package]]
+name = "fobd"
+version = "0.4.0"
+dependencies = [
+ "chrono",
+ "darbot-vehicle-model",
+ "serde",
+]
 
 [[package]]
 name = "foldhash"
@@ -2288,6 +2307,8 @@ version = "0.4.0"
 dependencies = [
  "chrono",
  "csv",
+ "darbot-vehicle-model",
+ "fobd",
  "rusqlite",
  "serde",
  "serde_json",

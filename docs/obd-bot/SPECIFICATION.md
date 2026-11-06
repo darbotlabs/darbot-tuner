@@ -1,6 +1,6 @@
 # OBD Bot native specification
 
-Status date: 2026-11-01.
+Status date: 2026-11-06. Current Windows release: 0.4.0.8; core version: 0.4.0.
 
 Status: target specification and frozen initial integration contract; full parity
 is not implemented or hardware-qualified. Requirements below are not completion
@@ -19,12 +19,15 @@ Rust component package names use `obd-bot-*`; the explicitly assigned applicatio
 package/binary is `obd-bot`. Rust module names use `snake_case`.
 The existing `fobd` namespace remains the Ford-specific domain.
 
-## Initial implementation ownership
+## Current implementation ownership
 
-- `crates/obd-bot-core`: semantic objects, signal definitions, serial ownership,
-  scheduling, read-only OBD decoding, diagnostics, and recording.
-- `apps/obd-bot/src-tauri`: native Tauri host, Rust HTTP API, and compatibility
-  projections for the existing dashboard. No Python sidecar.
+- `crates/vehicle-model` (`darbot-vehicle-model`): shared semantic contracts,
+  typed requests/states/provenance and definition-only cards.
+- `crates/fobd` (`fobd`): attributed Ford definitions and pure decoders.
+- `crates/obd-bot-core`: exclusive acquisition, scheduling, generic OBD decoding,
+  diagnostics, recording and cached/offline analysis; re-exports model types.
+- `apps/obd-bot/src-tauri`: native Tauri host and Rust HTTP API. No Python sidecar
+  or schema-1 compatibility routes.
 - `darbot_tuner/web_app`: shared presentation assets during migration. Their
   directory location does not imply a Python runtime dependency.
 - `docs/obd-bot`: specification, per-application burn-down, and evidence links.
@@ -71,9 +74,9 @@ Required common object fields:
 | --- | --- |
 | `AdapterDescriptor` | `id`, `display_name`, `transport`, `port_name`, `preferred`; an adapter is not a vehicle |
 | `ConnectionStatus` | `state`, `adapter_id`, `protocol`, `vehicle_connected`, `error`, `updated_at`; only an actual valid vehicle response establishes vehicle connectivity |
-| `SignalDefinition` | `id`, `label`, `legacy_command`, `mode`, `pid`, `unit`, `minimum_interval_ms`; identifiers are stable and distinct from labels |
-| `SignalObservation` | `signal_id`, `source_id`, `module_id`, `observed_at`, `value`, `unit`, `quality`, `reason`, `raw_hex`; missing values are null, not zero |
-| `TelemetrySnapshot` | `schema_version`, `generated_at`, `connection`, `observations`, `supported_signal_ids`; `observations` is a map keyed by signal ID |
+| `SignalDefinition` | `id`, `label`, optional `legacy_command`, `mode`, `pid`, typed `request`, optional `provenance`, `unit`, `minimum_interval_ms`; Ford requests carry catalog/DID/address fields rather than fabricated generic PIDs |
+| `SignalObservation` | `signal_id`, `source_id`, `module_id`, `observed_at`, `value`, `unit`, `quality`, `reason`, `raw_hex`, optional typed `state` and `provenance`; missing values are null, not zero |
+| `TelemetrySnapshot` | `schema_version`, `generated_at`, `connection`, `observations`, `module_observations`, `supported_signal_ids`; `observations` is a dashboard selection keyed by signal ID. Additive `module_observations` retains every generic response per signal, including attributed decode failures; absent in older recordings means an empty map. CSV exports responders without duplicating the dashboard selection. |
 | `DiagnosticReport` | `observed_at`, `connection`, `vehicle`, `readiness`, `trouble_codes`, `errors`; unimplemented identity or monitor fields are explicit, never generated |
 | `RecordingStatus` | `recording`, `session_id`, `started_at`, `sample_count`, `interval_ms`, `error` |
 | `RecordingDescriptor` | `id`, `started_at`, `ended_at`, `sample_count`; IDs are not caller-controlled filesystem paths |
@@ -93,16 +96,19 @@ replacing the required object fields or methods:
 - Observation qualities are `live`, `stale`, `unavailable`, `unsupported`,
   `no_data`, `error`, and `recorded`.
 - Public error codes are `invalid_input`, `unavailable`, `unsupported`,
-  `disconnected`, `timeout`, `policy_denied`, and `io_failure`, serialized as
+  `disconnected`, `timeout`, `policy_denied`, `io_failure`, `decode_failure`,
+  and `request_rejected`, serialized as
   snake-case strings.
 - Capability implementation values are `implemented`, `partial`,
   `not_implemented`, and `blocked`; availability values are `available`,
   `unavailable`, and `requires_connection`; access values are `read_only` and
   `blocked`. These wire values are distinct from delivery-ledger evidence states.
-- The initial `AdapterTransport` values are `bluetooth_serial`, `usb_serial`,
-  and `serial`. Future BLE, TCP, native CAN, and J2534 providers remain separate
-  target work, not capabilities implied by those three values.
-- `SignalDefinition.mode` and `.pid` are `u8`; `.unit` is `Option<String>`.
+- `AdapterTransport` values are `bluetooth_serial`, `usb_serial`, `serial` and
+  `tcp_elm`. BLE, native CAN and J2534 providers remain separate target work.
+- `SignalDefinition.mode` and `.pid` are `Option<u8>`; `.unit` is
+  `Option<String>`. The tagged `request` is `obd_pid` or `ford_did` and is the
+  authoritative dispatch contract. `SignalState` is an explicit enumeration or
+  boolean state; raw numeric values are not invented by the presentation.
 - Native collection routes return bare arrays. HTTP errors preserve `code` and
   `message`, with optional compatible `error`/`status` aliases.
 
@@ -131,8 +137,9 @@ list, including `legacy_command`, is the only mapping to legacy uppercase PID
 names. Unit identifiers remain the existing machine-readable identifiers, such as
 `revolutions_per_minute`, `degree_Celsius`, and `kilopascal`, during compatibility.
 
-The HTTP host implements explicit projections to the existing schema-1 dashboard
-routes. Legacy projections do not become a second acquisition or decoder engine.
+The current presentation reads native schema-2 observations directly. Legacy
+schema-1 routes/projections were retired; clients must use the native routes
+below. `legacy_command` remains definition metadata, not an active command API.
 
 ## Native API contract
 
@@ -144,15 +151,29 @@ routes. Legacy projections do not become a second acquisition or decoder engine.
 | `POST /api/v1/connection` | Connect with optional `adapter_id` |
 | `DELETE /api/v1/connection` | Disconnect the owned connection |
 | `GET /api/v1/signals` | Signal definitions |
+| `GET /api/v1/cards` | Definition-only cards with exact native observation pointers |
+| `POST /api/v1/cards/compose` | Compose definition-only context decks; no vehicle I/O |
+| `POST /api/v1/signals/query` | Explicit typed catalog-scoped read through the one owner |
 | `GET /api/v1/snapshot` | Cached semantic snapshot |
+| `GET /api/v1/analysis/summary` | Cached factual summary; no vehicle I/O |
+| `GET /api/v1/acquisition` | Measured request/sample timing, not guaranteed rates |
+| `GET /api/v1/fobd/catalog` | Sourced Ford definitions, not discovered modules |
+| `POST /api/v1/fobd/query` | Bounded explicit sourced Ford service-22 read |
+| `POST /api/v1/can/trace/import` | Offline compact CAN text import |
+| `POST /api/v1/can/trace/analyze` | Offline CAN grouping/timing; no live owner access |
 | `GET /api/v1/capabilities` | Actual implementation and availability |
 | `GET /api/v1/diagnostics` | Bounded read-only diagnostic report |
+| `GET /api/v1/diagnostics/freeze-frame/{frame}` | Bounded mode-02 frame read with responder-matched causal DTC |
 | `GET /api/v1/recordings` | Recording descriptors |
 | `POST /api/v1/recordings` | Start recording with `interval_ms` |
 | `POST /api/v1/recordings/stop` | Stop recording |
 | `GET /api/v1/recordings/status` | Recorder state |
 | `GET /api/v1/recordings/{id}` | Recorded session for explicit offline replay |
 | `GET /api/v1/recordings/{id}/export.csv` | Export recorded observations |
+| `GET /api/v1/recordings/{id}/analysis` | Native per-responder recorded coverage, distinct samples and cached-age statistics; not inferred shift quality |
+| `POST /api/v1/analysis/status` | Bounded cached-fact selection from `message`; exact schema pointers and missing coverage, no vehicle I/O or NLWeb/model claim |
+| `GET /api/v1/fobd/acquisition` | Selected enhanced channels and individual waiting/active/suspended status |
+| `POST /api/v1/fobd/acquisition` | Replace connection-scoped `signal_ids` using sourced catalog IDs only; empty list stops enhanced acquisition; no automatic bus changes |
 
 The local native HTTP server binds loopback, validates state-changing request
 origins/hosts, and does not expose unrestricted process or filesystem execution.
@@ -284,9 +305,11 @@ typed diagnostic report.
 
 ### Initial projection versus full target observation model
 
-The initial numeric, single-scope snapshot is a deliberately bounded integration
-projection. Completing that projection does **not** complete semantic parity with
-the full target model.
+The following table preserves the initial integration baseline, not the current
+field inventory. Current additive changes include typed requests, enum/boolean
+states, provenance, per-responder generic `module_observations`, and exact native
+card pointers. These do **not** complete the full target model or establish
+vehicle/calibration qualification. See the current contracts above.
 
 | Dimension | Initial frozen projection | Full target, still separate work |
 | --- | --- | --- |
@@ -782,11 +805,11 @@ controls, reports, tables, code and SVG, with local monospace fallbacks. No font
 files are bundled, so the chosen face depends on installed fonts; the new stack
 still requires fresh native review.
 
-Python mode preserves legacy diagnostics/live logging but explicitly marks native
-recording browsing/replay/export and structured native report panels unavailable.
-Native manual reads use only returned read-only definitions through the named
-compatibility command boundary. CAN/Holley/external-launch/clear-DTC actions remain
-visible with unavailable/denied reasons, not working controls.
+There is no active Python mode. Its baseline source is inert under
+`purgatory/python-service`. Native manual reads use returned typed definitions
+through `/api/v1/signals/query` or `/api/v1/fobd/query`. Unimplemented
+CAN/Holley/external-launch/vehicle-changing actions retain explicit capability
+reasons; a visible control does not establish functionality.
 
 ## CLI, HTTP, Rust SDK, and MCP
 
@@ -810,7 +833,7 @@ Inspection commands cannot silently create a second owner.
 
 ### HTTP
 
-The frozen route table remains unchanged. Collections return direct arrays of
+The current native route table above is authoritative. Collections return direct arrays of
 core DTOs, not inconsistent route-specific wrappers. Successful model responses
 use the agreed snake-case schema. HTTP failure bodies preserve top-level
 `code` and `message`; compatible `error`/`status` aliases may be additive.
@@ -823,16 +846,16 @@ that response is not a declaration that all diagnostic reads succeeded.
 Unknown routes and identifiers cannot fall through to success or return the UI
 HTML as if it were a valid JSON diagnostic response.
 
-Schema-1 routes are explicit compatibility projections of the one semantic
-snapshot/definition source. They preserve quality, valid zero, missing data,
-provenance when representable, and connection errors. No uppercase PID-name
-guessing, second decoder, fetch monkey patch, or independent legacy polling loop.
+Schema-1 routes are no longer served. Native clients preserve quality, valid
+zero, missing data, provenance and connection errors. No uppercase PID-name
+guessing, second decoder, fetch monkey patch or independent legacy polling loop.
 `/health` concerns native service health, with vehicle state separately named.
 
 The HTTP API path version `v1` is not the snapshot schema version `2.0`.
-`request_observation` is a frozen Rust method but has no frozen HTTP route;
-clients must not invent one. Later observation, topology, catalog, streaming,
-or replay-control routes require coordinated additions and documented limits.
+`request_observation` is exposed through `POST /api/v1/signals/query` with a
+`signal_id`. Only catalog-defined reads are accepted. Additional topology,
+protocol streaming or replay-control routes require coordinated additions and
+documented limits; they must not be inferred from the HTTP manifest.
 
 ### Rust SDK and extensions
 

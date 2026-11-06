@@ -16,8 +16,8 @@ namespace DarbotTuner.WinUI;
 
 public sealed partial class MainWindow : Window
 {
-    private static readonly Uri DashboardUri = new("http://127.0.0.1:5000/");
-    private static readonly Uri HealthUri = new("http://127.0.0.1:5000/health");
+    private static readonly Uri DashboardUri = new("http://127.0.0.1:8766/");
+    private static readonly Uri HealthUri = new("http://127.0.0.1:8766/health");
     private readonly HttpClient httpClient = new(
         new SocketsHttpHandler { UseProxy = false })
     {
@@ -126,7 +126,7 @@ public sealed partial class MainWindow : Window
                 var detail = string.IsNullOrWhiteSpace(lastBackendError)
                     ? $"exit code {ownedBackendProcess.ExitCode}"
                     : lastBackendError;
-                throw new InvalidOperationException($"Python service exited: {detail}");
+                throw new InvalidOperationException($"Native OBD Bot exited: {detail}");
             }
 
             if (await IsServiceHealthyAsync(cancellationToken))
@@ -150,25 +150,27 @@ public sealed partial class MainWindow : Window
     {
         if (ownedBackendProcess is { HasExited: false }) return;
 
-        var repositoryRoot = FindRepositoryRoot()
-            ?? throw new DirectoryNotFoundException(
-                "Darbot Tuner backend was not found. Run this build from the repository or set its working directory there.");
+        var executable = GetConfiguredValue("DARBOT_NATIVE_EXECUTABLE")
+            ?? Path.Combine(AppContext.BaseDirectory, "native", "obd-bot.exe");
+        if (!File.Exists(executable))
+        {
+            var repositoryRoot = FindRepositoryRoot();
+            if (repositoryRoot is not null) executable = Path.Combine(repositoryRoot, "target", "release", "obd-bot.exe");
+        }
+        if (!File.Exists(executable)) throw new FileNotFoundException("Native OBD Bot executable is missing; rebuild the complete native package.", executable);
+        executable = Path.GetFullPath(executable);
         var startInfo = new ProcessStartInfo
         {
-            FileName = GetConfiguredValue("DARBOT_PYTHON") ?? "python",
-            WorkingDirectory = repositoryRoot,
+            FileName = executable,
+            WorkingDirectory = Path.GetDirectoryName(executable)!,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        startInfo.ArgumentList.Add("-m");
-        startInfo.ArgumentList.Add("darbot_tuner");
-        startInfo.ArgumentList.Add("--web");
-        startInfo.ArgumentList.Add("--host");
-        startInfo.ArgumentList.Add("127.0.0.1");
+        startInfo.ArgumentList.Add("--headless");
         startInfo.ArgumentList.Add("--port");
-        startInfo.ArgumentList.Add("5000");
+        startInfo.ArgumentList.Add("8766");
 
         lastBackendError = null;
         ownedBackendProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
@@ -187,7 +189,7 @@ public sealed partial class MainWindow : Window
 
         if (!ownedBackendProcess.Start())
         {
-            throw new InvalidOperationException("Python process could not be started");
+            throw new InvalidOperationException("Native OBD Bot process could not be started");
         }
         ownedBackendProcess.BeginOutputReadLine();
         ownedBackendProcess.BeginErrorReadLine();
@@ -209,7 +211,9 @@ public sealed partial class MainWindow : Window
                 && status.GetString() == "healthy"
                 && root.TryGetProperty("service", out var service)
                 && service.ValueKind == JsonValueKind.String
-                && service.GetString() == "Darbot Tuner";
+                && service.GetString() == "Darbot Tuner"
+                && root.TryGetProperty("runtime", out var runtime)
+                && runtime.GetString() == "rust";
         }
         catch (HttpRequestException)
         {
@@ -337,7 +341,7 @@ public sealed partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(configuredRoot))
         {
             var fullConfiguredRoot = Path.GetFullPath(configuredRoot);
-            if (File.Exists(Path.Combine(fullConfiguredRoot, "darbot_tuner", "__init__.py")))
+            if (File.Exists(Path.Combine(fullConfiguredRoot, "apps", "obd-bot", "src-tauri", "Cargo.toml")))
             {
                 return fullConfiguredRoot;
             }
@@ -348,7 +352,7 @@ public sealed partial class MainWindow : Window
             var directory = new DirectoryInfo(start);
             for (var depth = 0; directory is not null && depth < 10; depth++, directory = directory.Parent)
             {
-                if (File.Exists(Path.Combine(directory.FullName, "darbot_tuner", "__init__.py")))
+                if (File.Exists(Path.Combine(directory.FullName, "apps", "obd-bot", "src-tauri", "Cargo.toml")))
                 {
                     return directory.FullName;
                 }

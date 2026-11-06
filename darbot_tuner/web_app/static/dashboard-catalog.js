@@ -8,10 +8,30 @@
     // Presentation metadata, not vehicle identification or a PID support claim.
     const obd = 'streams.obd2.samples.';
     const ford = 'streams.fobd.modules.obd2_powertrain.samples.';
+    // Native schema-2 signal IDs for OBD-II PIDs and Ford observation keys.
+    const NATIVE_IDS = {
+        RPM: 'obd2.engine_speed', SPEED: 'obd2.vehicle_speed',
+        COOLANT_TEMP: 'obd2.coolant_temperature', FUEL_LEVEL: 'obd2.fuel_level',
+        CONTROL_MODULE_VOLTAGE: 'obd2.control_module_voltage', OIL_TEMP: 'obd2.oil_temperature',
+        ENGINE_LOAD: 'obd2.engine_load', THROTTLE_POS: 'obd2.throttle_position',
+        INTAKE_TEMP: 'obd2.intake_air_temperature', INTAKE_PRESSURE: 'obd2.intake_manifold_pressure',
+        MAF: 'obd2.mass_air_flow', AMBIANT_AIR_TEMP: 'obd2.ambient_air_temperature',
+        TIMING_ADVANCE: 'obd2.timing_advance', SHORT_FUEL_TRIM_1: 'obd2.short_term_fuel_trim_bank_1',
+        COMMANDED_EQUIV_RATIO: 'obd2.commanded_equivalence_ratio',
+        FUEL_RAIL_PRESSURE_DIRECT: 'obd2.fuel_rail_pressure',
+        RUN_TIME: 'obd2.engine_runtime', BAROMETRIC_PRESSURE: 'obd2.barometric_pressure',
+        // Ford enhanced: native observation ID = catalog_id/response_id_hex
+        GEAR: 'fobd.transmission.current_gear/7E8',
+        TRANSMISSION_TEMP: 'fobd.transmission.fluid_temperature/7E8',
+        TPMS_FL: 'fobd.bcm.tire_pressure_front_left/72E',
+        TPMS_FR: 'fobd.bcm.tire_pressure_front_right/72E',
+        TPMS_RL: 'fobd.bcm.tire_pressure_rear_left/72E',
+        TPMS_RR: 'fobd.bcm.tire_pressure_rear_right/72E'
+    };
     const sensors = {};
     function pid(key, label, decimals) {
         sensors[key] = { key: key, label: label, decimals: decimals || 0,
-            path: obd + key, fordPath: ford + key };
+            path: obd + key, fordPath: ford + key, nativePath: NATIVE_IDS[key] || null };
     }
     pid('RPM', 'Engine speed');
     pid('SPEED', 'Vehicle speed');
@@ -46,7 +66,7 @@
         ADVANCETRAC: 'AdvanceTrac status', STEERING_EFFORT: 'Steering effort mode'
     };
     Object.entries(enhanced).forEach(function ([key, label]) {
-        sensors[key] = { key: key, label: label, decimals: 1, path: null,
+        sensors[key] = { key: key, label: label, decimals: 1, path: null, nativePath: null,
             reason: 'Requires a verified vehicle-specific provider and signal binding' };
     });
     // Source-attributed native candidates: binding is not vehicle qualification.
@@ -60,6 +80,7 @@
     };
     Object.entries(fordBindings).forEach(function ([key, path]) {
         sensors[key].path = path;
+        sensors[key].nativePath = NATIVE_IDS[key] || null;
         sensors[key].reason = 'Awaiting an actual response to an explicit Ford read; vehicle applicability is unverified';
     });
     sensors.GEAR.label = 'Reported gear / CAN 7E8';
@@ -189,6 +210,11 @@
                 ...supporting(['SPEED', 'GEAR', 'DIFFERENTIAL', 'HILL_DESCENT', 'POWER_DISTRIBUTION', 'STEERING_EFFORT'])])
         ]
     };
-    return { version: 2, sensors: sensors, presets: presets, modes: modes, references: references,
-        staleAfterMs: 30000, historyLimit: 120 };
+    // Reverse index: nativePath -> sensor for native schema-2 lookup.
+    const nativeIndex = {};
+    Object.values(sensors).forEach(function (sensor) {
+        if (sensor.nativePath) nativeIndex[sensor.nativePath] = sensor;
+    });
+    return { version: 2, sensors: sensors, nativeIndex: nativeIndex, presets: presets,
+        modes: modes, references: references, staleAfterMs: 30000, historyLimit: 120 };
 }));

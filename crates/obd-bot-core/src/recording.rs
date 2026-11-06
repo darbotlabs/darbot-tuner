@@ -396,7 +396,11 @@ fn load_from(database: &Connection, id: &str) -> Result<RecordedSession, EngineE
         snapshot.connection.error = Some(
             "Offline recorded session; no live vehicle connection is established by replay".into(),
         );
-        for observation in snapshot.observations.values_mut() {
+        for observation in snapshot
+            .observations
+            .values_mut()
+            .chain(snapshot.module_observations.values_mut().flatten())
+        {
             if observation.quality == ObservationQuality::Live {
                 observation.quality = ObservationQuality::Recorded;
             }
@@ -446,7 +450,13 @@ fn export_from(database: &Connection, id: &str) -> Result<String, EngineError> {
         ])
         .map_err(|error| EngineError::io("Could not write CSV headers", error))?;
     for snapshot in session.snapshots {
-        for observation in snapshot.observations.into_values() {
+        let observations = snapshot
+            .observations
+            .iter()
+            .filter(|(id, _)| !snapshot.module_observations.contains_key(*id))
+            .map(|(_, value)| value)
+            .chain(snapshot.module_observations.values().flatten());
+        for observation in observations {
             let quality = serde_json::to_value(observation.quality)
                 .map_err(|error| EngineError::io("Could not encode observation quality", error))?;
             writer
@@ -638,6 +648,7 @@ mod tests {
             },
             supported_signal_ids: vec![observation.signal_id.clone()],
             observations: BTreeMap::from([(observation.signal_id.clone(), observation)]),
+            module_observations: BTreeMap::new(),
         }
     }
 
@@ -714,6 +725,36 @@ mod tests {
                 .code,
             ErrorCode::Unavailable,
         );
+    }
+
+    #[test]
+    fn every_ecu_survives_recording_replay_and_csv_without_duplicate_dashboard_alias() {
+        let mut recorder = memory_recorder();
+        let mut snapshot = cached_snapshot();
+        let mut pcm = snapshot.observations["obd2.engine_speed"].clone();
+        pcm.module_id = Some("7E8".into());
+        let mut tcm = pcm.clone();
+        tcm.module_id = Some("7E9".into());
+        tcm.value = Some(800.0);
+        snapshot
+            .module_observations
+            .insert(pcm.signal_id.clone(), vec![pcm, tcm]);
+        let id = recorder.start(200, &snapshot).unwrap().session_id.unwrap();
+        recorder.stop().unwrap();
+        let session = load_from(&recorder.database, &id).unwrap();
+        let readings = &session.snapshots[0].module_observations["obd2.engine_speed"];
+        assert_eq!(readings.len(), 2);
+        assert!(readings
+            .iter()
+            .all(|reading| reading.quality == ObservationQuality::Recorded));
+        let csv = export_from(&recorder.database, &id).unwrap();
+        let rows = csv::Reader::from_reader(csv.as_bytes())
+            .records()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(&rows[0][4], "7E8");
+        assert_eq!(&rows[1][4], "7E9");
     }
 
     #[test]

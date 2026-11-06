@@ -1,84 +1,89 @@
 # Darbot Tuner contributor instructions
 
-## Product scope
+Read `AGENTS.md` and `docs/obd-bot/WORKSPACE.md` before editing. The product is
+Darbot Tuner; OBD Bot is its native diagnostic runtime. Tauri is the desktop
+destination, with no Python sidecar or diagnostic-app subprocess dependency.
 
-Darbot Tuner targets a native Rust diagnostic runtime named OBD Bot and a Tauri
-application. Implement native functionality rather than expanding Python as the
-destination architecture. The existing Python/WinUI implementation is a migration
-baseline; preserve its working source and behavior until replacements have
-evidence-backed coverage. OBDLink is preferred, while other paired serial
-Bluetooth ELM327-compatible adapters may be selected.
+## Ownership and contracts
 
-The native Ford-specific namespace is `fobd`. It currently exposes honest capability, topology, snapshot, and DTC surfaces on top of the shared OBD connection. Do not claim FORScan feature parity, Ford enhanced-module coverage, security access, programming, bidirectional controls, or service procedures until those capabilities are implemented and verified on hardware.
+- `crates/vehicle-model`: shared schema, typed requests/states, provenance,
+  observations, exact JSON pointers and definition-only signal cards.
+- `crates/fobd`: Ford-specific attributed definitions and pure response decoders;
+  no transport or second adapter owner.
+- `crates/obd-bot-core`: exclusive serial/TCP acquisition, generic OBD decoding,
+  diagnostics, SQLite recording, offline CAN and cached analysis.
+- `apps/obd-bot/src-tauri`: native HTTP API and Tauri lifecycle.
+- `darbot_tuner/web_app`: embedded presentation source, rebuilt with the host.
+- `docs/obd-bot/SPECIFICATION.md`: current contracts and explicitly labeled targets.
+- `docs/obd-bot/BURN_DOWN.md`: the single stable feature/evidence ledger.
 
-## Target architecture
+The snapshot schema is `2.0`; the HTTP route prefix is `/api/v1`. These are
+different versions. The presentation consumes native observations directly.
+There is no active schema-1 adapter or legacy HTTP service. Use stable signal
+IDs, never labels or guessed uppercase aliases. Definitions carry a typed
+`request`; Ford DIDs must not be squeezed into generic byte-sized PID fields.
+A flipcard is a definition/context object, not proof of a live provider.
 
-- `crates/obd-bot-core/`: native semantic objects, serial ownership, scheduling,
-  read-only OBD decoding, diagnostics, and recording.
-- `apps/obd-bot/src-tauri/`: Tauri desktop host and native Rust HTTP API.
-- `darbot_tuner/web_app/`: shared presentation assets during migration; their
-  location does not create a Python runtime dependency.
-- `docs/obd-bot/SPECIFICATION.md`: canonical native object, naming, API, and
-  capability contract.
-- `docs/obd-bot/BURN_DOWN.md`: per-application implementation and evidence ledger.
+The root `mcp.json` is an HTTP capability manifest, not an MCP server.
+`agentcards` and `plugins` describe contracts, not installed execution engines.
+Cached status questions select recorded facts; they are not NLWeb, an LLM
+diagnosis, module discovery or automatic vehicle control.
 
-Use `obd-bot-*` for Rust package names, `snake_case` for Rust modules and serialized
-fields, and stable semantic signal IDs independent of labels or legacy PID names.
-Keep schema-1 compatibility in explicit adapters to the native schema-2 model.
+## Evidence and preservation
 
-## Preserved migration baseline
+Keep implementation, installed-app observation and hardware qualification
+separate. No full FORScan/AndrOBD/CarHackingTools parity is claimed.
+A sourced definition is not vehicle/calibration qualification; a rejected
+request is not proof that a sensor does not exist.
 
-- `darbot_tuner/__init__.py`: adapter discovery, the single OBD connection owner, safe queries, and vehicle details.
-- `darbot_tuner/telemetry.py`: canonical telemetry schema and normalization.
-- `darbot_tuner/web.py`: Flask API and local dashboard service.
-- `darbot_tuner/fobd/`: native Ford-oriented capability and read-only diagnostic surfaces.
-- `darbot_tuner/tools/canbus.py`: read-only CAN interface discovery and monitoring.
-- `darbot_tuner/web_app/`: dashboard bound to canonical sensor paths.
-- `DarbotTuner.WinUI/`: .NET 10 WinUI 3 host for the local service.
-- `docs/fobd/FEATURE_PARITY.md`: verified scope and roadmap.
+The Python service and restored external integrations are preserved under
+`purgatory/python-service`, not shipped as a runtime fallback. The preserved
+WinUI host embeds native OBD Bot. Retain reference applications, licenses,
+catalogs, recordings and known migration gaps. Do not delete integrations to
+make parity easier to claim. See the ledger before retiring any module.
 
-Existing external launcher WIP remains a legacy integration, not a native
-capability. The Rust runtime must not invoke Python or third-party diagnostic
-applications. Do not remove baseline functionality merely to make parity claims
-easier. Never fabricate telemetry or claim an empty interface is implemented.
+## Acquisition and presentation
 
-## Safety and connection rules
+- Use one adapter owner for generic OBD and selected Ford reads. Cache reads,
+  replay, card composition and offline imports perform no vehicle I/O.
+- Prefer discovered OBDLink devices without hardcoding COM ports. Other
+  compatible paired serial ELM/STN adapters remain selectable.
+- An open port, configuration object or healthy HTTP server is not a connected
+  vehicle. Require actual adapter/protocol/vehicle evidence.
+- Preserve valid zero and original timestamps/raw responses. Unknown, no-data,
+  unsupported, stale and recorded are different states. Never synthesize values.
+- Preserve per-responder observations alongside the dashboard selection.
+- NRC 31 is scoped `request_rejected`; do not relabel it universal unsupported.
+- Keep vehicle access read-only by default. Vehicle-changing workflows remain
+  separately tracked implementation/design work, not silently removed features.
+- Bound hardware operations and handle failures individually. Do not retry
+  requests automatically after a timeout or open competing connections.
+- UI drive-mode selections are layouts, not detected or commanded vehicle modes.
+- No emojis or decorative colored vertical rails. Retain OCR-A with fallbacks.
 
-- Keep vehicle access read-only by default.
-- Never report vehicle connectivity from configuration, an object, an open socket, or a successful HTTP request alone. Require actual adapter/protocol/vehicle evidence.
-- Preserve real zero values; represent unsupported or unavailable samples as null and render them as an em dash.
-- Prefer OBDLink during automatic selection, but discover other paired serial Bluetooth adapters without hardcoded COM ports.
-- Use one native owner for OBD-II and `fobd` requests. The legacy `DarbotTuner` owner must release its interface before native ownership; never open competing connections.
-- Block clear-DTC, output-control, configuration, security, firmware, CAN injection, and other vehicle-changing operations unless a future explicitly authorized safety design enables them.
-- Bound connection, close, snapshot, and individual PID queries so a failed adapter cannot hang the service.
-- Return explicit unavailable, unsupported, or error states. Never create placeholder telemetry or success responses.
+## Release and validation
 
-## Development standards
+Keep core versions aligned in Cargo/npm/Tauri, root capability metadata and
+WinUI metadata. Four-part MSIX revisions are separate from core semver.
+Use the existing `scripts/build-install-tauri.ps1` for clean packaging,
+installation and registered Start-menu activation. Never interrupt a recording
+to upgrade. Never publish signing private keys or vehicle recordings.
 
-- Use the pinned Rust toolchain, rustfmt, and warning-free Clippy checks for native work. Preserve Python 3.10+ / PEP 8 compatibility in legacy files.
-- Use structured logging and actionable error messages.
-- Keep native API responses consistent with the canonical semantic model and versioned compatibility projections.
-- Bind dashboard values with `data-sensor-path` rather than hardcoded examples.
-- Keep the WinUI host self-contained, unpackaged, and pinned to the supported Windows App SDK declared in its project file.
-- Update version declarations together in Cargo/npm/Tauri metadata, `setup.py`, MCP manifests, the WinUI project, and its manifest.
-- Use ClippyFlow and OCR-A typography, with fallbacks, for shared presentation. No decorative colored vertical accent rails or emojis.
+After each terminal command, inspect its result before choosing the next.
+Run the pinned checks:
 
-## Validation
+```powershell
+cargo fmt --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+cargo test --locked --offline --workspace --lib
+npm run lint:js
+pwsh -NoProfile -File scripts/validate-production.ps1
+```
 
-Do not add a scripted vehicle fixture suite to the runtime. Native validation includes:
+Unit fixtures stay out of live acquisition and runtime distributions. A passing
+build is not hardware acceptance. Hardware validation requires an available,
+safely parked vehicle and scope-specific evidence.
 
-1. `cargo fmt --all -- --check`
-2. `cargo clippy --workspace --all-targets -- -D warnings`
-3. `cargo test --package obd-bot-core` for pure parser/model checks, not vehicle support claims.
-4. A native build and launched Tauri/browser comparison with retained snapshots.
-5. Read-only hardware evidence for each claimed adapter, vehicle, module, and protocol.
-
-Preserve proportionate migration-baseline checks:
-
-1. `python -m compileall -q darbot_tuner`
-2. `node --check darbot_tuner/web_app/static/script.js`
-3. `node --check darbot_tuner/web_app/static/telemetry-bindings.js`
-4. A clean self-contained WinUI publish.
-5. Real local service health, adapter discovery, connection information, vehicle details, and changing telemetry when hardware is available.
-
-Keep tests and fixtures out of runtime distributions. Hardware validation must remain read-only and must accurately report unsupported PIDs and missing CAN interfaces.
+The documentation-only site source is `docs/site`. Publication is disabled by
+user choice. Do not enable Pages, add automatic deployment, change repository
+visibility or copy private logs, build receipts or application assets into it.

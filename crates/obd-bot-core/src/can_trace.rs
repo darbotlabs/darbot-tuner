@@ -151,6 +151,7 @@ type LineFailure = (CanTraceLineErrorCode, &'static str);
 /// Per-arbitration-ID statistics derived from a `CanTrace`.
 #[derive(Clone, Debug, Serialize)]
 pub struct CanIdStats {
+    pub interface: String,
     pub identifier_hex: String,
     pub arbitration_id: u32,
     pub extended: bool,
@@ -183,31 +184,26 @@ pub struct CanTraceAnalysis {
 pub fn analyze(trace: &CanTrace) -> CanTraceAnalysis {
     use std::collections::{BTreeMap, BTreeSet};
 
-    let mut by_id: BTreeMap<u32, Vec<&CanTraceRecord>> = BTreeMap::new();
+    let mut by_id: BTreeMap<(&str, bool, u32), Vec<&CanTraceRecord>> = BTreeMap::new();
     for record in &trace.records {
-        by_id.entry(record.arbitration_id).or_default().push(record);
+        by_id
+            .entry((&record.interface, record.extended, record.arbitration_id))
+            .or_default()
+            .push(record);
     }
 
     let first_ts = trace.records.first().map(|r| r.timestamp.text.clone());
     let last_ts = trace.records.last().map(|r| r.timestamp.text.clone());
 
-    let total_duration_ms =
-        trace
-            .records
-            .first()
-            .zip(trace.records.last())
-            .and_then(|(first, last)| {
-                let s0: u64 = first.timestamp.seconds.parse().ok()?;
-                let s1: u64 = last.timestamp.seconds.parse().ok()?;
-                let us0 = f64::from(first.timestamp.microseconds) / 1_000_000.0;
-                let us1 = f64::from(last.timestamp.microseconds) / 1_000_000.0;
-                let duration = (s1 as f64 + us1) - (s0 as f64 + us0);
-                (duration >= 0.0).then_some(duration * 1_000.0)
-            });
+    let total_duration_ms = trace
+        .records
+        .first()
+        .zip(trace.records.last())
+        .and_then(|(first, last)| elapsed_ms(&first.timestamp, &last.timestamp));
 
     let per_id: Vec<CanIdStats> = by_id
         .iter()
-        .map(|(arb_id, records)| {
+        .map(|((interface, extended, arb_id), records)| {
             let unique_payloads: BTreeSet<&Vec<u8>> = records.iter().map(|r| &r.payload).collect();
             let payload_change_count = records
                 .windows(2)
@@ -216,15 +212,8 @@ pub fn analyze(trace: &CanTrace) -> CanTraceAnalysis {
 
             let mut periods_ms = Vec::new();
             for pair in records.windows(2) {
-                let s0: Option<u64> = pair[0].timestamp.seconds.parse().ok();
-                let s1: Option<u64> = pair[1].timestamp.seconds.parse().ok();
-                if let (Some(s0), Some(s1)) = (s0, s1) {
-                    let us0 = f64::from(pair[0].timestamp.microseconds) / 1_000_000.0;
-                    let us1 = f64::from(pair[1].timestamp.microseconds) / 1_000_000.0;
-                    let delta = (s1 as f64 + us1) - (s0 as f64 + us0);
-                    if delta >= 0.0 {
-                        periods_ms.push(delta * 1_000.0);
-                    }
+                if let Some(delta) = elapsed_ms(&pair[0].timestamp, &pair[1].timestamp) {
+                    periods_ms.push(delta);
                 }
             }
 
@@ -246,9 +235,10 @@ pub fn analyze(trace: &CanTrace) -> CanTraceAnalysis {
                 .collect();
 
             CanIdStats {
+                interface: (*interface).to_owned(),
                 identifier_hex: records[0].identifier_hex.clone(),
                 arbitration_id: *arb_id,
-                extended: records[0].extended,
+                extended: *extended,
                 frame_count: records.len(),
                 unique_payloads: unique_payloads.len(),
                 payload_change_count,
@@ -270,6 +260,17 @@ pub fn analyze(trace: &CanTrace) -> CanTraceAnalysis {
         total_duration_ms,
         per_id,
     }
+}
+
+// Subtract exact integer timestamps before converting the duration to floating point.
+fn elapsed_ms(first: &RecordedTimestamp, last: &RecordedTimestamp) -> Option<f64> {
+    let micros = |time: &RecordedTimestamp| -> Option<u128> {
+        Some(
+            u128::from(time.seconds.parse::<u64>().ok()?) * 1_000_000
+                + u128::from(time.microseconds),
+        )
+    };
+    Some(micros(last)?.checked_sub(micros(first)?)? as f64 / 1000.0)
 }
 
 /// Parse supplied text only. Oversized inputs are rejected wholesale, never
@@ -800,5 +801,23 @@ mod tests {
         assert!(analysis.last_timestamp.is_none());
         assert!(analysis.total_duration_ms.is_none());
         assert!(analysis.per_id.is_empty());
+    }
+
+    #[test]
+    fn analysis_preserves_bus_identifier_kind_and_timestamp_precision() {
+        let trace = parse_compact_log(
+            "(1.000000) can0 123#01\n(1.010000) can0 00000123#02\n(1.020000) can1 123#03\n",
+        )
+        .unwrap();
+        let analysis = super::analyze(&trace);
+        assert_eq!(analysis.unique_ids, 3);
+        assert!(analysis
+            .per_id
+            .iter()
+            .all(|id| id.frame_count == 1 && id.avg_period_ms.is_none()));
+        let trace = parse_compact_log("(18446744073709551615.000000) can0 123#01\n(18446744073709551615.001000) can0 123#02\n").unwrap();
+        let analysis = super::analyze(&trace);
+        assert_eq!(analysis.total_duration_ms, Some(1.0));
+        assert_eq!(analysis.per_id[0].avg_period_ms, Some(1.0));
     }
 }

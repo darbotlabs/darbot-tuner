@@ -1,3 +1,7 @@
+//! Shared semantic contract. No transport, application host, or UI dependencies.
+mod cards;
+pub use cards::*;
+
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -15,6 +19,7 @@ pub enum ErrorCode {
     PolicyDenied,
     IoFailure,
     DecodeFailure,
+    RequestRejected,
 }
 
 impl ErrorCode {
@@ -28,6 +33,7 @@ impl ErrorCode {
             Self::PolicyDenied => "policy_denied",
             Self::IoFailure => "io_failure",
             Self::DecodeFailure => "decode_failure",
+            Self::RequestRejected => "request_rejected",
         }
     }
 
@@ -57,7 +63,7 @@ impl EngineError {
         }
     }
 
-    pub(crate) fn io(context: &str, error: impl fmt::Display) -> Self {
+    pub fn io(context: &str, error: impl fmt::Display) -> Self {
         Self::new(ErrorCode::IoFailure, format!("{context}: {error}"))
     }
 }
@@ -101,7 +107,7 @@ pub struct ConnectionStatus {
 }
 
 impl ConnectionStatus {
-    pub(crate) fn disconnected() -> Self {
+    pub fn disconnected() -> Self {
         Self {
             state: ConnectionState::Disconnected,
             adapter_id: None,
@@ -201,6 +207,10 @@ pub struct TelemetrySnapshot {
     pub generated_at: DateTime<Utc>,
     pub connection: ConnectionStatus,
     pub observations: BTreeMap<String, SignalObservation>,
+    /// All decoded generic responses, grouped by signal. The scalar observations
+    /// map is a deterministic dashboard selection, never the complete ECU set.
+    #[serde(default)]
+    pub module_observations: BTreeMap<String, Vec<SignalObservation>>,
     pub supported_signal_ids: Vec<String>,
 }
 
@@ -294,36 +304,16 @@ pub struct FreezeFrame {
     pub observed_at: DateTime<Utc>,
     pub connection: ConnectionStatus,
     pub frame_number: u8,
-    /// DTC that triggered this freeze frame capture (Mode 01 PID 0x02).
+    /// Unambiguous causal DTC from Mode 02 PID 02 for this frame.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trigger_dtc: Option<String>,
+    #[serde(default)]
+    pub trigger_dtcs: Vec<TroubleCode>,
     /// Observations keyed by signal ID using Mode 02 data.
     pub observations: BTreeMap<String, SignalObservation>,
+    #[serde(default)]
+    pub module_observations: BTreeMap<String, Vec<SignalObservation>>,
     pub errors: Vec<DiagnosticError>,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct FordSignalReading {
-    pub signal_id: String,
-    pub source_id: Option<String>,
-    pub response_can_id: u16,
-    pub expected_module_id: Option<String>,
-    pub observed_at: DateTime<Utc>,
-    pub value: f64,
-    pub state_label: Option<String>,
-    pub unit: String,
-    pub raw_payload_hex: String,
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct FordReadReport {
-    pub definition: crate::fobd::FordSignalDefinition,
-    pub provenance: crate::fobd::FordProvenance,
-    pub connection: ConnectionStatus,
-    pub observations: Vec<FordSignalReading>,
-    pub errors: Vec<DiagnosticError>,
-    pub raw_response: Option<String>,
-    pub semantic_applicability_verified: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

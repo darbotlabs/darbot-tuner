@@ -18,7 +18,7 @@ use serde_json::json;
 use tokio::sync::Semaphore;
 use tower_http::{limit::RequestBodyLimitLayer, trace::TraceLayer};
 
-use crate::{api, assets, compat, error::ApiError};
+use crate::{api, assets, error::ApiError};
 
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
@@ -32,7 +32,6 @@ pub struct AppState {
     pub started_at: DateTime<Utc>,
     pub(crate) definitions: Arc<Vec<SignalDefinition>>,
     pub(crate) adapters: Arc<RwLock<Vec<AdapterDescriptor>>>,
-    pub(crate) logging_profile: Arc<RwLock<String>>,
     engine: Arc<ObdBot>,
     operations: Arc<Semaphore>,
 }
@@ -47,7 +46,6 @@ impl AppState {
             started_at: Utc::now(),
             definitions: Arc::new(engine.signal_definitions()),
             adapters: Arc::new(RwLock::new(Vec::new())),
-            logging_profile: Arc::new(RwLock::new("live".to_owned())),
             engine,
             operations: Arc::new(Semaphore::new(4)),
         }
@@ -111,20 +109,12 @@ impl AppState {
         })? = adapters.clone();
         Ok(adapters)
     }
-
-    pub(crate) fn adapter_cache(&self) -> Vec<AdapterDescriptor> {
-        self.adapters
-            .read()
-            .map(|adapters| adapters.clone())
-            .unwrap_or_default()
-    }
 }
 
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .merge(api::routes())
-        .merge(compat::routes())
         .fallback(assets::serve)
         .method_not_allowed_fallback(|| async {
             ApiError::new(
@@ -320,7 +310,6 @@ mod tests {
             "/api/v1/signals",
             "/api/v1/snapshot",
             "/api/v1/recordings/status",
-            "/api/telemetry/snapshot",
         ] {
             let response = app
                 .clone()
@@ -342,9 +331,20 @@ mod tests {
                 "/api/v1/signals" => assert!(value.is_array()),
                 "/api/v1/recordings/status" => assert_eq!(value["recording"], false),
                 "/api/v1/snapshot" => assert_eq!(value["schema_version"], "2.0"),
-                _ => assert_eq!(value["schema_version"], "1.0"),
+                _ => {}
             }
         }
+        // Compat routes are not served by the native Tauri host.
+        let response = app
+            .clone()
+            .oneshot(request("GET", "/api/telemetry/snapshot", Body::empty()))
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::NOT_FOUND,
+            "/api/telemetry/snapshot must not be served by the native router"
+        );
         let response = app
             .clone()
             .oneshot(request("POST", "/api/v1/recordings/stop", Body::from("{}")))
@@ -367,25 +367,15 @@ mod tests {
             StatusCode::FORBIDDEN
         );
         for (path, body, expected) in [
-            ("/api/connect", "[]", StatusCode::BAD_REQUEST),
             (
-                "/api/command",
-                "{\"command\":\"CLEAR_DTC\",\"confirmed\":true}",
-                StatusCode::FORBIDDEN,
+                "/api/v1/connection",
+                "{\"adapter_id\":[]}",
+                StatusCode::BAD_REQUEST,
             ),
-            (
-                "/api/command",
-                "{\"command\":\"04\"}",
-                StatusCode::NOT_IMPLEMENTED,
-            ),
-            ("/api/tools/launch", "{}", StatusCode::NOT_IMPLEMENTED),
-            (
-                "/api/telemetry/log/start",
-                "{\"interval\":1}",
-                StatusCode::CONFLICT,
-            ),
-            ("/api/canbus/inject", "{}", StatusCode::FORBIDDEN),
-            ("/api/holley/send", "{}", StatusCode::FORBIDDEN),
+            // Legacy compat routes are no longer served by the native router.
+            // The assets fallback returns 405 for non-GET/HEAD on unregistered paths.
+            ("/api/canbus/inject", "{}", StatusCode::METHOD_NOT_ALLOWED),
+            ("/api/holley/send", "{}", StatusCode::METHOD_NOT_ALLOWED),
         ] {
             assert_eq!(
                 app.clone()
@@ -401,7 +391,7 @@ mod tests {
             .clone()
             .oneshot(request(
                 "POST",
-                "/api/connect",
+                "/api/v1/connection",
                 Body::from("a".repeat(MAX_REQUEST_BYTES + 1)),
             ))
             .await

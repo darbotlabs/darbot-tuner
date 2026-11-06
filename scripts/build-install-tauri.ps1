@@ -5,6 +5,7 @@ param(
     [string]$CertificateThumbprint,
     [switch]$TrustSigningCertificate,
     [switch]$CleanBuild,
+    [switch]$RestartRunningApp,
     [switch]$SkipInstall,
     [switch]$SkipLaunch
 )
@@ -135,7 +136,16 @@ if (-not $SkipInstall) {
         if (-not (Test-Path -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($certificate.Thumbprint)")) { throw 'Windows did not register the expected publisher certificate.' }
     }
     Invoke-NativeCommand $signtool @('verify', '/pa', '/v', $packagePath)
-    Add-AppxPackage -Path $packagePath -ErrorAction Stop
+    if ($RestartRunningApp -and $installed.Count -gt 0) {
+        $runningInstalledApp = @(Get-Process -Name 'obd-bot' -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -ieq (Join-Path $installed[0].InstallLocation 'obd-bot.exe')
+        })
+        if ($runningInstalledApp.Count -gt 0) {
+            $recording = Invoke-RestMethod -Uri 'http://127.0.0.1:8766/api/v1/recordings/status' -TimeoutSec 5
+            if ($recording.recording) { throw 'Stop the active recording before updating the installed app.' }
+        }
+    }
+    Add-AppxPackage -Path $packagePath -ForceApplicationShutdown:$RestartRunningApp -ErrorAction Stop
     $registered = Get-AppxPackage -Name $packageName
     if (-not $registered -or [version]$registered.Version -ne $version -or $registered.Status -ne 'Ok') { throw 'Installed package registration did not match the new MSIX.' }
     $aumid = $registered.PackageFamilyName + '!App'

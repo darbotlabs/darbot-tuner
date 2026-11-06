@@ -16,6 +16,7 @@
     let recordingDescriptors = [];
     let diagnosticsBusy = false;
     let fordReadBusy = false;
+    let fordStatusInFlight = false;
 
     function byId(id) { return document.getElementById(id); }
     function text(id, value) {
@@ -314,11 +315,13 @@
     }
 
     function effectiveObservation(observation, semanticSnapshot, recorded) {
-        return client.observationPresentation(observation, semanticSnapshot, recorded ? 'recorded' : 'live');
+        return bindings.observationPresentation(observation, semanticSnapshot, recorded ? 'recorded' : 'live');
     }
 
     function renderSnapshot(semanticSnapshot, recorded) {
         if (!client.isNative()) return;
+        if (byId('fobd-stream-apply')) byId('fobd-stream-apply').disabled = recorded ||
+            !semanticSnapshot || !client.isVehicleConnected(semanticSnapshot.connection);
         if (byId('fobd-signal-read')) byId('fobd-signal-read').disabled = fordReadBusy || recorded ||
             !semanticSnapshot || !client.isVehicleConnected(semanticSnapshot.connection);
         const body = byId('native-observations-table').querySelector('tbody');
@@ -477,10 +480,10 @@
         let projectionError = null;
         try {
             if (semanticSnapshot) {
-                dashboardSnapshot = client.projectSnapshotToDashboard(semanticSnapshot, signalDefinitions, 'recorded');
+                // Native schema-2: pass the snapshot directly without projection.
+                dashboardSnapshot = semanticSnapshot;
                 historySnapshots = snapshots.slice(Math.max(0, sampleIndex - 119), sampleIndex + 1)
-                    .filter(function (snapshot) { return snapshot && snapshot.schema_version === '2.0'; })
-                    .map(function (snapshot) { return client.projectSnapshotToDashboard(snapshot, signalDefinitions, 'recorded'); });
+                    .filter(function (snapshot) { return snapshot && snapshot.schema_version === '2.0'; });
             }
         } catch (error) { projectionError = error; }
         replayActive = true;
@@ -523,6 +526,7 @@
                 throw new Error('The service did not return the requested recording descriptor and snapshot array.');
             }
             signalDefinitions = results[1];
+            if (liveViews && liveViews.setSignalDefinitions) liveViews.setSignalDefinitions(results[1]);
             loadedSession = session;
             renderDescriptor(session.descriptor);
             text('recordings-status', 'Loaded ' + id + ' / ' + session.snapshots.length +
@@ -635,10 +639,16 @@
             ' / service: ' + readable(runtime.health.status));
         applyNativePolicy();
         if (hooks.onNativeReady) hooks.onNativeReady();
-        try { signalDefinitions = await client.signals(); }
+        try {
+            signalDefinitions = await client.signals();
+            liveViews.setSignalDefinitions(signalDefinitions);
+            liveViews.setSignalCards(await client.cards(), client.composeCards);
+        }
         catch (error) { text('native-observations-status', 'Signal definitions unavailable: ' + failure(error)); }
         const fordSelect = byId('fobd-signal-select');
         if (fordSelect) {
+            const catalogIds = new Set();
+            const streamChannels = byId('fobd-stream-channels');
             byId('fobd-signal-query').hidden = false;
             signalDefinitions.filter(function (definition) {
                 return definition.request && definition.request.kind === 'ford_did';
@@ -646,6 +656,15 @@
                 const option = node('option', '', definition.label);
                 option.value = definition.id;
                 fordSelect.appendChild(option);
+                if (streamChannels && !catalogIds.has(definition.request.catalog_id)) {
+                    catalogIds.add(definition.request.catalog_id);
+                    const label = node('label', '');
+                    const checkbox = node('input', '');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = definition.request.catalog_id;
+                    label.append(checkbox, document.createTextNode(' ' + definition.label));
+                    streamChannels.appendChild(label);
+                }
             });
             listen('fobd-signal-read', 'click', async function () {
                 if (fordReadBusy || replayActive || hooks.canReadLive && !hooks.canReadLive()) return;
@@ -660,6 +679,24 @@
                     text('fobd-signal-status', failure(error));
                 } finally { fordReadBusy = false; }
             });
+            async function updateStreams(ids) {
+                try {
+                    const status = await client.configureFordAcquisition(ids);
+                    text('fobd-stream-status', JSON.stringify(status, null, 2));
+                } catch (error) { text('fobd-stream-status', failure(error)); }
+            }
+            listen('fobd-stream-apply', 'click', function () {
+                if (replayActive || hooks.canReadLive && !hooks.canReadLive()) return;
+                updateStreams(Array.from(streamChannels.querySelectorAll('input:checked')).map(function (input) { return input.value; }));
+            });
+            listen('fobd-stream-stop', 'click', function () { updateStreams([]); });
+            window.setInterval(async function () {
+                if (fordStatusInFlight) return;
+                fordStatusInFlight = true;
+                try { text('fobd-stream-status', JSON.stringify(await client.fordAcquisition(), null, 2)); }
+                catch (error) { text('fobd-stream-status', failure(error)); }
+                finally { fordStatusInFlight = false; }
+            }, 2000);
         }
         await Promise.all([loadCapabilities(), refreshRecordings()]);
         return runtime;

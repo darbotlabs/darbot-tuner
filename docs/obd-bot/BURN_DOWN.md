@@ -1,6 +1,6 @@
 # OBD Bot per-application burn-down
 
-Status date: 2026-11-02.
+Status date: 2026-11-06.
 
 This is the delivery ledger for [the native specification](SPECIFICATION.md).
 The destination is a genuine Rust engine and Tauri application. Existing Python,
@@ -14,7 +14,64 @@ catalog entry, build, or working generic PID must not stand in for a missing
 native feature. Earlier evidence remains below as history of its exact binary
 and observation, not a description of the latest working tree.
 
-**Current acceptance gate:** MSIX 0.4.0.3 is installed and launched; its offline
+**Release preparation (2026-11-06):** The user requested commit/push of the
+existing 0.4.0.8 release, updated framework/documentation and a prepared
+documentation-only site, explicitly without Pages publication. No vehicle
+connection or query is performed. Current source passes 80 Rust library checks
+(one hardware check ignored), strict Clippy/rustfmt, ESLint, PowerShell analysis
+and nine Pester contracts. MSIX/public certificate SHA-256 match the release
+record, and SignTool verification reports zero warnings/errors. Native API
+manifest paths, contributor ownership and schema-2 documentation are reconciled.
+The docs-only page renders at 1440px and 390px without overflow, broken local
+anchors, scripts or browser errors. GitHub publication/build outcome is separate
+from these local checks; no new hardware qualification is claimed.
+
+**Previous installation/logging (2026-11-03):** The user authorized installation including
+the audit fixes and confirmed the Raptor is safely parked, ignition on, OBDLink
+connected. Source fixes passed 75 Rust tests (one hardware test ignored), strict
+Clippy, formatting, ESLint, PowerShell analysis and nine Pester contracts. The
+preserved WinUI host now starts/bundles native OBD Bot, not Python, and compiled
+with zero warnings/errors. Clean MSIX 0.4.0.7 is now installed and launched from
+its registered Start menu identity; the installed executable hash matches the
+build receipt. Earlier installed 0.4.0.5 connected through OBDLink MX+ outgoing
+COM3, negotiated CAN 11-bit/500k and returned live RPM/speed, including separate
+7E8/7E9 responses. Gear DID 1E12 returned ECU 7E8 NRC 31 (unsupported), not a gear
+value. Cached speed conflicted with the parked confirmation; the user subsequently
+reconfirmed safely parked and identified the vehicle as a 2017 Raptor. No VIN or
+calibration qualification is inferred from that identification.
+Live review found scalar DOM bindings dropping unit/quality metadata; 0.4.0.7
+contains the corrected mph/stale bindings, explicit not-yet-read Ford messages,
+and manual catalog-scoped Ford sensor read buttons. After installation, two
+bounded connection attempts failed while opening COM3 with Windows semaphore
+timeout; no Ford requests were dispatched by 0.4.0.7. Present-device enumeration
+still lists OBDLink and COM3 as OK, which is not proof of a reachable wireless
+link. The installed app correctly reported vehicle_connected false and unavailable
+readings during those failures. Following the user's explicit "Start datalog"
+request, a new native connection attempt succeeded at 16:16:22Z. Native recording
+started at 16:16:44Z with a 1000 ms snapshot interval; its saved count advanced
+from one to nine with no error and 26 live generic observations. The log is left
+running. Cached speed was 103 km/h, so no new enhanced Ford/diagnostic requests
+were issued; only the requested log of ongoing acquisition was started. No
+shift-quality or full Ford/transmission qualification is claimed. Clean 0.4.0.6
+was an intermediate build only and was not installed.
+**Follow-up audit/build (2026-11-03):** The log subsequently stopped on lost
+vehicle responses at 16:22:57Z, preserving 352 snapshots. Its enhanced query
+counters were all zero, not proof of unsupported transmission/BCM sensors.
+NRC 31 from the earlier gear read is only rejection of that ECU/route/request.
+Native source now fixes request-start versus response-time double throttling,
+adds opt-in per-channel Ford acquisition feeding the existing cache/cards/log,
+scoped rejection semantics, cached status-question selection, and responder-aware
+recording analysis. 80 library tests passed (one ignored), strict Clippy and
+ESLint passed; production validation and nine Pester contracts passed. Clean
+0.4.0.8 is installed/launched and its executable hash matches the receipt.
+Installed native status and recording-analysis APIs passed scoped checks using
+the preserved real log; zero adapter queries were issued. New continuous Ford
+acquisition and improved live cadence await parked-vehicle acceptance, not just
+software checks. Factory-gauge parity and full transmission/BCM qualification
+are not claimed.
+The older unavailable-vehicle statement below describes the previous review.
+
+**Previous acceptance gate (2026-11-02):** MSIX 0.4.0.3 is installed and launched; its offline
 CAN import and disconnected status paths were observed (`NATIVE-INSTALL-20261102-03`).
 Continue the unresolved per-feature work and hardware qualification below.
 The prior OBDLink MX+ outgoing COM3 session returned real generic telemetry
@@ -68,6 +125,16 @@ error from being counted as working nonempty recording or diagnostic data.
 
 | Evidence ID | Source and what it proves |
 | --- | --- |
+| `RELEASE-VALIDATE-20261106` | Existing 0.4.0.8 MSIX SHA-256 `1854D63122F096CBEECD1F7FA2ADC884A83A06407A8C3EF8A7EF3327858A0BC3` and public certificate hash rechecked. SignTool /pa verification: one file verified, zero warnings/errors; locally signed and not timestamped. Current source: 80 Rust library checks passed, one hardware inventory check ignored; strict Clippy/rustfmt and production validator passed all nine Pester contracts plus ESLint/PowerShell analysis. All eleven root capability-manifest endpoints match native source; release documentation links resolve locally. Docs-only preview rendered in installed Edge at 1440x1000 and 390x844 with zero overflow/broken anchors/browser errors and no scripts. No Pages deployment or vehicle access. |
+| `NATIVE-INSTALL-20261103-08` | Clean isolated MSIX `artifacts/tauri-msix/0.4.0.8-20261103-084613-96d6ffe5/install-receipt.json`: installed true, Start-menu launch verified, native desktop PID 35944. Installed EXE SHA-256 `FA252AD23F19F1C68100CB34914DCFD29B84828097698954143AEA695ED07615` matches receipt. GET recorded-session analysis returned all 352 preserved snapshots, separate 7E8/7E9 RPM/speed statistics and zero transmission samples. POST cached status returned 13 transmission/BCM facts with explicit missing coverage and nlweb_protocol_implemented false. Ford acquisition list empty, disconnected, total native query count zero. No new vehicle query or full desktop visual/cadence qualification was performed. |
+| `FOBD-ACQUISITION-20261103` | Source `ford_acquisition.rs`, `engine.rs`, `analysis.rs`, `crates/fobd/src/lib.rs` and native API/UI. Actual double rate-limit bug fixed with a request-start regression; selected Ford stream requests run through the existing serial owner after four generic turns, suspend individually on no reading, and clear on connection loss. NRC31 is `request_rejected`, not universal unsupported. `/api/v1/analysis/status` selects cached facts; no NLWeb/model claims. `/api/v1/recordings/{id}/analysis` preserves actual responder groups, deduplicates sample timestamps and reports cache age, not inferred shift quality. 80 Rust library tests passed, one ignored; strict Clippy/ESLint passed. Hardware cadence/continuous Ford reads remain unqualified pending parked vehicle validation. |
+| `NATIVE-LOG-20261103-07` | On explicit "Start datalog" request, installed 0.4.0.7 reconnected through native `POST /api/v1/connection` to `serial:COM3`, CAN 11-bit/500k, at `2026-11-03T16:16:22.054876500Z`. `POST /api/v1/recordings` with interval_ms 1000 started session `9de65ee4-2bb3-4e1d-af67-3b54790030c1` at `2026-11-03T16:16:44.371286600Z`. Recording status/list both advanced from one to nine saved snapshots, recording true, error null. Cached live evidence: 26 generic observations, RPM 1697.25, speed 103 km/h, separate 7E8/7E9 raw responses. User identifies vehicle as 2017 Raptor; no VIN/calibration qualification. No enhanced Ford requests/control writes were issued; unavailable transmission channels are not filled or claimed logged as live. Recording remains running after handoff. |
+| `NATIVE-INSTALL-20261103-07` | Clean isolated release build `artifacts/tauri-msix/0.4.0.7-20261103-080757-de628cdd/install-receipt.json`: installed true, Start-menu launch verified, responding process 21988 in WindowsApps 0.4.0.7. Installed executable SHA-256 `BE7EA341F2F744E8FC121EB58C75DB11AAF7988A9E2C1265A967742BE9F1463C` matches the build receipt; registered Start entry is Darbot Tuner. Same-service browser review returned 49 observation rows/cards, HTTP 200 cached summary, mph preference, unavailable scalar readings and disabled Ford read buttons while disconnected. Native desktop visual qualification remains unperformed because the desktop inspection helper failed. |
+| `NATIVE-CONNECTION-20261103-07` | Initial two bounded `POST /api/v1/connection` requests for discovered `serial:COM3` failed with `io_failure` while opening the serial interface: Windows semaphore timeout. Second failure timestamp `2026-11-03T16:14:10.955489500Z`, state error, protocol null, vehicle_connected false. Windows present-device enumeration reports OBDLink MX+ 54742 and COM3 as OK; exactly one OBD Bot process was observed, but another non-Darbot serial owner was not ruled out. Paired/present metadata is not a successful Bluetooth link. No pairing changes or vehicle controls were made. A later user-requested logging connection succeeded; see `NATIVE-LOG-20261103-07`. |
+| `NATIVE-INSTALL-20261103-05` | Clean build `artifacts/tauri-msix/0.4.0.5-20261103-075403-28b4e8b0/install-receipt.json`: installed true, Start-menu launch verified, process 18988 in WindowsApps 0.4.0.5; SHA-256 `51AD779AE0D0BD251AD445526BA7AB71E3485923BD8CD603C360F5123CA4729D` matches the running executable. Local dashboard rendered 49 observation rows, returned 49 native definition cards and HTTP 200 cached summary. Desktop inspection helper failed; browser review used the same installed native service, not a claim of desktop visual qualification. |
+| `NATIVE-READ-20261103-05` | Installed 0.4.0.5 connected through `POST /api/v1/connection` to discovered `serial:COM3`, OBDLink MX+ 54742, `iso_15765_4_can_11bit_500k`. Real RPM changed from 768 to 1225.75; per-ECU responses retained. `POST /api/v1/fobd/query` for `fobd.transmission.current_gear` returned raw `7E8037F2231`, unsupported DID 1E12. Cached speed reported 6 then 15 km/h despite the earlier parked confirmation, so no further explicit Ford/diagnostic requests were issued. Vehicle identity is user-described Raptor, not VIN/calibration-qualified. |
+| `SEMANTIC-FIXES-20261103` | Native CAN analysis now groups by interface/identifier kind/ID and subtracts exact timestamps before conversion. Mode 02 validates frame identity and causal-DTC responder, preserves per-module readings and exposes partial-read errors. PID 41 reserved fields stay absent. Generic telemetry and SQLite/replay/CSV retain all ECU responses. TCP owner waits/writes are bounded and resolution has one outstanding worker. Shared dashboard presentation rejects invalid/future timestamps and missing methods were replaced at their native consumers. Cached native summary and definition-card composition are wired into the UI. Relocation notes no longer claim full parity. 75 library tests passed, one ignored; strict Clippy/format/ESLint and production validation passed. Missing external launchers, Holley BLE, J2534, live CAN, DBC/J1939 and MCP remain explicit software gaps, not hardware-only gates. |
+| `SEMANTIC-PACKAGES-20261102` | Canonical Rust contracts moved from core `models.rs` to `crates/vehicle-model`; Ford definitions/decoder moved from core `fobd.rs` to `crates/fobd`. Core consumes both packages; no parallel adapter owner. Definition-only cards use exact RFC 6901 pointers, preserve responder IDs, and compose ordered decks with explicitly non-detected view/mode context. Model/Ford/core checks: 62 tests passed, one ignored; Clippy for these three packages passed with warnings denied. The native card API test passed and verified snapshot-pointer resolution, disconnected state, stopped recording and zero vehicle queries. Whole-app validation was interrupted by concurrent dashboard/server migration edits (first route-status mismatch, then a transient removed-function reference); these package checks are not a clean release/install or finished widget-sharing claim. `purgatory/README.md` establishes the retirement gate; no module is retired merely by creating it. |
 | `AUDIT-01` | Prior source audit supplied for this delivery, 2026-11-01: inventory/counts and source limitations summarized below. Counts describe the audited source snapshot, not tested native functions. |
 | `ADB-SRC` | `AndrOBD\README.md`, `settings.gradle`, `androbd\`, `library\`, resource definitions/conversions/translations, and Gradle build exclusions. Real Android/Java baseline; not a native Rust implementation or a reproducible successful build of the incomplete tree. |
 | `FDG-SRC` | `freediag\README.md`, `scantool\diag*.{c,h}`, CLI/Volvo/dyno source, `doc\`, and plaintext simulator data. Real C baseline with explicit unavailable/null paths. |
@@ -227,7 +294,7 @@ latest working tree, launched revision, or hardware qualification.
 
 | Feature ID | Source baseline | Native outcome | Implementation | Native review | Hardware scope / blocker | Evidence / remaining acceptance |
 | --- | --- | --- | --- | --- | --- | --- |
-| `CORE-001` | Python canonical telemetry; Java/C models | Stable adapter/connection/vehicle/module and definition/observation/snapshot objects | `partial_source` | `launch_partial` | `not_applicable` | `CORE-VALIDATE-04`, `NATIVE-HTTP-01`; initial numeric/single-scope null snapshot observed, full typed multi-source model remains open. |
+| `CORE-001` | Python canonical telemetry; Java/C models | Stable adapter/connection/vehicle/module and definition/observation/snapshot objects | `partial_source` | `launch_partial` | `not_applicable` | `SEMANTIC-PACKAGES-20261102`: reusable native model owns typed quality/state/provenance and canonical per-responder bindings; native core and separate FOBD package consume it. `CORE-VALIDATE-04`, `NATIVE-HTTP-01` remain earlier runtime evidence. Full multi-provider/vehicle-profile qualification remains open. |
 | `CORE-002` | Existing connection ownership | One physical lease shared by all clients and `fobd` | `implemented_source` | `not_launched` | `hardware_unqualified`; exclusive-handle behavior needs qualification | `CORE-VALIDATE-03`; one serial owner/queue/cancellation path, no second `fobd` owner; no Ford provider credit. |
 | `CORE-003` | Legacy adapter selection | Native discovery/ranking, OBDLink preferred, other paired serial devices selectable | `implemented_source` | `launch_partial` | `hardware_unqualified`; metadata is not vehicle communication | `DISCOVERY-REGRESSION-01`, `DISCOVERY-FIX-SOURCE-02`; first release labels/ranking regressed; corrected standalone native probe passes, fresh corrected release still required. |
 | `CORE-004` | Legacy real connection/error semantics | Bounded native connect/disconnect and vehicle-response-derived state | `implemented_source` | `launch_partial` | `hardware_unqualified` for complete lifecycle/error matrix | `CORE-VALIDATE-03`, `NATIVE-DRIVE-20261102`; prior actual vehicle-response session and later NO DATA state observed. Current parser/error changes and reconnect/removal/shutdown paths need scoped qualification; no new connection attempted. |
@@ -369,7 +436,7 @@ next combined discovery/UI-fit release requires its own evidence.
 | --- | --- | --- | --- | --- | --- | --- |
 | `WEB-001` | Flask dashboard/assets and canonical data | Native same-origin browser dashboard served by Rust | `implemented_source` | `launch_observed` | `not_applicable` | `NATIVE-RELEASE-01`, `NATIVE-WEBVIEW-01`; actual native-origin Tauri dashboard, disconnected scope. |
 | `WEB-002` | Legacy health/status/adapters | Native service/adapter/vehicle status and actual discovery | `implemented_source` | `launch_partial` | `hardware_unqualified`; metadata is not vehicle communication | `NATIVE-HTTP-01`, `DISCOVERY-REGRESSION-01`, `DISCOVERY-FIX-SOURCE-02`; runtime/vehicle distinction passes; corrected released adapter labels/ranking still open. |
-| `WEB-003` | Legacy telemetry schema bindings | Definition-driven v2-to-v1 compatibility with preserved quality/zero | `implemented_source` | `launch_partial` | `hardware_unqualified` for live end-to-end | `NATIVE-HTTP-01`, `NATIVE-WEBVIEW-01`; actual disconnected/null projection, not valid-zero/live/stale acquisition proof. |
+| `WEB-003` | Legacy telemetry schema bindings | Native schema-2 definition-driven bindings with preserved quality/zero; schema-1 layer retired | `implemented_source` | `launch_partial` | `hardware_unqualified` for latest live end-to-end | `NATIVE-INSTALL-20261103-07`, `NATIVE-INSTALL-20261103-08`; direct native observations and cards replace projections. Earlier projection evidence is historical, not current interface support. Latest live cadence remains unqualified. |
 | `WEB-004` | Existing connection controls | Bounded native connect/disconnect UX with in-flight/error state | `implemented_source` | `not_launched` | `hardware_unqualified`; no connection attempt authorized | `CORE-VALIDATE-03`, `UI-SOURCE-01`; source wiring/guards, not ECU success. |
 | `WEB-005` | Diagnostics page/legacy providers | Typed native identity/readiness/DTC/errors and capability scope | `implemented_source` | `launch_partial` | `hardware_unqualified` | `NATIVE-WEBVIEW-01`, `NATIVE-HTTP-01`; not-requested structured panels and separate 409/disconnected result, no populated report. |
 | `WEB-006` | External tool/CAN/Holley/manual controls | Preserve understandable scope; native unsupported/denied states, no launcher credit | `implemented_source` | `launch_partial` | `hardware_unqualified`; active operations separately blocked | `NATIVE-WEBVIEW-01`; unavailable provider/policy presentation observed, underlying external/CAN/Holley functions remain unimplemented. |
@@ -419,7 +486,7 @@ rows need source and scoped hardware evidence independent of Python availability
 | --- | --- | --- | --- | --- | --- | --- |
 | `FOBD-001` | Python generic PCM/capability foundation | Honest native generic scope/topology/capabilities | `partial_source` | `launch_partial` | `hardware_unqualified` for enhanced topology | `NATIVE-HTTP-01`, `FOBD-SOURCE-20261102`; generic logical powertrain projection/capabilities exist. The new Ford catalog labels expected addresses rather than discovered modules; fresh installed review remains open. |
 | `FOBD-002` | Planned Ford topology | Native bounded bus/module discovery and actual addressing | `not_implemented` | `not_launched` | `hardware_unqualified`; profiles/adapter/vehicle required | `FORD-BASE`; generic response is not a full topology scan. |
-| `FOBD-003` | Planned enhanced PIDs/DIDs | Licensed native vehicle/strategy/module-specific decoding | `partial_source` | `not_launched` | `hardware_unqualified`; Raptor/calibration applicability unverified | `FOBD-SOURCE-20261102`; twelve attributed F-150 candidate definitions with strict responder/service/DID/length decoding. Continuous acquisition, enhanced tile/recording integration, converter slip/shaft/shift timing and full BCM definitions remain open. |
+| `FOBD-003` | Planned enhanced PIDs/DIDs | Licensed native vehicle/strategy/module-specific decoding | `partial_source` | `launch_partial` | `hardware_unqualified`; Raptor/calibration applicability unverified | `FOBD-ACQUISITION-20261103`, `NATIVE-INSTALL-20261103-08`; twelve attributed F-150 candidate definitions, opt-in continuous acquisition and per-responder tile/recording paths implemented. Individual failed requests suspend without blanket unsupported claims. Installed disconnected status checked; live stream acceptance, converter slip/shaft/shift timing and full BCM definitions remain open. |
 | `FOBD-004` | Generic DTC foundation; enhanced target | Actual per-module Ford DTC/status/description reads | `not_implemented` | `not_launched` | `hardware_unqualified`; Ford service/catalog work | `FORD-BASE`; generic categories do not establish all-module parity. |
 | `FOBD-005` | Planned aggregation | Fair native multi-module/bus scheduler and achieved cadence | `not_implemented` | `not_launched` | `hardware_unqualified`; map/switch/provider constraints | `FORD-BASE`, `CORE-014`; no overwritten duplicate signals. |
 | `FOBD-006` | Planned HS/MS support | Qualified automatic/command/manual switching facts and behavior | `not_implemented` | `not_launched` | `hardware_unqualified`; actual switch-capable hardware | `FORD-BASE`; device name alone insufficient. |
@@ -458,9 +525,9 @@ rows need source and scoped hardware evidence independent of Python availability
 | `SDK-001` | Java library/libdiag/Python API baselines | Actual reusable `obd-bot-core` methods/models/errors/documented lifecycle | `implemented_source` | `launch_partial` | `hardware_unqualified` for vehicle methods | `NATIVE-HTTP-01`; native host uses frozen core/cache/error methods, not all SDK operations or full typed multi-source semantics. |
 | `SDK-002` | FreeDiag/legacy CLI behavior | Native typed command groups, JSON/help/exit/cancel semantics | `not_implemented` | `not_launched` | `hardware_unqualified` for vehicle commands | `FDG-001`; `--headless` alone is not full diagnostic CLI. |
 | `SDK-003` | Existing local HTTP | Actual frozen native route wiring, direct DTO arrays and structured errors | `implemented_source` | `launch_partial` | `hardware_unqualified` for real diagnostic route results | `NATIVE-HTTP-01`; ten actual observations (nine frozen routes plus legacy snapshot), not every route/recording lifecycle/vehicle read. |
-| `SDK-004` | Legacy compatibility consumers | Explicit native schema-1 projection from definitions/cache | `implemented_source` | `launch_partial` | `not_applicable`; live projection qualification separate | `NATIVE-HTTP-01`; actual unavailable/disconnected legacy projection with native provider, no valid-zero/live/stale acquisition proof. |
+| `SDK-004` | Legacy compatibility consumers | Explicit migration to native schema-2 API; old schema-1 interface retired | `partial_source` | `launch_partial` | `not_applicable`; hardware use separately qualified | `RELEASE-VALIDATE-20261106`, `NATIVE-INSTALL-20261103-08`; native app/manifest/docs migrated, external consumers must migrate. No schema-1 compatibility is shipped; original projection evidence is retained only as history. |
 | `SDK-005` | Manifest-only MCP | Native MCP initialization/discovery/typed invocation/cancel/error transport | `not_implemented` | `not_launched` | `not_applicable`; actual server absent | `AUDIT-01`; manifests do not count as MCP implementation. |
-| `SDK-006` | Requested bot behavior | Evidence-grounded read-only diagnostics/recording analysis/plans | `partial_source` | `not_launched` | `hardware_unqualified` for actual live analysis | `NATIVE-SOURCE-20261102`; bounded native natural-language selection returns cached facts/quality/missing evidence, not diagnoses or model confidence. Full bot analysis/plans, actual NLWeb and MCP remain unimplemented; no self-authorized vehicle commands. |
+| `SDK-006` | Requested bot behavior | Evidence-grounded read-only diagnostics/recording analysis/plans | `partial_source` | `launch_partial` | `hardware_unqualified` for actual live analysis | `FOBD-ACQUISITION-20261103`, `NATIVE-INSTALL-20261103-08`; installed native cached status and responder-aware analysis exercised against the preserved real log with zero vehicle queries. The old compatibility selector did not survive migration; this is its native replacement, not a restored NLWeb/model provider. Full bot analysis/plans, actual NLWeb and MCP remain unimplemented; no self-authorized vehicle commands. |
 | `SDK-007` | Planned external/plugin interfaces | Versioned schema/docs/capabilities and restricted native extension contract | `not_implemented` | `not_launched` | `not_applicable` | `ADB-025`; no arbitrary subprocess/raw-write/filesystem bypass. |
 | `SDK-008` | Canonical snapshots/polling | Bounded typed subscriptions/streaming if delivered | `not_implemented` | `not_launched` | `hardware_unqualified` for live cadence | `CORE-005`; not a frozen initial route, coordinate additions. |
 | `SDK-009` | Ford API roadmap | Actual native `fobd` capability/topology/catalog/read tools | `partial_source` | `not_launched` | `hardware_unqualified`; Ford applicability/topology absent | `FOBD-SOURCE-20261102`; explicit catalog and single-signal query API exist. Full topology, ongoing enhanced streams, recording/flipcards and bot/MCP coverage remain open. |

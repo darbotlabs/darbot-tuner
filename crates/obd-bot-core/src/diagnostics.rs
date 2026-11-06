@@ -202,7 +202,7 @@ pub(crate) fn collect(
     if reader.connection.supported_pids.contains(&0x41) {
         if let Some(response) = reader.read("drive_cycle_readiness", 1, Some(0x41)) {
             let (_, bytes) = response.require_payload(1, Some(0x41)).unwrap();
-            match decode_readiness(&bytes) {
+            match decode_drive_cycle_readiness(&bytes) {
                 Ok(value) => drive_cycle_readiness = Some(value),
                 Err(error) => reader.error("drive_cycle_readiness", error),
             }
@@ -344,117 +344,145 @@ pub(crate) fn read_freeze_frame(
     status: ConnectionStatus,
     frame_number: u8,
 ) -> (FreezeFrame, Option<EngineError>, bool) {
-    let source_id = status.adapter_id.clone();
-    let mut errors = Vec::new();
-    let mut fatal: Option<EngineError> = None;
-    let mut observed_vehicle = false;
+    collect_freeze_frame(context, status, frame_number, |pid| {
+        connection.query_freeze_frame(pid, frame_number, Duration::from_millis(1500), context)
+    })
+}
 
-    // Mode 01 PID 0x02 = "Freeze DTC" – the DTC that caused the freeze frame.
-    let trigger_dtc = if connection.supported_pids.contains(&0x02) {
-        match context
-            .check()
-            .and_then(|_| connection.query(1, Some(0x02), Duration::from_millis(1500), context))
-        {
-            Ok(response) => {
+fn collect_freeze_frame(
+    context: &OperationContext<'_>,
+    status: ConnectionStatus,
+    frame_number: u8,
+    mut query: impl FnMut(u8) -> Result<ParsedResponse, EngineError>,
+) -> (FreezeFrame, Option<EngineError>, bool) {
+    let mut report = FreezeFrame {
+        observed_at: Utc::now(),
+        connection: status,
+        frame_number,
+        trigger_dtc: None,
+        trigger_dtcs: Vec::new(),
+        observations: BTreeMap::new(),
+        module_observations: BTreeMap::new(),
+        errors: Vec::new(),
+    };
+    let mut observed_vehicle = false;
+    let mut fatal = None;
+    let mut eligible_modules = BTreeSet::new();
+    // The causal DTC must belong to this exact Mode 02 frame and responder.
+    match context
+        .check()
+        .and_then(|_| query(0x02))
+        .and_then(|response| {
+            response.freeze_frame_payload(0x02, frame_number)?;
+            Ok(response)
+        }) {
+        Ok(response) => {
+            for (module, bytes) in response.freeze_frame_payloads(0x02, frame_number) {
+                if bytes.len() != 2 {
+                    report.errors.push(DiagnosticError {
+                        target: "trigger_dtc".into(),
+                        code: ErrorCode::DecodeFailure,
+                        message: "Freeze-frame causal DTC requires exactly two bytes".into(),
+                    });
+                    continue;
+                }
                 observed_vehicle = true;
-                match response.require_payload(1, Some(0x02)) {
-                    Ok((_, bytes)) if bytes.len() >= 2 => decode_dtc_code(bytes[0], bytes[1]),
-                    Ok(_) => None,
-                    Err(error) => {
-                        errors.push(DiagnosticError {
-                            target: "trigger_dtc".into(),
-                            code: error.code,
-                            message: error.message,
-                        });
-                        None
-                    }
+                if let Some(code) = decode_dtc_code(bytes[0], bytes[1]) {
+                    eligible_modules.insert(module.clone());
+                    report.trigger_dtcs.push(TroubleCode {
+                        code,
+                        status: DtcStatus::Stored,
+                        description: None,
+                        module_id: module,
+                    });
                 }
             }
-            Err(error) if error.code.is_transport_failure() => {
-                fatal = Some(error);
-                None
-            }
-            Err(error) => {
-                errors.push(DiagnosticError {
-                    target: "trigger_dtc".into(),
-                    code: error.code,
-                    message: error.message,
-                });
-                None
+            let codes: BTreeSet<_> = report
+                .trigger_dtcs
+                .iter()
+                .map(|dtc| dtc.code.clone())
+                .collect();
+            if codes.len() == 1 {
+                report.trigger_dtc = codes.into_iter().next();
             }
         }
-    } else {
-        None
-    };
-
-    let definitions = crate::signals::definitions();
-    let mut observations = BTreeMap::new();
-
-    for definition in &definitions {
-        if fatal.is_some() || context.check().is_err() {
+        Err(error) => {
+            if error.code.is_transport_failure() {
+                fatal = Some(error.clone());
+            }
+            report.errors.push(DiagnosticError {
+                target: "trigger_dtc".into(),
+                code: error.code,
+                message: error.message,
+            });
+        }
+    }
+    if eligible_modules.is_empty() {
+        // No stored frame means zero-filled PID responses are not measurements.
+        return (report, fatal, observed_vehicle);
+    }
+    for definition in crate::signals::definitions() {
+        if fatal.is_some() {
             break;
         }
-        let Some(pid) = definition.pid else {
+        let Some((1, pid)) = definition.obd_request() else {
             continue;
         };
-        if !connection.supported_pids.contains(&pid) {
-            continue;
-        }
-        match connection.query_freeze_frame(pid, frame_number, Duration::from_millis(1500), context)
-        {
+        match context
+            .check()
+            .and_then(|_| query(pid))
+            .and_then(|response| {
+                response.freeze_frame_payload(pid, frame_number)?;
+                Ok(response)
+            }) {
             Ok(response) => {
-                observed_vehicle = true;
-                let payloads = response.freeze_frame_payloads(pid);
-                match response
-                    .freeze_frame_payload(pid)
-                    .and_then(|(module, bytes)| {
-                        crate::signals::decode(pid, &bytes).map(|value| (module, value))
-                    }) {
-                    Ok((module, value)) => {
-                        observations.insert(
-                            definition.id.clone(),
-                            SignalObservation {
-                                signal_id: definition.id.clone(),
-                                source_id: source_id.clone(),
-                                module_id: module,
-                                observed_at: Some(Utc::now()),
-                                value: Some(value),
-                                unit: definition.unit.clone(),
-                                quality: ObservationQuality::Recorded,
-                                reason: (payloads.len() > 1)
-                                    .then(|| "Multiple responses; first used".into()),
-                                raw_hex: Some(response.raw_hex),
-                                state: None,
-                                provenance: None,
-                            },
-                        );
+                for issue in &response.issues {
+                    report.errors.push(DiagnosticError {
+                        target: definition.id.clone(),
+                        code: ErrorCode::DecodeFailure,
+                        message: issue.clone(),
+                    });
+                }
+                for (module, bytes) in response.freeze_frame_payloads(pid, frame_number) {
+                    if !eligible_modules.contains(&module) {
+                        report.errors.push(DiagnosticError { target: definition.id.clone(),
+                            code: ErrorCode::DecodeFailure,
+                            message: "Response is not from a module with a causal DTC for the requested frame".into() });
+                        continue;
                     }
-                    // PID not stored in freeze frame is normal; skip silently.
-                    Err(error)
-                        if matches!(
-                            error.code,
-                            ErrorCode::Unsupported
-                                | ErrorCode::Unavailable
-                                | ErrorCode::DecodeFailure
-                        ) => {}
-                    Err(error) => {
-                        errors.push(DiagnosticError {
+                    match crate::signals::decode(pid, &bytes) {
+                        Ok(value) => {
+                            observed_vehicle = true;
+                            let observation = SignalObservation {
+                                signal_id: definition.id.clone(), source_id: report.connection.adapter_id.clone(),
+                                module_id: module, observed_at: Some(Utc::now()), value: Some(value),
+                                unit: definition.unit.clone(), quality: ObservationQuality::Recorded,
+                                reason: Some("ECU freeze frame; observation time is retrieval time, not event time".into()),
+                                raw_hex: Some(response.raw_hex.clone()), state: None, provenance: None,
+                            };
+                            report
+                                .observations
+                                .entry(definition.id.clone())
+                                .or_insert_with(|| observation.clone());
+                            report
+                                .module_observations
+                                .entry(definition.id.clone())
+                                .or_default()
+                                .push(observation);
+                        }
+                        Err(error) => report.errors.push(DiagnosticError {
                             target: definition.id.clone(),
                             code: error.code,
                             message: error.message,
-                        });
+                        }),
                     }
                 }
             }
-            Err(error) if error.code.is_transport_failure() => {
-                fatal = Some(error);
-                break;
-            }
-            // NO DATA or unsupported for this PID in freeze frame is expected.
-            Err(error) if matches!(error.code, ErrorCode::Unavailable | ErrorCode::Unsupported) => {
-            }
             Err(error) => {
-                errors.push(DiagnosticError {
+                if error.code.is_transport_failure() {
+                    fatal = Some(error.clone());
+                }
+                report.errors.push(DiagnosticError {
                     target: definition.id.clone(),
                     code: error.code,
                     message: error.message,
@@ -462,19 +490,7 @@ pub(crate) fn read_freeze_frame(
             }
         }
     }
-
-    (
-        FreezeFrame {
-            observed_at: Utc::now(),
-            connection: status,
-            frame_number,
-            trigger_dtc,
-            observations,
-            errors,
-        },
-        fatal,
-        observed_vehicle,
-    )
+    (report, fatal, observed_vehicle)
 }
 
 fn decode_dtc_code(high: u8, low: u8) -> Option<String> {
@@ -488,6 +504,14 @@ fn decode_dtc_code(high: u8, low: u8) -> Option<String> {
         high & 0x0F,
         low
     ))
+}
+
+fn decode_drive_cycle_readiness(bytes: &[u8]) -> Result<ReadinessReport, EngineError> {
+    let mut value = decode_readiness(bytes)?;
+    // PID 41 byte A is reserved, unlike PID 01.
+    value.mil_on = None;
+    value.stored_dtc_count = None;
+    Ok(value)
 }
 
 fn decode_readiness(bytes: &[u8]) -> Result<ReadinessReport, EngineError> {
@@ -761,6 +785,57 @@ fn decode_vin(bytes: &[u8]) -> Result<String, EngineError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn drive_cycle_reserved_byte_never_becomes_a_lamp_or_dtc_count() {
+        for reserved in [0, 0x80, 0xFF] {
+            let report = super::decode_drive_cycle_readiness(&[reserved, 0x11, 1, 1]).unwrap();
+            assert_eq!(report.mil_on, None);
+            assert_eq!(report.stored_dtc_count, None);
+        }
+    }
+
+    #[test]
+    fn freeze_frame_requires_causal_dtc_and_surfaces_cancellation_and_decode_errors() {
+        use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+        use std::time::Instant;
+        let generation = AtomicU64::new(0);
+        let shutdown = AtomicBool::new(false);
+        let context = super::OperationContext {
+            deadline: Instant::now() + Duration::from_secs(5),
+            generation: 0,
+            current_generation: &generation,
+            shutdown: &shutdown,
+        };
+        let mut queries = 0;
+        let (report, fatal, observed) =
+            super::collect_freeze_frame(&context, ConnectionStatus::disconnected(), 1, |pid| {
+                queries += 1;
+                assert_eq!(pid, 2);
+                parse_response("42 02 01 00 00", "020201")
+            });
+        assert_eq!(queries, 1);
+        assert!(report.observations.is_empty() && report.trigger_dtcs.is_empty());
+        assert!(fatal.is_none() && observed);
+        let (report, fatal, _) =
+            super::collect_freeze_frame(&context, ConnectionStatus::disconnected(), 1, |pid| {
+                if pid == 2 {
+                    parse_response("42 02 01 01 33", "020201")
+                } else {
+                    generation.store(1, Ordering::Release);
+                    parse_response(&format!("42 {pid:02X} 01"), "")
+                }
+            });
+        assert_eq!(fatal.unwrap().code, ErrorCode::Disconnected);
+        assert!(report
+            .errors
+            .iter()
+            .any(|error| error.code == ErrorCode::DecodeFailure));
+        assert!(report
+            .errors
+            .iter()
+            .any(|error| error.code == ErrorCode::Disconnected));
+        assert!(report.observations.is_empty());
+    }
     use super::*;
     use crate::protocol::parse_response;
 

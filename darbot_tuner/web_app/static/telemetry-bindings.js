@@ -35,6 +35,21 @@
 
     function getPath(value, path) {
         if (!path) return value;
+        // Native schema-2: observations is a flat map keyed by signal IDs that contain dots.
+        // Match 'observations.{signalId}' and 'observations.{signalId}.{field}' before splitting.
+        if (path.startsWith('observations.') && value != null && typeof value === 'object'
+                && value.observations != null && typeof value.observations === 'object') {
+            const rest = path.slice('observations.'.length);
+            if (Object.prototype.hasOwnProperty.call(value.observations, rest)) {
+                return value.observations[rest];
+            }
+            const obs = value.observations;
+            for (const key of Object.keys(obs)) {
+                if (rest.startsWith(key + '.')) {
+                    return getPath(obs[key], rest.slice(key.length + 1));
+                }
+            }
+        }
         return String(path).split('.').reduce(function (current, key) {
             return current != null && Object.prototype.hasOwnProperty.call(current, key)
                 ? current[key]
@@ -51,7 +66,8 @@
                 ? sample.value
                 : null;
             return {
-                available: value !== null && value !== undefined,
+                available: value !== null && value !== undefined &&
+                    (sample.quality === undefined || ['live', 'recorded'].includes(sample.quality)),
                 value: value,
                 unit: sample.unit == null ? null : String(sample.unit)
             };
@@ -62,6 +78,35 @@
     function displayUnit(unit) {
         if (!unit) return null;
         return UNIT_LABELS[unit] || String(unit).replaceAll('_', ' ');
+    }
+
+    // Display eligibility only; acquisition, decoding and original values remain native.
+    function observationPresentation(observation, snapshot, mode, now) {
+        const empty = (state, reason, time) => ({ state: state, value: null, reason: reason, time: time });
+        if (!observation) return empty('unavailable', 'No observation for this signal');
+        const quality = observation.quality;
+        if (['unavailable', 'unsupported', 'no_data', 'error', 'stale'].includes(quality)) {
+            return empty(quality, observation.reason || quality.replaceAll('_', ' '));
+        }
+        if (!['live', 'recorded'].includes(quality)) return empty('unavailable', 'Unknown observation quality');
+        const recorded = mode === 'recorded' || quality === 'recorded';
+        const connection = snapshot && snapshot.connection;
+        if (!recorded && !(connection && connection.state === 'connected' &&
+                connection.vehicle_connected === true && connection.adapter_id && connection.protocol)) {
+            return empty('unavailable', 'Vehicle not connected');
+        }
+        const time = typeof observation.observed_at === 'string' ? Date.parse(observation.observed_at) : NaN;
+        const reference = recorded ? Date.parse(snapshot && snapshot.generated_at) : (now ?? Date.now());
+        if (!Number.isFinite(time) || !Number.isFinite(reference) || time > reference + 5000) {
+            return empty('unavailable', 'Missing or invalid observation time');
+        }
+        if (reference - time > 30000) return empty('stale', 'Observation older than 30 seconds at snapshot time', time);
+        if (typeof observation.value !== 'number' || !Number.isFinite(observation.value)) {
+            return empty('unavailable', 'No valid numeric observation');
+        }
+        return { state: recorded ? 'recorded' : 'live', value: observation.value,
+            unit: observation.unit, time: time, reason: observation.reason ||
+                (recorded ? 'Recorded ' : 'Observed ') + new Date(time).toLocaleString() };
     }
 
     function getSpeedUnit() { return speedUnit; }
@@ -123,10 +168,22 @@
             : formatted;
     }
 
+    function sampleAtPath(snapshot, path) {
+        // Older DOM bindings point at a scalar field; retain its observation's
+        // unit and quality for display instead of interpreting it as unitless.
+        if (typeof path === 'string' && /\.(value|unit)$/.test(path)) {
+            const parent = getPath(snapshot, path.slice(0, path.lastIndexOf('.')));
+            if (parent && typeof parent === 'object' && Object.prototype.hasOwnProperty.call(parent, 'value')) return parent;
+        }
+        return getPath(snapshot, path);
+    }
+
     function applyBindings(documentObject, snapshot) {
         if (!documentObject || !documentObject.querySelectorAll) return;
         documentObject.querySelectorAll('[data-sensor-path]').forEach(function (element) {
-            const sample = getPath(snapshot, element.dataset.sensorPath);
+            const raw = sampleAtPath(snapshot, element.dataset.sensorPath);
+            const sample = snapshot && snapshot.observations && raw && raw.signal_id
+                ? observationPresentation(raw, snapshot, raw.quality === 'recorded' ? 'recorded' : 'live') : raw;
             element.textContent = formatSample(
                 sample,
                 element.dataset.decimals,
@@ -136,14 +193,16 @@
             element.dataset.available = normalized.available ? 'true' : 'false';
         });
         documentObject.querySelectorAll('[data-unit-path]').forEach(function (element) {
-            element.textContent = unitLabel(getPath(snapshot, element.dataset.unitPath));
+            element.textContent = unitLabel(sampleAtPath(snapshot, element.dataset.unitPath));
         });
     }
 
     return {
         UNAVAILABLE: UNAVAILABLE,
         getPath: getPath,
+        sampleAtPath: sampleAtPath,
         normalizeSample: normalizeSample,
+        observationPresentation: observationPresentation,
         displaySample: displaySample,
         getSpeedUnit: getSpeedUnit,
         setSpeedUnit: setSpeedUnit,

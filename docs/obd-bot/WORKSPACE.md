@@ -9,14 +9,23 @@ yet achieved. The single feature ledger is [BURN_DOWN.md](BURN_DOWN.md).
 
 | Role | Path | Contract / consumer |
 | --- | --- | --- |
-| Native acquisition and decoder owner | `crates/obd-bot-core/src` | Typed Rust definitions, observations, connection, recording and capabilities |
+| Canonical semantic contracts | `crates/vehicle-model/src` | Native observations, typed states/provenance, exact observation pointers and definition-only agent card decks; no transport/UI dependencies |
+| Ford-specific definitions and decoding | `crates/fobd/src` | Native Ford DID catalog and pure decoders; shared model dependency, no adapter owner |
+| Native acquisition and recording owner | `crates/obd-bot-core/src` | Exclusive connection, polling, generic OBD decoding, recording and capabilities; consumes model and FOBD packages |
 | Native desktop and HTTP host | `apps/obd-bot/src-tauri` | Tauri lifecycle and `/api/v1`; calls the same core owner |
 | Shared embedded presentation | `darbot_tuner/web_app` | Embedded by `apps/obd-bot/src-tauri/src/assets.rs`; no Python subprocess in the native app |
 | Installer source | `apps/obd-bot/msix`, `scripts/build-install-tauri.ps1` | Builds/signs/packages native output; not an alternate implementation |
 | Automotive contracts | `schemas/automotive` | Explicit contracts and examples; broader schema coverage is not runtime implementation |
 | Definition and knowledge inputs | `catalogs`, `manuals`, `docs/manuals`, `tools/manuals` | Provenance and bounded context; documents do not become executable providers |
 | Agent/plugin descriptions | `agentcards`, `plugins` | Definition-only unless an actual host implementation is identified |
+| Release and installation documentation | `docs/releases`, `README.md`, `INSTALL.md` | MSIX revision and core semver are distinct; exact validation and qualification scope |
+| Prepared documentation site | `docs/site` | Static documentation only; publication disabled by user choice, no deployment workflow |
 | Offline simulation | `simulation` | Distinct from live vehicle evidence; never establish connected status |
+| Parity-verified retirement area | `purgatory` | Inert preserved modules, not compiled/served/auto-discovered; relocation evidence stays linked to the existing feature ledger |
+
+Rust/Tauri is the sole runtime destination, not a companion to a permanent
+legacy service. Retain baseline source only until its replacement is verified,
+then move it to `purgatory` with its references and licenses accounted for.
 
 The live path is adapter -> exclusive core owner -> timestamped observations ->
 native API -> dashboard/recording. Offline CAN imports have a separate recorded
@@ -28,8 +37,8 @@ source and never enter the live owner. Current interfaces are described in the
 
 | Path | Meaning | Native parity scope |
 | --- | --- | --- |
-| `darbot_tuner` (outside shared web assets) | Existing Python baseline and restored integrations | Preserve while native behavior is implemented and validated |
-| `DarbotTuner.WinUI` | Existing .NET desktop baseline | Not the native Tauri host |
+| `purgatory/python-service` | Archived Python baseline and restored external integrations | Inert preserved source, not a fallback; relocation is not proof of full parity |
+| `DarbotTuner.WinUI` | Preserved .NET desktop host now embedding native OBD Bot | Not the Tauri MSIX; no Python backend |
 | `AndrOBD` | Vendored Android/Java implementation; local build declares 2.6.14, referenced plugin directory missing | `ADB-*` rows; top-level GPL-3.0 with GPL-2.0-or-later headers in examined Java files; retain per-source licensing, never silently copy into MIT native code |
 | `CarHackingTools` | Ubuntu installation scripts and tool references, MIT | `CHT-*` rows; installing the linked tools is not Rust parity |
 | `awesome-canbus` | CAN reference index, not a CAN runtime | `CAN-*` rows; each linked project has its own scope/license |

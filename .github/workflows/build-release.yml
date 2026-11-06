@@ -41,7 +41,7 @@ jobs:
         run: |
           $process = Start-Process -FilePath '.\target\release\obd-bot.exe' `
             -ArgumentList @('--headless', '--port', '5012', '--data-dir', "$env:RUNNER_TEMP\obd-bot") `
-            -PassThru
+            -WindowStyle Hidden -PassThru
           try {
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
             $health = $null
@@ -65,22 +65,14 @@ jobs:
           path: target/release/obd-bot.exe
 
   quality:
-    name: Legacy baseline validation
+    name: Native presentation and packaging contracts
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-          cache: pip
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - name: Install Python validation tools
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
       - name: Install PowerShell validation tools
         shell: pwsh
         run: |
@@ -90,44 +82,16 @@ jobs:
         shell: pwsh
         run: ./scripts/validate-production.ps1
 
-  python-package:
-    name: Python ${{ matrix.python }} on ${{ matrix.os }}
-    needs: quality
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ['3.10', '3.13']
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-          cache: pip
-      - name: Install package and build tools
-        run: |
-          python -m pip install --upgrade pip build
-          python -m pip install -e .
-      - name: Compile and smoke-check CLI
-        run: |
-          python -m compileall -q darbot_tuner
-          python -m darbot_tuner --help
-      - name: Build wheel and source distribution
-        run: python -m build
-      - name: Upload Python distributions
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
-        uses: actions/upload-artifact@v4
-        with:
-          name: darbot-tuner-python
-          path: dist/*
-
   winui:
-    name: WinUI self-contained x64
-    needs: quality
+    name: Preserved WinUI host with native OBD Bot
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.99.1
+      - name: Build native backend embedded in the preserved host
+        run: cargo build --locked --release --package obd-bot
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -142,16 +106,8 @@ jobs:
           if (-not (Test-Path "$publish/DarbotTuner.WinUI.exe")) { throw 'WinUI executable missing' }
           if (-not (Test-Path "$publish/DarbotTuner.WinUI.pri")) { throw 'WinUI PRI missing' }
           if (-not (Test-Path "$publish/coreclr.dll")) { throw 'Self-contained .NET runtime missing' }
+          if (-not (Test-Path "$publish/native/obd-bot.exe")) { throw 'Native OBD Bot backend missing' }
       - uses: actions/upload-artifact@v4
         with:
           name: darbot-tuner-winui-x64
           path: DarbotTuner.WinUI/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/publish/
-
-  docker:
-    name: Legacy Python Docker image
-    needs: quality
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build preserved Python image
-        run: docker build --tag darbot-tuner:ci .

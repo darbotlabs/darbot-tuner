@@ -41,6 +41,21 @@
         AMBIANT_AIR_TEMP: { label: 'Ambient air temperature', decimals: 0 },
         OIL_TEMP: { label: 'Engine oil temperature', decimals: 0 }
     };
+    // Legacy command name → native schema-2 signal ID, for native-mode profile widgets.
+    const SENSOR_TO_NATIVE = {
+        RPM: 'obd2.engine_speed', SPEED: 'obd2.vehicle_speed',
+        COOLANT_TEMP: 'obd2.coolant_temperature', ENGINE_LOAD: 'obd2.engine_load',
+        THROTTLE_POS: 'obd2.throttle_position', MAF: 'obd2.mass_air_flow',
+        FUEL_LEVEL: 'obd2.fuel_level', INTAKE_TEMP: 'obd2.intake_air_temperature',
+        INTAKE_PRESSURE: 'obd2.intake_manifold_pressure',
+        CONTROL_MODULE_VOLTAGE: 'obd2.control_module_voltage',
+        TIMING_ADVANCE: 'obd2.timing_advance',
+        SHORT_FUEL_TRIM_1: 'obd2.short_term_fuel_trim_bank_1',
+        COMMANDED_EQUIV_RATIO: 'obd2.commanded_equivalence_ratio',
+        FUEL_RAIL_PRESSURE_DIRECT: 'obd2.fuel_rail_pressure',
+        AMBIANT_AIR_TEMP: 'obd2.ambient_air_temperature',
+        OIL_TEMP: 'obd2.oil_temperature'
+    };
     const PROFILE_DEFINITIONS = {
         daily: {
             description: 'Core road, engine temperature, fuel, load, and electrical readings for everyday driving.',
@@ -301,8 +316,10 @@
     }
 
     function observationTimestamp(sample, snapshot) {
-        const observedAt = isObject(sample) ? sample.timestamp : null;
-        return nativeClient.isNative() ? observedAt : observedAt ?? (snapshot && snapshot.timestamp);
+        if (!isObject(sample)) return null;
+        // Native schema-2 observations use 'observed_at'; legacy projections use 'timestamp'.
+        const ts = sample.observed_at || sample.timestamp || null;
+        return nativeClient.isNative() ? ts : ts ?? (snapshot && snapshot.timestamp);
     }
 
     function renderProfileWidgets(snapshot) {
@@ -311,23 +328,26 @@
         grid.textContent = '';
         const profile = PROFILE_DEFINITIONS[activeDashboardProfile] || PROFILE_DEFINITIONS.daily;
         text('dashboard-profile-description', profile.description);
-        const obdStream = bindings.getPath(snapshot, 'streams.obd2') || {};
-        const samples = isObject(obdStream.samples) ? obdStream.samples : {};
-        const errors = isObject(obdStream.errors) ? obdStream.errors : {};
+        const native = nativeClient.isNative();
+        const obdStream = native ? null : (bindings.getPath(snapshot, 'streams.obd2') || {});
+        const samples = native ? null : (isObject(obdStream.samples) ? obdStream.samples : {});
+        const errors = native ? null : (isObject(obdStream.errors) ? obdStream.errors : {});
+        const nativeObs = native && snapshot && snapshot.observations ? snapshot.observations : null;
 
         profile.sensors.forEach(function (name, index) {
             const definition = sensorDefinition(name);
-            const sample = samples[name];
+            const signalId = native ? (SENSOR_TO_NATIVE[name] || null) : null;
+            const sample = native ? (signalId && nativeObs ? nativeObs[signalId] : null) : (samples ? samples[name] : null);
+            const error = native ? null : (errors ? errors[name] : null);
             const normalized = bindings.normalizeSample(sample);
-            const error = errors[name];
             const card = createElement('article', 'sensor-widget');
             card.dataset.available = normalized.available ? 'true' : 'false';
             if (index < 2) card.dataset.emphasis = 'primary';
 
             const header = createElement('div', 'sensor-widget-header');
             header.appendChild(createElement('span', 'sensor-widget-label', definition.label));
-            const command = createElement('code', 'sensor-widget-pid', name);
-            command.title = 'Compatibility command; signal identity is reported separately';
+            const command = createElement('code', 'sensor-widget-pid', native ? (signalId || name) : name);
+            command.title = native ? 'Native signal ID' : 'Compatibility command; signal identity is reported separately';
             header.appendChild(command);
             card.appendChild(header);
 
@@ -337,7 +357,12 @@
                 'sensor-widget-value',
                 formatObservedSample(sample, definition.decimals)
             );
-            valueElement.dataset.sensorPath = 'streams.obd2.samples.' + name;
+            // Use native observations path for applyBindings(); legacy uses streams path.
+            if (native && signalId) {
+                valueElement.dataset.sensorPath = 'observations.' + signalId + '.value';
+            } else if (!native) {
+                valueElement.dataset.sensorPath = 'streams.obd2.samples.' + name;
+            }
             valueElement.dataset.decimals = String(definition.decimals);
             reading.appendChild(valueElement);
             reading.appendChild(createElement(
@@ -354,10 +379,10 @@
             } else if (normalized.available) detail = (presentationMode === 'recorded' ? 'Recorded observation ' : 'Observed ') + formatTimestamp(
                 observationTimestamp(sample, snapshot)
             );
-            else if (obdStream.reason) detail = String(obdStream.reason);
+            else if (!native && obdStream && obdStream.reason) detail = String(obdStream.reason);
             card.appendChild(createElement('small', 'sensor-widget-status', detail));
-            if (isObject(sample) && sample.signal_id) {
-                card.appendChild(createElement('code', 'inventory-path', sample.signal_id));
+            if (signalId || (isObject(sample) && sample.signal_id)) {
+                card.appendChild(createElement('code', 'inventory-path', signalId || sample.signal_id));
             }
             grid.appendChild(card);
         });
@@ -365,6 +390,27 @@
 
     function updateInventory(snapshot) {
         inventoryRecords.clear();
+        if (nativeClient.isNative() && snapshot && snapshot.observations) {
+            // Native schema-2: iterate the flat observations map directly.
+            Object.entries(snapshot.observations).forEach(function ([id, obs]) {
+                if (!obs) return;
+                const path = 'observations.' + id;
+                inventoryRecords.set(path, {
+                    path: path,
+                    stream: id.startsWith('fobd.bcm.') ? 'bcm' : id.startsWith('fobd.') ? 'fobd' : 'obd2',
+                    name: id,
+                    provider: obs.source_id || 'OBD Bot',
+                    sample: obs,
+                    error: null,
+                    signalId: id,
+                    moduleId: obs.module_id || null,
+                    quality: obs.quality || null,
+                    timestamp: obs.observed_at
+                });
+            });
+            return;
+        }
+        // Legacy schema-1: walk streams tree.
         const streams = snapshot && isObject(snapshot.streams) ? snapshot.streams : {};
         Object.keys(streams).forEach(function (streamName) {
             const stream = streams[streamName];
@@ -440,6 +486,28 @@
         const grid = byId('stream-status-grid');
         if (!grid) return;
         grid.textContent = '';
+        if (nativeClient.isNative()) {
+            // Native schema-2: status is in snapshot.connection, not streams.
+            const connection = snapshot && snapshot.connection || {};
+            const connected = connection.vehicle_connected === true;
+            [
+                { name: 'OBD-II', available: connected, status: connected ? 'connected' : connection.state || 'disconnected',
+                  provider: 'OBD Bot / generic OBD-II', reason: connection.error ? nativeClient.errorMessage(connection.error) : null },
+                { name: 'Ford enhanced', available: false, status: 'unavailable',
+                  provider: 'OBD Bot / source-attributed Ford reads',
+                  reason: 'Requires negotiated 11-bit 500 kbit CAN and an explicit Ford read' }
+            ].forEach(function (stream) {
+                const card = createElement('article', 'stream-status-card');
+                card.dataset.available = stream.available ? 'true' : 'false';
+                card.appendChild(createElement('strong', '', stream.name));
+                card.appendChild(createElement('span', 'stream-state', stream.status));
+                card.appendChild(createElement('small', '', stream.provider));
+                if (stream.reason) card.appendChild(createElement('small', 'stream-reason', stream.reason));
+                grid.appendChild(card);
+            });
+            return;
+        }
+        // Legacy schema-1: use streams map.
         const streams = snapshot && isObject(snapshot.streams) ? snapshot.streams : {};
         ['obd2', 'fobd', 'canbus', 'bcm'].forEach(function (name) {
             const stream = isObject(streams[name]) ? streams[name] : {};
@@ -531,6 +599,35 @@
         const body = table && table.querySelector('tbody');
         if (!body) return;
         body.textContent = '';
+        if (nativeClient.isNative() && currentSnapshot && currentSnapshot.observations) {
+            // Native schema-2: render observations directly without schema-1 projection.
+            const observations = currentSnapshot.observations;
+            const ids = Object.keys(observations).sort();
+            ids.forEach(function (id) {
+                const obs = observations[id];
+                if (!obs) return;
+                const row = document.createElement('tr');
+                const displayed = bindings.observationPresentation(obs, currentSnapshot, presentationMode);
+                [id, bindings.formatSample(displayed, 2, false), bindings.unitLabel(obs),
+                    formatTimestamp(obs.observed_at)].forEach(function (value) {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                body.appendChild(row);
+            });
+            if (!ids.length) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 4;
+                const conn = currentSnapshot.connection;
+                cell.textContent = conn && conn.vehicle_connected ? 'No observations available.' : 'No vehicle connection is active.';
+                row.appendChild(cell);
+                body.appendChild(row);
+            }
+            return;
+        }
+        // Legacy schema-1: use stream.samples.
         const samples = stream && stream.samples ? stream.samples : {};
         const names = Object.keys(samples).sort();
         names.forEach(function (name) {
@@ -566,7 +663,8 @@
         renderProfileWidgets(currentSnapshot);
         renderStreamStatus(currentSnapshot);
         renderSensorInventory();
-        renderLiveTable(bindings.getPath(currentSnapshot, 'streams.obd2') || {});
+        // Native mode iterates observations directly; legacy uses the obd2 stream.
+        renderLiveTable(nativeClient.isNative() ? null : (bindings.getPath(currentSnapshot, 'streams.obd2') || {}));
         if (nativeClient.isNative()) {
             nativeWorkflows.renderSnapshot(currentSemanticSnapshot, presentationMode === 'recorded');
         }
@@ -602,8 +700,10 @@
     function renderSnapshot(snapshot, context, semanticSnapshot) {
         currentSnapshot = snapshot;
         currentSemanticSnapshot = semanticSnapshot;
-        const stream = bindings.getPath(snapshot, 'streams.obd2') || {};
-        const connection = snapshot && snapshot.native_connection;
+        const native = nativeClient.isNative();
+        // Native schema-2: connection is at snapshot.connection; legacy uses native_connection.
+        const connection = native ? (snapshot && snapshot.connection) : (snapshot && snapshot.native_connection);
+        const stream = native ? null : (bindings.getPath(snapshot, 'streams.obd2') || {});
         const connectionKey = presentationMode === 'live' && connection
             ? JSON.stringify([connection.state, connection.adapter_id, connection.protocol]) : null;
         if (connectionKey !== acquisitionConnectionKey) {
@@ -612,33 +712,33 @@
             publishAcquisition(null);
         }
         liveViews.update(snapshot, Object.assign({
-            mode: presentationMode, native: nativeClient.isNative()
+            mode: presentationMode, native: native
         }, context || {}));
         // Fast path updates existing readings. Rebuilding inventories and detail tables is slower.
         bindings.applyBindings(document, snapshot);
         if (!context || !context.cachedPoll || presentationMode !== 'live' ||
             Date.now() - lastDetailRenderAt >= DETAIL_RENDER_DELAY_MS) renderSnapshotDetails();
-        if (nativeClient.isNative()) {
+        if (native) {
             if (presentationMode === 'live' && snapshot) {
-                renderNativeConnection(snapshot.native_connection || {
-                    state: 'unavailable', vehicle_connected: false, error: stream.reason
-                });
+                renderNativeConnection(connection || { state: 'unavailable', vehicle_connected: false });
             }
-        } else if (stream.connection) {
+        } else if (stream && stream.connection) {
             renderConnection(stream.connection, stream.reason);
-        } else if (!stream.available) {
+        } else if (stream && !stream.available) {
             renderConnection({ connected: false }, stream.reason || 'Disconnected');
         }
-        if (nativeClient.isNative() && presentationMode === 'live' && Date.now() >= nextAcquisitionAt) {
+        if (native && presentationMode === 'live' && Date.now() >= nextAcquisitionAt) {
             refreshAcquisition();
         }
         if (presentationMode === 'live' && Date.now() >= nextLogStatusAt) refreshLoggingStatus();
     }
 
-    function schedulePoll() {
+    function schedulePoll(startedAt) {
         window.clearTimeout(pollTimer);
         if (presentationMode === 'live') {
-            pollTimer = window.setTimeout(pollTelemetry, nativeClient.isNative() ? NATIVE_POLL_DELAY_MS : POLL_DELAY_MS);
+            const interval = nativeClient.isNative() ? NATIVE_POLL_DELAY_MS : POLL_DELAY_MS;
+            const elapsed = Number.isFinite(startedAt) ? performance.now() - startedAt : 0;
+            pollTimer = window.setTimeout(pollTelemetry, Math.max(0, interval - elapsed));
         }
     }
 
@@ -650,13 +750,14 @@
         }
         const epoch = pollEpoch;
         pollInFlight = true;
+        const startedAt = performance.now();
         try {
             if (nativeClient.isNative()) {
                 const results = await Promise.all([nativeClient.snapshot(), nativeClient.signals()]);
                 if (presentationMode !== 'live' || epoch !== pollEpoch) return;
                 nativeWorkflows.setSignalDefinitions(results[1]);
-                renderSnapshot(nativeClient.projectSnapshotToDashboard(results[0], results[1], 'live'),
-                    { mode: 'live', native: true, cachedPoll: true }, results[0]);
+                liveViews.setSignalDefinitions(results[1]);
+                renderSnapshot(results[0], { mode: 'live', native: true, cachedPoll: true }, results[0]);
             } else {
                 const snapshot = await api('/api/telemetry/snapshot?profile=live');
                 if (presentationMode === 'live' && epoch === pollEpoch) renderSnapshot(snapshot);
@@ -676,7 +777,7 @@
             });
         } finally {
             pollInFlight = false;
-            schedulePoll();
+            schedulePoll(startedAt);
         }
     }
 
@@ -834,8 +935,8 @@
                 const results = await Promise.all([nativeClient.snapshot(), nativeClient.signals(true)]);
                 if (presentationMode !== 'live' || epoch !== pollEpoch) return;
                 nativeWorkflows.setSignalDefinitions(results[1]);
-                renderSnapshot(nativeClient.projectSnapshotToDashboard(results[0], results[1], 'live'),
-                    { mode: 'live', native: true }, results[0]);
+                liveViews.setSignalDefinitions(results[1]);
+                renderSnapshot(results[0], { mode: 'live', native: true }, results[0]);
                 text('full-snapshot-status', 'Cached native snapshot and ' + results[1].length +
                     ' signal definitions refreshed at ' + formatTimestamp(results[0].generated_at) + '.');
                 return;
@@ -1232,21 +1333,33 @@
         const container = byId('summary-chat');
         if (!container) return;
         if (presentationMode === 'recorded') {
-            const samples = bindings.getPath(currentSnapshot, 'streams.obd2.samples') || {};
-            const observed = Object.entries(samples).filter(function ([_name, sample]) {
-                return bindings.normalizeSample(sample).available;
-            }).map(function ([name, sample]) {
-                return sensorDefinition(name).label + ': ' + bindings.formatSample(sample, 2, true);
-            });
+            const native = nativeClient.isNative();
+            let observed;
+            if (native && currentSnapshot && currentSnapshot.observations) {
+                observed = Object.entries(currentSnapshot.observations).filter(function ([, obs]) {
+                    return bindings.normalizeSample(obs).available;
+                }).map(function ([id, obs]) {
+                    return id.replace(/\./g, ' ').replace(/_/g, ' ') + ': ' + bindings.formatSample(obs, 2, true);
+                });
+            } else {
+                const samples = bindings.getPath(currentSnapshot, 'streams.obd2.samples') || {};
+                observed = Object.entries(samples).filter(function ([, sample]) {
+                    return bindings.normalizeSample(sample).available;
+                }).map(function ([name, sample]) {
+                    return sensorDefinition(name).label + ': ' + bindings.formatSample(sample, 2, true);
+                });
+            }
+            const snapshotTime = native ? (currentSnapshot && currentSnapshot.generated_at)
+                : (currentSnapshot && currentSnapshot.timestamp);
             const message = createElement('div', 'message system', 'RECORDED observations / ' +
-                (currentSnapshot ? formatTimestamp(currentSnapshot.timestamp) : 'no stored snapshot') + '\n' +
+                (snapshotTime ? formatTimestamp(snapshotTime) : 'no stored snapshot') + '\n' +
                 (observed.length ? observed.join('\n') : 'No available observations at this stored selection.') +
                 '\nNo diagnosis or live vehicle request was made.');
             container.appendChild(message);
             return;
         }
         try {
-            const result = await api('/api/analysis/summary', {
+            const result = nativeClient.isNative() ? await nativeClient.statusQuery(input ? input.value : '') : await api('/api/analysis/summary', {
                 method: 'POST',
                 body: JSON.stringify({ message: input ? input.value : '' })
             });

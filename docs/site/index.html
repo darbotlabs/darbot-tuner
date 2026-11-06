@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Darbot Tuner: native Rust vehicle diagnostics, a Tauri desktop and traceable vehicle observations. Release 0.4.0.8 documentation preview.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Darbot Tuner | Native vehicle diagnostics</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell masthead">
+    <a class="brand" href="#main">DARBOT <span>TUNER</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#release">Release</a>
+      <a href="#framework">Framework</a>
+      <a href="#scope">Scope</a>
+      <a href="#install">Install</a>
+    </nav>
+  </header>
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">OBD BOT / NATIVE RUST + TAURI</p>
+      <h1 id="title">Real observations.<br><span>One native foundation.</span></h1>
+      <p class="lead">Vehicle diagnostics with a traceable path from adapter to
+        decoder, live tile and recording. Missing data stays missing. Every
+        reading keeps its source, quality and timestamp.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.8">Release 0.4.0.8 <span aria-hidden="true">/</span> Private access</a>
+        <a class="text-link" href="#framework">Explore the framework</a>
+      </div>
+      <p class="preview">Documentation preview. GitHub Pages is not published.
+        Source and downloads require repository access.</p>
+    </section>
+
+    <section id="release" aria-labelledby="release-title">
+      <div class="section-heading"><p class="eyebrow">01 / RELEASE</p>
+        <h2 id="release-title">0.4.0.8, precisely scoped.</h2></div>
+      <p>Windows MSIX revision 0.4.0.8, core version 0.4.0. Built and installed
+        November 3, 2026. Documentation prepared November 6, 2026.</p>
+      <div class="grid three">
+        <article class="card"><h3>Acquisition that stays native</h3>
+          <p>One serial/TCP owner. Corrected RPM and speed scheduling. Opt-in
+            sourced Ford channels share the same acquisition path.</p></article>
+        <article class="card"><h3>Context on every tile</h3>
+          <p>Adaptive Explorer ST and Raptor layouts, mph by default, and flipcards
+            exposing native schema paths, request definitions and actual quality.</p></article>
+        <article class="card"><h3>Evidence you can keep</h3>
+          <p>Per-responder observations, SQLite recording, replay, CSV export and
+            offline analysis. No simulated values in live data.</p></article>
+      </div>
+      <div class="verification"><h3>Software checks are not vehicle qualification.</h3>
+        <p>Release acceptance: 80 passing Rust library checks, one ignored
+          hardware check, nine passing Pester contracts, strict static checks,
+          signed MSIX installation and cached native API verification.</p>
+        <p>Improved live cadence and continuous Ford acquisition still require
+          vehicle acceptance. This page shows no live readings or connection state.</p></div>
+    </section>
+
+    <section id="framework" aria-labelledby="framework-title">
+      <div class="section-heading"><p class="eyebrow">02 / FRAMEWORK</p>
+        <h2 id="framework-title">Shared meaning. Explicit ownership.</h2></div>
+      <p>The runtime, dashboard and recordings share schema-2 observations.
+        The HTTP path version is <code>/api/v1</code>; it is not the snapshot
+        schema version. There is no Python sidecar or schema-1 projection layer.</p>
+      <div class="pipeline" aria-label="Observation flow">
+        <div><small>01</small><strong>Adapter</strong><span>One connection owner</span></div>
+        <div><small>02</small><strong>Native decoder</strong><span>Attributed observations</span></div>
+        <div><small>03</small><strong>Shared model</strong><span>Quality and timestamps</span></div>
+        <div><small>04</small><strong>Tiles + recordings</strong><span>The same source data</span></div>
+      </div>
+      <dl class="owners">
+        <div><dt>vehicle-model</dt><dd>Typed contracts, provenance, signal cards and exact observation pointers.</dd></div>
+        <div><dt>fobd</dt><dd>Attributed Ford definitions and pure response decoding, without transport ownership.</dd></div>
+        <div><dt>obd-bot-core</dt><dd>Acquisition, generic OBD diagnostics, recording and offline analysis.</dd></div>
+        <div><dt>Tauri host</dt><dd>Desktop lifecycle and loopback API with embedded presentation assets.</dd></div>
+      </dl>
+      <div class="grid two">
+        <article class="card"><h3>Inspect without a new query</h3>
+          <pre><code>GET /api/v1/connection
+GET /api/v1/snapshot
+GET /api/v1/acquisition
+GET /api/v1/capabilities</code></pre>
+          <p>These inspect cached state. Service health does not establish vehicle connectivity.</p></article>
+        <article class="card"><h3>Cards are contracts, not providers</h3>
+          <pre><code>GET /api/v1/signals
+GET /api/v1/cards
+POST /api/v1/cards/compose</code></pre>
+          <p>Definition-only cards describe schema and context. The HTTP manifest is not an MCP server.</p></article>
+      </div>
+    </section>
+
+    <section id="scope" aria-labelledby="scope-title">
+      <div class="section-heading"><p class="eyebrow">03 / SCOPE</p>
+        <h2 id="scope-title">A capability is more than a catalog entry.</h2></div>
+      <div class="grid two">
+        <article class="card"><h3>Implemented, with explicit limits</h3>
+          <ul><li>Paired serial discovery and generic ELM/STN acquisition.</li>
+            <li>Generic diagnostics, readiness and freeze-frame handling.</li>
+            <li>Twelve sourced Ford candidates with opt-in polling.</li>
+            <li>Stored-session and offline compact CAN analysis.</li>
+            <li>Cached status facts and definition-only schema cards.</li></ul></article>
+        <article class="card"><h3>Not full vendor parity</h3>
+          <p>Full FORScan, AndrOBD and CAN-tool parity is not claimed. Ford
+            definitions remain vehicle/calibration-unqualified.</p>
+          <p>Converter slip, shaft speeds, shift timing, complete BCM status,
+            detected drive mode, physical module discovery, MS-CAN, J2534,
+            live raw CAN/DBC, Holley BLE, native external integrations,
+            MCP/NLWeb and vehicle-changing workflows remain incomplete.</p></article>
+      </div>
+      <p class="note">A manually selected driving layout does not detect or change
+        a vehicle's driving mode. A rejected request is scoped to the ECU and
+        route; it is not proof that the vehicle lacks that sensor.</p>
+    </section>
+
+    <section id="install" class="install" aria-labelledby="install-title">
+      <p class="eyebrow">04 / WINDOWS DESKTOP</p>
+      <h2 id="install-title">Install the complete native app.</h2>
+      <p>Download the MSIX, public signing certificate and checksums from the private
+        release. This is a locally signed distribution, not a Microsoft Store
+        package. Review certificate trust before installing.</p>
+      <a class="button secondary" href="https://github.com/darbotlabs/darbot-tuner/blob/main/INSTALL.md">Read installation instructions</a>
+      <p class="note">Windows x64 and WebView2 required. Launching never connects
+        automatically. Upgrades preserve recordings and cannot interrupt an active log.</p>
+    </section>
+  </main>
+  <footer class="shell">
+    <p>Darbot Tuner / OBD Bot</p>
+    <p>Original code: MIT. Adapted Ford definitions: CC BY-SA 4.0.
+      <a href="https://github.com/darbotlabs/darbot-tuner/blob/main/docs/fobd/OBDB_ATTRIBUTION.md">Attribution</a></p>
+    <p>Static documentation only. No analytics, cookies, scripts or vehicle data.</p>
+  </footer>
+</body>
+</html>

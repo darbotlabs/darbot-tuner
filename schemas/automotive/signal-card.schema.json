@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://darbotlabs.github.io/darbot-tuner/schemas/automotive/signal-card.schema.json",
+  "title": "Darbot definition-only vehicle signal card or deck",
+  "description": "Native model export. Context is presentation selection, not detected vehicle identity. Cards carry no readings, credentials or executable agent instructions.",
+  "oneOf": [
+    { "$ref": "#/$defs/card" },
+    { "$ref": "#/$defs/deck" }
+  ],
+  "$defs": {
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "kind", "binding", "definition"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "kind": { "const": "vehicle_signal_definition" },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["snapshot_schema", "signal_id", "observation_pointer"],
+          "properties": {
+            "snapshot_schema": { "const": "2.0" },
+            "signal_id": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "observation_pointer": { "type": "string", "pattern": "^/observations/(?:[^~/]|~[01])+$" }
+          }
+        },
+        "definition": {
+          "type": "object",
+          "required": ["id", "label", "request", "unit", "minimum_interval_ms"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "label": { "type": "string" },
+            "request": { "type": "object", "required": ["kind"], "properties": {
+              "kind": { "enum": ["obd_pid", "ford_did"] }
+            } },
+            "unit": { "type": ["string", "null"] },
+            "minimum_interval_ms": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "kind", "context", "context_is_vehicle_detection", "acquisition", "cards"],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "kind": { "const": "vehicle_signal_deck" },
+        "context": {
+          "type": "object", "additionalProperties": false,
+          "required": ["vehicle_view", "drive_mode_view"],
+          "properties": {
+            "vehicle_view": { "type": ["string", "null"], "maxLength": 128 },
+            "drive_mode_view": { "type": ["string", "null"], "maxLength": 128 }
+          }
+        },
+        "context_is_vehicle_detection": { "const": false },
+        "acquisition": { "const": "none" },
+        "cards": { "type": "array", "minItems": 1, "maxItems": 128, "items": { "$ref": "#/$defs/card" } }
+      }
+    }
+  }
+}

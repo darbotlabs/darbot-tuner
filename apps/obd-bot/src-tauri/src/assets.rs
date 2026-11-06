@@ -13,23 +13,6 @@ use crate::error::ApiError;
 #[exclude = ".*"]
 struct DashboardAssets;
 
-pub(crate) fn reference_catalog() -> Result<serde_json::Value, ApiError> {
-    let file = DashboardAssets::get("reference/canbus.json").ok_or_else(|| {
-        ApiError::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "asset_missing",
-            "The embedded CAN reference catalog is missing",
-        )
-    })?;
-    serde_json::from_slice(&file.data).map_err(|error| {
-        ApiError::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "asset_invalid",
-            format!("The embedded CAN reference catalog is invalid: {error}"),
-        )
-    })
-}
-
 fn asset_key(path: &str) -> Option<&str> {
     if path.contains('\\')
         || path.contains('%')
@@ -102,6 +85,6 @@ mod tests {
         }
         assert_eq!(asset_key("/static/script.js"), Some("static/script.js"));
         assert!(DashboardAssets::get("index.html").is_some());
-        assert!(reference_catalog().is_ok());
+        assert!(DashboardAssets::get("reference/canbus.json").is_some());
     }
 }

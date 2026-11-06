@@ -1,151 +1,125 @@
-# Installing Darbot Tuner 0.4.0
+# Install Darbot Tuner
 
-Darbot Tuner's target application is **OBD Bot**, implemented in Rust and Tauri.
-The Python/WinUI instructions below preserve the migration baseline; installing
-Python does not install the native application.
+Windows desktop package **0.4.0.8**, Rust/Tauri application version **0.4.0**.
+The native app has no Python runtime or service dependency.
 
-## Native Rust / Tauri application
+## Install the Windows desktop app (MSIX)
 
-### Install the Windows desktop app (MSIX)
+Download `DarbotTuner_0.4.0.8_x64.msix`, `DarbotTuner.cer`, and `SHA256SUMS.txt`
+from the [release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.8).
+Repository access, Windows x64, and Microsoft Edge WebView2 are required.
 
-From PowerShell 7 at the repository root:
+Verify the file using `Get-FileHash -Algorithm SHA256` against the checksum file.
+The signer is `CN=DarbotTuner`, certificate thumbprint
+`7126A079746F3FE926591C108BD73A7406D39B17`. Only its public certificate is distributed.
+
+This is a locally signed developer distribution, not a Microsoft Store or
+publicly trusted publisher. If you choose to trust this publisher, use elevated
+PowerShell to import its certificate into **TrustedPeople**:
 
 ```powershell
-.\scripts\build-install-tauri.ps1 -TrustSigningCertificate
+Import-Certificate -FilePath .\DarbotTuner.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
-This builds the optimized Rust/Tauri desktop executable, creates and signs a full
-x64 MSIX, installs it for the current Windows account, and launches the registered
-**Darbot Tuner** Start menu entry. It verifies the installed executable path and
-native service process ID. It does not launch a development executable or install
-the legacy WinUI/Python host. Release desktop builds do not open a console window.
+Do not add a root certificate authority or disable signature checks. Then, as
+the Windows user who will run the application:
 
-Build prerequisites are the pinned Rust toolchain, C++ Build Tools, Windows SDK
-MakeAppx/SignTool, PowerShell 7, and a valid `CN=DarbotTuner` code-signing certificate
-with its private key in `CurrentUser\My`. WebView2 must be installed on the target.
-The script uses locked, offline dependencies; restore them first with Cargo if
-building on a new machine. Signing identity is never silently generated.
+```powershell
+Add-AppxPackage -Path .\DarbotTuner_0.4.0.8_x64.msix
+Start-Process explorer.exe 'shell:AppsFolder\DarbotTuner.OBDBot_rn9rw8fqstr78!App'
+```
 
-`-TrustSigningCertificate` requests Windows elevation only if the existing signer
-is not trusted in `LocalMachine\TrustedPeople`. It does not add a root CA, bypass
-package signatures, or disable security settings. This local signing workflow is
-not a Microsoft Store or publicly trusted publisher release.
+The Start menu entry is **Darbot Tuner**; package identity is `DarbotTuner.OBDBot`.
+Launching does not connect automatically. Windows Settings > Apps provides
+normal uninstall. Do not delete recordings as an upgrade step.
 
-Packages, their public signing certificate, and an installation receipt are saved
-under `artifacts\tauri-msix\<version>-<build-id>`. Previous artifacts and user data
-are retained. Subsequent runs increment the installed package revision by default;
-`-PackageVersion` may specify a four-part version explicitly. `-SkipInstall` only
-builds/signs, while `-SkipLaunch` installs without activation.
+## Clean build, install and launch
 
-Package identity: `DarbotTuner.OBDBot`; Start menu name: **Darbot Tuner**.
-The installed app runs from WindowsApps and uses its AppData storage, not the repo.
-Windows Settings > Apps provides normal uninstall. Launching does not connect to
-a vehicle automatically.
+From the repository root in PowerShell 7:
 
-### Run an unpackaged build for development
+```powershell
+.\scripts\build-install-tauri.ps1 -CleanBuild -RestartRunningApp
+```
 
-On Windows, install Rust through Rustup, Microsoft C++ Build Tools with the desktop
-C++ workload, and the Microsoft Edge WebView2 runtime. The repository pins its Rust
-toolchain in `rust-toolchain.toml`. Rustup installs the requested formatter and
-Clippy components when the workspace is used.
+Prerequisites:
+
+- The Rust toolchain pinned in `rust-toolchain.toml`, rustfmt and Clippy.
+- Microsoft C++ Build Tools and Windows SDK MakeAppx/SignTool.
+- WebView2, PowerShell 7, and an existing valid `CN=DarbotTuner` signing
+  certificate with its private key in `CurrentUser\My`.
+- Dependencies fetched for `Cargo.lock`; production builds offline without
+  updating dependencies. Prepare a new machine with `cargo fetch --locked`
+  when network access is authorized.
+
+`-CleanBuild` uses a fresh target directory rather than compiled caches.
+`-RestartRunningApp` permits an installed-app upgrade but refuses to interrupt
+an active recording. `-TrustSigningCertificate` separately requests elevation
+only if TrustedPeople trust is needed. No signing identity is generated.
+
+`-PackageVersion` sets a four-part Windows version; otherwise the installed
+revision increments. `-SkipInstall -SkipLaunch` packages without installation.
+Outputs and receipts live under `artifacts/tauri-msix`; old artifacts and data
+are retained. Signing, registration, Start-menu activation, native identity and
+the WindowsApps executable path are verified.
+
+## Development and headless mode
 
 ```powershell
 cargo build --locked --release --package obd-bot
-.\target\release\obd-bot.exe --port 5012
+.\target\release\obd-bot.exe --port 8766
 ```
 
-The native executable embeds the shared dashboard and runs its Rust service.
-It does not start Python or require installed AndrOBD/FreeDiag applications.
-Native support and remaining parity work are recorded in
-`docs\obd-bot\BURN_DOWN.md`; a build alone does not establish vehicle support.
-
-For browser/API access without a desktop window:
+GUI-free build and service:
 
 ```powershell
-cargo run --locked --package obd-bot --no-default-features -- --headless --port 5012
+cargo run --locked --package obd-bot --no-default-features -- --headless --port 8766
 ```
 
-The service binds loopback. Use a separate port from a running legacy service and
-release the legacy adapter connection before connecting OBD Bot. Do not run both
-owners on the same serial interface.
+The server binds loopback only. `--port 0` reports an available bound URL.
+Use distinct `--data-dir` directories for separate offline instances; never
+open two owners on one adapter. Assets are embedded and require a rebuild.
 
-Node.js 24 and `npm ci --ignore-scripts --no-audit --no-fund` provide shared UI
-linting and the pinned Tauri CLI. `npm run native:dev` runs Tauri development.
-The explicit PowerShell MSIX workflow above is the Windows installation path;
-running a Cargo/Tauri build alone does not register an installed application.
+Node.js 24 and `npm ci --ignore-scripts --no-audit --no-fund` provide UI tooling.
+The devcontainer supports headless development, not Windows installation or
+automatic Bluetooth passthrough.
 
-The devcontainer configures Rust and Node for the native headless service. It does
-not provide a Windows desktop, Android runtime, Bluetooth pairing, or hardware
-passthrough. Use the `--no-default-features -- --headless` command there; desktop
-and vehicle coverage remain separate from container configuration.
+## Connect, select Ford streams and log
 
-## Legacy Python service
+1. Pair a supported serial Bluetooth adapter in the operating system. Darbot does
+   not change pairings. OBDLink is preferred; compatible generic ELM/STN serial
+   readers remain selectable.
+2. With the vehicle safely parked and ignition on, select the discovered adapter
+   and connect. Service health is not vehicle connectivity.
+3. Supported generic PIDs acquire automatically. In the Ford tab, select sourced
+   channels and apply the stream selection. Failed channels suspend separately;
+   selections clear on disconnect.
+4. Start logging with an explicit snapshot interval. The UI accepts 0.2 seconds
+   and above, not a guarantee of fresh measurements at that rate. Connection loss
+   stops recording while preserving saved samples.
 
-Python 3.10+ is required.
+Ford definitions remain vehicle/calibration-unqualified. A rejected request is
+not proof that the vehicle lacks a sensor. Full transmission/BCM support,
+shift-health assessment, detected drive mode and FORScan parity are not claimed.
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install --upgrade pip
-.venv\Scripts\python -m pip install -e .
-```
+## Preserved baselines
 
-Optional CAN-provider support (monitoring and explicitly confirmed manual transmission):
+Python, Docker and external-launcher source is retained under
+`purgatory/python-service`, not shipped as a fallback runtime. Root-level
+`pip install -e .`, `python -m darbot_tuner` and Docker startup are no longer
+installation instructions for this tree.
 
-```powershell
-.venv\Scripts\python -m pip install -e ".[full]"
-```
-
-Optional nearby Bluetooth MAC discovery is separate from paired serial-port discovery:
-
-```powershell
-.venv\Scripts\python -m pip install -e ".[nearby-bluetooth]"
-```
-
-Darbot can connect to paired serial readers without the nearby-Bluetooth extra.
-
-## Legacy external integrations
-
-The legacy launcher modules and dashboard controls are preserved. Run `python -m darbot_tuner --tools` to inspect real availability without launching software. See README's External tool setup for Android ADB, FreeDiag, CarHackingTools script and Holley application paths. They are not Rust implementations. An unavailable dependency is not replaced with a placeholder executable or a fabricated successful launch.
-
-## Discover and connect
-
-```powershell
-.venv\Scripts\python -m darbot_tuner --scan
-.venv\Scripts\python -m darbot_tuner --connect --device COM3 --snapshot live
-```
-
-Replace `COM3` with a device returned by `--scan`. OBDLink is preferred automatically, but other serial ELM327/STN-compatible readers are selectable.
-
-## Web service
-
-```powershell
-.venv\Scripts\python -m darbot_tuner --web --host 127.0.0.1 --port 5000
-```
-
-Open <http://127.0.0.1:5000>.
-
-## Legacy WinUI host
-
-Install the .NET 10 SDK, then publish:
-
-```powershell
-dotnet publish DarbotTuner.WinUI\DarbotTuner.WinUI.csproj -c Release -r win-x64 -p:Platform=x64
-```
-
-Run the self-contained executable from the `publish` directory. The host locates the repository backend, validates the Darbot health response, and embeds the local dashboard.
-
-## Legacy Python Docker image
-
-```powershell
-docker compose up --build
-```
-
-The service is reachable on port 5000. Hardware access requires explicit serial-device mapping supported by the host/container platform.
+The preserved WinUI host embeds native OBD Bot. It requires the native release
+executable before .NET publish; it is not the Tauri MSIX distribution.
 
 ## Troubleshooting
 
-- No devices: pair the adapter in the operating system and confirm that a serial port was created.
-- Connected adapter but no vehicle: check ignition state and the OBD-II connector; Darbot will not fake a vehicle-connected status.
-- Unsupported PID: the UI shows `—` and the API reports `unsupported`; it does not substitute zero.
-- Stalled read: Darbot aborts the serial read, clears connection state, and names the timed-out PID.
-- Enhanced Ford modules unavailable: this is expected in the current generic-powertrain-only `fobd` foundation. See `docs/fobd/FEATURE_PARITY.md`.
+- No adapters: confirm OS pairing and an actual serial endpoint. Pairing alone
+  does not prove a reachable wireless link.
+- Port timeout/busy: check power/range and competing applications. Do not repeatedly
+  reconnect, re-pair or reset modules automatically.
+- Missing reading: inspect quality, timestamp, raw response and reason on the card.
+  `request_rejected`, `unsupported`, `no_data` and `stale` are different states.
+- Slow updates: inspect `/api/v1/acquisition`; requested rates, round-trips and
+  measured sample cadence are separate.
+- Missing advanced capability: consult [the ledger](docs/obd-bot/BURN_DOWN.md).
+  A widget, catalog or successful build is not hardware qualification.

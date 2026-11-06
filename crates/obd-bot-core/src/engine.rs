@@ -29,11 +29,14 @@ const HEALTH_INTERVAL: Duration = Duration::from_secs(10);
 struct CachedState {
     connection: ConnectionStatus,
     observations: BTreeMap<String, SignalObservation>,
+    module_observations: BTreeMap<String, Vec<SignalObservation>>,
     observation_times: BTreeMap<String, Instant>,
     supported: BTreeSet<String>,
     last_vehicle_response: Option<Instant>,
     timings: BTreeMap<String, SignalTiming>,
     last_successful_samples: BTreeMap<String, Instant>,
+    last_query_started: BTreeMap<String, Instant>,
+    ford_polling: crate::ford_acquisition::FordPolling,
 }
 
 impl CachedState {
@@ -41,6 +44,7 @@ impl CachedState {
         Self {
             connection: ConnectionStatus::disconnected(),
             observations: empty_observations("No validated vehicle connection"),
+            module_observations: BTreeMap::new(),
             observation_times: BTreeMap::new(),
             supported: BTreeSet::new(),
             last_vehicle_response: None,
@@ -57,7 +61,15 @@ impl CachedState {
                 })
                 .collect(),
             last_successful_samples: BTreeMap::new(),
+            last_query_started: BTreeMap::new(),
+            ford_polling: crate::ford_acquisition::FordPolling::default(),
         }
+    }
+
+    fn query_due(&self, id: &str, interval_ms: u64, now: Instant) -> bool {
+        self.last_query_started.get(id).is_none_or(|started| {
+            now.saturating_duration_since(*started) >= Duration::from_millis(interval_ms)
+        })
     }
 }
 
@@ -106,8 +118,14 @@ impl Shared {
             .unwrap_or_else(|poison| poison.into_inner());
         let connection = self.effective_connection(&state);
         let mut observations = state.observations.clone();
+        let mut module_observations = state.module_observations.clone();
         for definition in crate::signals::all_definitions() {
-            if let Some(observation) = observations.get_mut(&definition.id) {
+            for observation in observations.get_mut(&definition.id).into_iter().chain(
+                module_observations
+                    .get_mut(&definition.id)
+                    .into_iter()
+                    .flatten(),
+            ) {
                 if observation.value.is_none() {
                     continue;
                 }
@@ -135,6 +153,7 @@ impl Shared {
             generated_at: Utc::now(),
             connection,
             observations,
+            module_observations,
             supported_signal_ids: state.supported.iter().cloned().collect(),
         }
     }
@@ -161,6 +180,7 @@ enum Request {
     Observe(String),
     Diagnostics,
     FordObserve(String),
+    FordAcquisition(Vec<String>),
     FreezeFrame(u8),
 }
 
@@ -169,6 +189,7 @@ enum Reply {
     Observation(SignalObservation),
     Diagnostics(DiagnosticReport),
     FordObservation(FordReadReport),
+    FordAcquisition(crate::FordAcquisitionStatus),
     FreezeFrame(FreezeFrame),
 }
 
@@ -398,6 +419,28 @@ impl ObdBot {
         recorder.start(interval_ms, &snapshot)
     }
 
+    pub fn ford_acquisition_status(&self) -> crate::FordAcquisitionStatus {
+        let state = self
+            .shared
+            .state
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner());
+        state
+            .ford_polling
+            .status(self.shared.effective_connection(&state).vehicle_connected)
+    }
+
+    /// Explicitly select enhanced channels for this connection only. No bus changes.
+    pub fn configure_ford_acquisition(
+        &self,
+        ids: Vec<String>,
+    ) -> Result<crate::FordAcquisitionStatus, EngineError> {
+        match self.execute(Request::FordAcquisition(ids), Duration::from_secs(5))? {
+            Reply::FordAcquisition(status) => Ok(status),
+            _ => Err(internal_reply_error()),
+        }
+    }
+
     pub fn stop_recording(&self) -> Result<RecordingStatus, EngineError> {
         self.shared
             .recorder
@@ -433,20 +476,20 @@ impl ObdBot {
         for (id, label, implementation, availability, reason) in [
             ("native.serial_discovery", "Native serial adapter discovery", Implemented, Available, "Discovery identifies OS serial interfaces, not vehicle connectivity"),
             ("obd2.telemetry", "Read-only generic OBD-II telemetry", Implemented, live, "36 approved decoders; actual availability follows vehicle-supported PID bitmaps and real replies"),
-            ("obd2.readiness", "Generic emissions readiness", Implemented, live, "Mode 01 PID 01 only; unsupported monitors remain explicit"),
+            ("obd2.readiness", "Generic emissions readiness", Implemented, live, "Mode 01 PIDs 01 and 41; drive-cycle reserved fields stay absent and unsupported monitors remain explicit"),
             ("obd2.trouble_codes", "Stored, pending, and permanent DTC reads", Implemented, live, "Modes 03, 07, and 0A; no dictionary or repair claim; per-mode errors remain visible"),
             ("obd2.vehicle_identity", "Available generic vehicle identity", Implemented, live, "Read advertised Mode 09 identity; no inferred VIN, calibration, or ECU identity"),
             ("recording.sqlite", "Durable native telemetry recording", Implemented, live, "Requires fresh real cached observations; bounded to 10000 snapshots or 64 MiB per recording"),
             ("recording.replay", "Explicit offline recorded-session replay", Implemented, Available, "Loads saved observations without vehicle I/O; recorded data never establishes a live connection"),
             ("recording.csv", "Native recorded-observation CSV export", Implemented, Available, "Exports an existing recording UUID only"),
-            ("fobd.enhanced_diagnostics", "Ford source-attributed signal reads", Partial, ford, "Requires negotiated 11-bit 500k CAN. Explicit UDS22 reads for 12 source-attributed F-150 definitions with per-responder decoding. Public 2017-family captures are not Raptor/calibration validation. No full topology, automatic acquisition, MS-CAN switching or FORScan parity"),
+            ("fobd.enhanced_diagnostics", "Ford source-attributed signal reads", Partial, ford, "Requires negotiated 11-bit 500k CAN. Explicit UDS22 reads and opt-in continuous acquisition for 12 source-attributed F-150 definitions, with per-responder widgets/recording and individual failed-channel suspension. Selection clears on disconnect. Public 2017-family captures are not Raptor/calibration validation. No full topology, MS-CAN switching or FORScan parity"),
             ("holley.ble", "Holley BLE diagnostics", NotImplemented, Unavailable, "No native Holley BLE transport or verified protocol implementation"),
             ("j2534", "J2534 pass-through", NotImplemented, Unavailable, "No native pass-through provider is implemented"),
             ("can.raw_capture", "Raw CAN capture", NotImplemented, Unavailable, "No independent CAN interface or capture owner is implemented"),
             ("can.trace_import", "Offline compact CAN log import and analysis", Implemented, Available, "CAN-005+012: bounded can-utils compact log inspection with per-ID statistical analysis. Classical/RTR/FD frames, per-line errors, frame counts, timing, and payload change stats. Recorded provenance only; no adapter access, capture, bus replay, DBC or ASC/PCAP import"),
             ("can.isotp", "General ISO-TP transport", NotImplemented, Unavailable, "Limited ELM OBD response normalization is not a general ISO-TP transport"),
             ("uds", "UDS diagnostics", Partial, ford, "Requires negotiated 11-bit 500k CAN. Catalog-scoped Ford service22 reads only. General UDS sessions, module discovery and security access are not implemented"),
-            ("obd2.freeze_frame", "Freeze-frame diagnostics", Implemented, live, "Mode 02 reads for all supported Mode 01 catalog PIDs; trigger DTC from Mode 01 PID 0x02; frame number 0 by default"),
+            ("obd2.freeze_frame", "Freeze-frame diagnostics", Implemented, live, "Mode 02 catalog reads matched to frame and causal-DTC responder; per-responder observations and partial-read errors retained"),
             ("native.tcp_elm", "Wi-Fi / TCP ELM adapters", Implemented, Available, "TCP ELM adapter via tcp:host:port adapter_id; same read-only OBD policy as serial"),
             ("obd2.custom_definitions", "Custom PID definitions and conversions", NotImplemented, Unavailable, "AndrOBD parity ADB-014/015: native decoding is a fixed reviewed catalog, not a user definition importer"),
             ("obd2.dtc_descriptions", "Generic trouble-code descriptions", Partial, Available, "Static English OBD-II generic P0xxx/C0xxx/B0xxx/U0xxx descriptions; no localized or manufacturer dictionary"),
@@ -623,6 +666,26 @@ fn owner_loop(shared: &Shared, receiver: Receiver<Envelope>) {
                             scheduler.started(Instant::now());
                             ford_observe_owned(shared, &mut connection, &id, &context)
                         }
+                        Request::FordAcquisition(ids) => {
+                            let status = shared.connection_status();
+                            if !ids.is_empty()
+                                && ford_read_availability(&status)
+                                    != CapabilityAvailability::Available
+                            {
+                                Err(EngineError::new(ErrorCode::Unavailable,
+                                    "Connect on 11-bit 500-kbit CAN before selecting enhanced acquisition"))
+                            } else {
+                                let mut state = shared
+                                    .state
+                                    .write()
+                                    .unwrap_or_else(|poison| poison.into_inner());
+                                state.ford_polling.replace(&ids, Instant::now()).map(|()| {
+                                    Reply::FordAcquisition(
+                                        state.ford_polling.status(status.vehicle_connected),
+                                    )
+                                })
+                            }
+                        }
                     };
                     let _ = envelope.response.send(result);
                     shared.active_request.store(0, Ordering::Release);
@@ -660,7 +723,33 @@ fn owner_loop(shared: &Shared, receiver: Receiver<Envelope>) {
                 }
                 next_health = Instant::now() + HEALTH_INTERVAL;
             }
-            if let Some(active) = connection.as_ref() {
+            let ford_id = shared
+                .state
+                .read()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .ford_polling
+                .select(Instant::now());
+            if let Some(id) = ford_id.filter(|_| connection.is_some()) {
+                scheduler.started(Instant::now());
+                let context = OperationContext {
+                    deadline: Instant::now() + Duration::from_secs(5),
+                    generation,
+                    current_generation: &shared.generation,
+                    shutdown: &shared.shutdown,
+                };
+                let result = ford_observe_owned(shared, &mut connection, &id, &context);
+                let report = match &result {
+                    Ok(Reply::FordObservation(report)) => Ok(report),
+                    Err(error) => Err(error),
+                    _ => unreachable!("Ford observation reply"),
+                };
+                shared
+                    .state
+                    .write()
+                    .unwrap_or_else(|poison| poison.into_inner())
+                    .ford_polling
+                    .completed(&id, report, Instant::now());
+            } else if let Some(active) = connection.as_ref() {
                 let selected =
                     scheduler.select(&definitions, &active.supported_pids, Instant::now());
                 if let Some(index) = selected {
@@ -675,6 +764,12 @@ fn owner_loop(shared: &Shared, receiver: Receiver<Envelope>) {
                     };
                     let _ = observe_owned(shared, &mut connection, definition, &context);
                     scheduler.completed(index, definition, started);
+                    shared
+                        .state
+                        .write()
+                        .unwrap_or_else(|poison| poison.into_inner())
+                        .ford_polling
+                        .generic_completed();
                 }
             }
         }
@@ -738,6 +833,15 @@ fn connect_owned(
                 updated_at: Utc::now(),
             };
             state.last_vehicle_response = Some(Instant::now());
+            for observation in state.observations.values_mut() {
+                observation.source_id = Some(adapter.id.clone());
+                observation.reason = Some(if observation.signal_id.starts_with("fobd.") {
+                    "Not read yet: this Ford channel requires an explicit enhanced read; vehicle applicability is not verified".into()
+                } else {
+                    "Waiting for the first supported-PID response from the native acquisition owner"
+                        .into()
+                });
+            }
             for definition in crate::signals::definitions() {
                 let (_, pid) = definition.obd_request().expect("generic catalog entry");
                 if connected.supported_pids.contains(&pid) {
@@ -789,13 +893,13 @@ fn observe_owned(
             .state
             .read()
             .unwrap_or_else(|poison| poison.into_inner());
-        if state
-            .observation_times
-            .get(&definition.id)
-            .is_some_and(|last| {
-                last.elapsed() < Duration::from_millis(definition.minimum_interval_ms)
-            })
-        {
+        // Match the scheduler's start-to-start contract. Using response time here
+        // skipped a due request and reset its deadline for another full interval.
+        if !state.query_due(
+            &definition.id,
+            definition.minimum_interval_ms,
+            Instant::now(),
+        ) {
             if let Some(observation) = state.observations.get(&definition.id) {
                 return Ok(observation.clone());
             }
@@ -810,6 +914,12 @@ fn observe_owned(
         return Ok(shared.snapshot().observations[&definition.id].clone());
     }
     let query_started = Instant::now();
+    shared
+        .state
+        .write()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .last_query_started
+        .insert(definition.id.clone(), query_started);
     let response = active.query(mode, Some(pid), QUERY_TIMEOUT, context);
     {
         let mut state = shared
@@ -822,47 +932,10 @@ fn observe_owned(
         timing.last_query_finished_at = Some(Utc::now());
         timing.last_query_duration_ms = Some(duration_ms(query_started.elapsed()));
     }
-    let observation = match response {
-        Ok(response) => {
-            let payloads = response.payloads(mode, Some(pid));
-            let result = response
-                .require_payload(mode, Some(pid))
-                .and_then(|(module, bytes)| {
-                    crate::signals::decode(pid, &bytes).map(|value| (module, value))
-                });
-            match result {
-                Ok((module, value)) => {
-                    let mut issues = response.issues.clone();
-                    if payloads.len() > 1 && payloads.iter().all(|(module, _)| module.is_none()) {
-                        issues.push("Multiple unattributed responses; the first valid generic response is shown without a module-identity claim".into());
-                    }
-                    shared.mark_vehicle_response();
-                    SignalObservation {
-                        signal_id: definition.id.clone(),
-                        source_id: source,
-                        module_id: module,
-                        observed_at: Some(Utc::now()),
-                        value: Some(value),
-                        unit: definition.unit.clone(),
-                        quality: ObservationQuality::Live,
-                        reason: (!issues.is_empty()).then(|| issues.join("; ")),
-                        raw_hex: Some(response.raw_hex),
-                        state: None,
-                        provenance: None,
-                    }
-                }
-                Err(error) if !error.code.is_transport_failure() => {
-                    missing_observation(definition, source, &error)
-                }
-                Err(error) => {
-                    close_failed(shared, connection, &error);
-                    publish_signal_failure(shared, definition, source, &error);
-                    return Err(error);
-                }
-            }
-        }
+    let module_observations = match response {
+        Ok(response) => decode_generic_responses(definition, &response, source.clone()),
         Err(error) if !error.code.is_transport_failure() => {
-            missing_observation(definition, source, &error)
+            vec![missing_observation(definition, source, &error)]
         }
         Err(error) => {
             close_failed(shared, connection, &error);
@@ -870,6 +943,21 @@ fn observe_owned(
             return Err(error);
         }
     };
+    let mut observation = module_observations
+        .iter()
+        .find(|observation| observation.value.is_some())
+        .unwrap_or(&module_observations[0])
+        .clone();
+    if observation.value.is_some() {
+        shared.mark_vehicle_response();
+    }
+    if module_observations.len() > 1 {
+        let selection = "Dashboard selection: first successfully decoded response; all responders retained in module_observations";
+        observation.reason = Some(match observation.reason {
+            Some(reason) => format!("{reason}; {selection}"),
+            None => selection.into(),
+        });
+    }
     let mut state = shared
         .state
         .write()
@@ -891,7 +979,49 @@ fn observe_owned(
     state
         .observations
         .insert(definition.id.clone(), observation.clone());
+    state
+        .module_observations
+        .insert(definition.id.clone(), module_observations);
     Ok(observation)
+}
+
+fn decode_generic_responses(
+    definition: &SignalDefinition,
+    response: &crate::protocol::ParsedResponse,
+    source: Option<String>,
+) -> Vec<SignalObservation> {
+    let (mode, pid) = definition.obd_request().expect("generic definition");
+    let payloads = response.payloads(mode, Some(pid));
+    if payloads.is_empty() {
+        let error = response
+            .require_payload(mode, Some(pid))
+            .expect_err("no positive payloads");
+        return vec![missing_observation(definition, source, &error)];
+    }
+    payloads
+        .into_iter()
+        .map(|(module, bytes)| {
+            let mut observation = match crate::signals::decode(pid, &bytes) {
+                Ok(value) => SignalObservation {
+                    signal_id: definition.id.clone(),
+                    source_id: source.clone(),
+                    module_id: module.clone(),
+                    observed_at: Some(Utc::now()),
+                    value: Some(value),
+                    unit: definition.unit.clone(),
+                    quality: ObservationQuality::Live,
+                    reason: (!response.issues.is_empty()).then(|| response.issues.join("; ")),
+                    raw_hex: Some(response.raw_hex.clone()),
+                    state: None,
+                    provenance: None,
+                },
+                Err(error) => missing_observation(definition, source.clone(), &error),
+            };
+            observation.module_id = module;
+            observation.raw_hex = Some(response.raw_hex.clone());
+            observation
+        })
+        .collect()
 }
 
 fn diagnostics_owned(
@@ -1148,6 +1278,7 @@ fn publish_closed(shared: &Shared, error: Option<&EngineError>) {
             state.connection.protocol = None;
         }
         state.supported.clear();
+        state.ford_polling = crate::ford_acquisition::FordPolling::default();
         state.last_vehicle_response = None;
         for observation in state.observations.values_mut() {
             if observation.value.is_some() {
@@ -1260,6 +1391,38 @@ fn publish_signal_failure(
 
 #[cfg(test)]
 mod capability_tests {
+    #[test]
+    fn acquisition_spacing_is_from_request_start_not_response_completion() {
+        use std::time::{Duration, Instant};
+        let mut state = super::CachedState::new();
+        let id = "obd2.engine_speed";
+        let started = Instant::now();
+        state.last_query_started.insert(id.into(), started);
+        state
+            .observation_times
+            .insert(id.into(), started + Duration::from_millis(80));
+        assert!(!state.query_due(id, 200, started + Duration::from_millis(199)));
+        assert!(state.query_due(id, 200, started + Duration::from_millis(200)));
+        assert!(state.query_due(id, 200, started + Duration::from_millis(400)));
+        assert!(state.query_due("obd2.vehicle_speed", 200, started));
+    }
+
+    #[test]
+    fn generic_read_retains_malformed_and_valid_ecus_separately() {
+        let definition = crate::signals::definitions()
+            .into_iter()
+            .find(|d| d.obd_request() == Some((1, 0x0C)))
+            .unwrap();
+        let response =
+            crate::protocol::parse_response("7E8 03 41 0C 0F\n7E9 04 41 0C 0F A0", "010C").unwrap();
+        let readings =
+            super::decode_generic_responses(&definition, &response, Some("test-adapter".into()));
+        assert_eq!(readings.len(), 2);
+        assert_eq!(readings[0].module_id.as_deref(), Some("7E8"));
+        assert!(readings[0].value.is_none());
+        assert_eq!(readings[1].module_id.as_deref(), Some("7E9"));
+        assert_eq!(readings[1].value, Some(1000.0));
+    }
     use super::*;
 
     #[test]

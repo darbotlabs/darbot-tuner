@@ -420,6 +420,12 @@
                     <select id="fobd-signal-select"></select>
                     <button id="fobd-signal-read" type="button" disabled>Read selected signal</button>
                     <p id="fobd-signal-status" role="status">No signal requested.</p>
+                    <h3>Continuous Ford readings</h3>
+                    <p>Select channels to acquire through the same native owner and recorder. Rates share the adapter with RPM/speed; rejected or unanswered requests suspend individually. This selection is cleared on disconnect. No MS-CAN switching or vehicle writes.</p>
+                    <div id="fobd-stream-channels"></div>
+                    <button id="fobd-stream-apply" type="button" disabled>Apply selected streams</button>
+                    <button id="fobd-stream-stop" type="button">Stop Ford streams</button>
+                    <pre id="fobd-stream-status" role="status">No enhanced stream selected.</pre>
                 </section>
                 <div class="tool-description">
                     <p id="fobd-description">Ford-oriented provider capabilities and topology over Darbot's shared adapter connection. Unimplemented enhanced-module features are reported as unavailable; selecting a Ford display preset does not enable them.</p>

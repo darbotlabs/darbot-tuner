@@ -12,6 +12,10 @@
     const SCHEMA_RENDER_DELAY_MS = 750;
     let snapshot = null;
     let acquisition = null;
+    let signalDefinitionIndex = new Map(); // id → SignalDefinition, for native schema detail
+    let signalDefinitionSource = null;
+    let signalCardIndex = new Map();
+    let cardComposer = null;
     let freshnessTimer = null;
     let historyConnectionKey = null;
     let expandedView = null;
@@ -53,7 +57,9 @@
     }
 
     function pathFor(definition, preset) {
-        if (presentation.native) return definition.path;
+        if (presentation.native) {
+            return definition.nativePath || definition.path;
+        }
         return preset.source === 'fobd' && definition.fordPath
             ? definition.fordPath : definition.path;
     }
@@ -62,9 +68,29 @@
         return presentation.native && preset.source === 'fobd' ? 'obd2' : preset.source;
     }
 
+    // Human-readable provider label derived from the native signal ID prefix.
+    function nativeProvider(signalId) {
+        if (!signalId) return 'OBD Bot';
+        if (signalId.startsWith('fobd.bcm.'))  return 'OBD Bot / BCM (source-attributed Ford reads)';
+        if (signalId.startsWith('fobd.'))       return 'OBD Bot / powertrain (source-attributed Ford reads)';
+        if (signalId.startsWith('obd2.'))       return 'OBD Bot / generic OBD-II';
+        return 'OBD Bot';
+    }
+
+    // Resolve a native schema-2 observation by signal ID (the flat map key).
+    function resolveNative(data, signalId, now, recorded) {
+        return bindings.observationPresentation(data.observations && data.observations[signalId],
+            data, recorded ? 'recorded' : 'live', now);
+    }
+
     function resolve(data, path, now, context) {
         if (!path) return { state: 'unavailable', reason: 'No verified signal binding', value: null };
         const recorded = (context && context.mode || data && data.presentation && data.presentation.mode) === 'recorded';
+        // Native schema-2: path is a signal ID resolved from the flat observations map.
+        if (presentation.native && !path.startsWith('streams.') && data && data.observations) {
+            return resolveNative(data, path, now, recorded);
+        }
+        // Legacy schema-1: path is streams.{stream}.samples.{command}
         const parts = path.split('.');
         const stream = bindings.getPath(data, parts.slice(0, 2).join('.'));
         const parentPath = path.substring(0, path.lastIndexOf('.samples.'));
@@ -109,6 +135,26 @@
     }
 
     function discover(data) {
+        // Native schema-2: iterate the flat observations map directly.
+        if (presentation.native && data && data.observations) {
+            Object.entries(data.observations).forEach(function ([signalId, obs]) {
+                if (!channels.has(signalId)) {
+                    const sensor = catalog.nativeIndex && catalog.nativeIndex[signalId];
+                    const label = sensor ? sensor.label
+                        : (obs && obs.label) || signalId.split('/')[0].replace(/\./g, ' / ').replace(/_/g, ' ');
+                    const sourceLabel = signalId.startsWith('fobd.bcm.') ? 'BCM'
+                        : signalId.startsWith('fobd.') ? 'Ford enhanced' : 'OBD-II';
+                    channels.set(signalId, {
+                        key: signalId, path: signalId,
+                        label: label,
+                        decimals: sensor ? sensor.decimals : 2,
+                        sourceLabel: sourceLabel
+                    });
+                }
+            });
+            return;
+        }
+        // Legacy schema-1: walk streams.{name}.samples tree.
         function visit(node, path) {
             if (!node || typeof node !== 'object' || Array.isArray(node)) return;
             if (node.samples && typeof node.samples === 'object') {
@@ -285,11 +331,41 @@
         const history = element('div', 'live-history');
         front.appendChild(history);
         const path = pathFor(definition, view.preset);
+        const read = element('button', 'btn btn-secondary', 'Read Ford sensor');
+        read.type = 'button';
+        read.hidden = true;
+        read.addEventListener('click', async function () {
+            const signal = signalDefinitionIndex.get(path);
+            if (read.disabled || !signal || signal.request.kind !== 'ford_did') return;
+            read.disabled = true;
+            read.dataset.busy = 'true';
+            try {
+                await window.DarbotNativeApi.readFordSignal(signal.request.catalog_id);
+            } catch (error) { status.textContent = error.message; }
+            finally { delete read.dataset.busy; }
+        });
+        front.appendChild(read);
         const schema = element('pre', 'live-schema-json');
         schema.tabIndex = 0;
         schema.setAttribute('aria-label', definition.label + ' schema and provenance');
+        const share = element('button', 'btn btn-secondary', 'Copy native definition card');
+        share.type = 'button';
+        share.disabled = true;
+        share.addEventListener('click', async function () {
+            if (!cardComposer || !signalCardIndex.has(path)) return;
+            try {
+                const mode = selectedMode(view);
+                const deck = await cardComposer([path], { vehicle_view: view.preset.label,
+                    drive_mode_view: mode && mode.label || null });
+                await navigator.clipboard.writeText(JSON.stringify(deck, null, 2));
+                share.textContent = 'Definition copied (no vehicle readings)';
+            } catch (error) {
+                share.textContent = 'Could not copy definition';
+                share.title = error.message;
+            }
+        });
         back.append(returnButton, element('h5', 'live-schema-title', definition.label),
-            element('p', 'live-schema-context', 'Binding, observation quality and presentation context. Null means not supplied.'), schema);
+            element('p', 'live-schema-context', 'Binding, observation quality and presentation context. Null means not supplied.'), share, schema);
         inner.append(front, back);
         card.appendChild(inner);
         const flipKey = preferenceKey(view) + '/' + definition.key;
@@ -323,7 +399,7 @@
         });
         showBack(view.flipped.has(flipKey), false);
         return { card: card, value: value, unit: unit, status: status, history: history,
-            fill: fill, endLabel: endLabel, definition: definition, path: path, schema: schema };
+            fill: fill, endLabel: endLabel, definition: definition, path: path, schema: schema, share: share, read: read };
     }
 
     function rebuildStage(view) {
@@ -513,14 +589,25 @@
         if (deferDetails && reading.card.dataset.flipped !== 'true' &&
             reading.schemaRenderedAt !== undefined && now - reading.schemaRenderedAt < SCHEMA_RENDER_DELAY_MS) return;
         reading.schemaRenderedAt = now;
-        const raw = reading.path ? bindings.getPath(snapshot, reading.path) || {} : {};
+        // Native schema-2: observations is a flat map keyed by signal ID.
+        const raw = reading.path
+            ? (presentation.native
+                ? (snapshot && snapshot.observations && snapshot.observations[reading.path] || {})
+                : (bindings.getPath(snapshot, reading.path) || {}))
+            : {};
+        // For native mode, connection is at snapshot.connection; legacy uses native_connection.
+        const nativeConn = presentation.native ? snapshot && snapshot.connection : snapshot && snapshot.native_connection;
+        const sigDef = presentation.native ? signalDefinitionIndex.get(reading.path) : null;
+        const nativeCard = presentation.native ? signalCardIndex.get(reading.path) : null;
+        reading.share.disabled = !nativeCard || !cardComposer;
         const timing = presentation.native && presentation.mode === 'live' &&
-            snapshot && snapshot.native_connection && snapshot.native_connection.vehicle_connected === true &&
+            nativeConn && nativeConn.vehicle_connected === true &&
             acquisition && acquisition.vehicle_connected === true && acquisition.signals && acquisition.signals[raw.signal_id];
         const mode = selectedMode(view);
         const reference = view.preset.id === 'explorer-st-2020' ? catalog.references.explorer
             : view.preset.id === 'raptor-2017' ? catalog.references.raptor : null;
-        const stream = reading.path ? bindings.getPath(snapshot, reading.path.split('.').slice(0, 2).join('.')) : null;
+        const stream = presentation.native ? null : (reading.path ? bindings.getPath(snapshot, reading.path.split('.').slice(0, 2).join('.')) : null);
+        const provider = presentation.native ? nativeProvider(reading.path) : (stream && stream.provider || null);
         const complex = sample.value !== null && typeof sample.value === 'object';
         const display = {
             value: complex ? null : converted.value,
@@ -531,11 +618,11 @@
             range_is_vehicle_limit: false
         };
         const schemaText = JSON.stringify({
+            native_definition_card: nativeCard || null,
             contract: {
                 observation: presentation.native ? 'schemas/automotive/observation.schema.json' : 'telemetry snapshot 1.0 sample',
                 snapshot_schema: snapshot && snapshot.schema_version || null,
-                source_snapshot_schema: snapshot && snapshot.source_schema_version || null,
-                source_path: raw.source_path || null,
+                source_path: presentation.native ? (nativeCard && nativeCard.binding.observation_pointer || null) : (raw.source_path || null),
                 field: reading.definition.key,
                 path: reading.path || null,
                 binding_configured: Boolean(reading.path)
@@ -555,20 +642,18 @@
                 signal_id: raw.signal_id || null,
                 source_id: raw.source_id || null,
                 module_id: raw.module_id || null,
-                provider: stream && stream.provider || null,
+                provider: provider,
                 observed_at: raw.observed_at ?? raw.timestamp ?? null,
                 source_unit: raw.unit || null,
-                source_quality: raw.original_quality || raw.quality || null,
-                projected_quality: raw.quality || null,
+                quality: raw.quality || null,
                 effective_quality: sample.state,
                 reason: reading.status.textContent,
                 raw_hex: raw.raw_hex || null,
-                obd_mode: raw.mode ?? null,
-                obd_pid: raw.pid ?? null,
-                request: raw.request || null,
+                obd_mode: sigDef ? (sigDef.mode ?? null) : (raw.mode ?? null),
+                obd_pid: sigDef ? (sigDef.pid ?? null) : (raw.pid ?? null),
+                request: sigDef ? (sigDef.request || null) : (raw.request || null),
                 decoded_state: raw.state || null,
-                retained_value: raw.retained_value ?? null,
-                provenance: raw.provenance || null
+                provenance: raw.provenance || (sigDef && sigDef.provenance) || null
             },
             display: display,
             acquisition_timing: timing ? {
@@ -596,10 +681,19 @@
         const counts = { live: 0, recorded: 0, stale: 0, unsupported: 0, no_data: 0, error: 0, unavailable: 0 };
         view.readings.forEach(function (reading) {
             const sample = resolve(snapshot, reading.path, Date.now(), presentation);
+            const signal = signalDefinitionIndex.get(reading.path);
+            reading.read.hidden = !presentation.native || !signal || signal.request.kind !== 'ford_did';
+            reading.read.disabled = reading.read.dataset.busy === 'true' || presentation.mode !== 'live' ||
+                !snapshot || !snapshot.connection || snapshot.connection.vehicle_connected !== true;
             const converted = convert(sample.value, sample.unit, view.preferences.units);
             const value = converted.value;
             const usable = sample.state === 'live' || sample.state === 'recorded';
-            const raw = reading.path ? bindings.getPath(snapshot, reading.path) : null;
+            // Native schema-2: raw observation is keyed by signal ID in observations map.
+            const raw = reading.path
+                ? (presentation.native
+                    ? (snapshot && snapshot.observations && snapshot.observations[reading.path])
+                    : bindings.getPath(snapshot, reading.path))
+                : null;
             const decoded = raw && raw.state;
             const stateLabel = decoded && decoded.kind === 'enumeration' ? decoded.label
                 : decoded && decoded.kind === 'boolean' ? String(decoded.value) : null;
@@ -639,14 +733,27 @@
         view.health.dataset.state = presentation.mode === 'recorded' ? 'recorded' : counts.live ? 'live' : 'unavailable';
         view.centerStatus.textContent = counts.live || counts.recorded ? summary :
             presentation.mode === 'recorded' ? 'No available observations at this stored selection' : 'No fresh readings for this view';
-        const stream = bindings.getPath(snapshot, 'streams.' + sourceFor(view.preset));
-        const sourceLabel = view.preset.allStreams ? 'Reported streams: ' +
-            ([...new Set(view.readings.map(function (reading) { return reading.path && reading.path.split('.')[1]; })
-                .filter(Boolean))].join(', ') || 'none') :
-            'Source: ' + (stream && stream.provider || sourceFor(view.preset));
+        const stream = presentation.native ? null : bindings.getPath(snapshot, 'streams.' + sourceFor(view.preset));
+        let sourceLabel;
+        if (presentation.native) {
+            if (view.preset.allStreams) {
+                const ns = [...new Set(view.readings.map(function (r) {
+                    return r.path && r.path.split('.')[0];
+                }).filter(Boolean))].join(', ');
+                sourceLabel = 'Reported namespaces: ' + (ns || 'none');
+            } else {
+                sourceLabel = 'Source: ' + nativeProvider(view.preset.source === 'fobd' ? 'fobd.' : 'obd2.');
+            }
+        } else {
+            sourceLabel = view.preset.allStreams
+                ? 'Reported streams: ' + ([...new Set(view.readings.map(function (reading) {
+                    return reading.path && reading.path.split('.')[1];
+                }).filter(Boolean))].join(', ') || 'none')
+                : 'Source: ' + (stream && stream.provider || sourceFor(view.preset));
+        }
         view.footer.textContent = (presentation.mode === 'recorded' ? 'Recorded session: ' + presentation.sessionId + ' | ' : '') +
             sourceLabel +
-            (!view.preset.allStreams && stream && stream.coverage ? ' | ' + stream.coverage : '') +
+            (!presentation.native && !view.preset.allStreams && stream && stream.coverage ? ' | ' + stream.coverage : '') +
             (presentation.mode === 'recorded' ? ' | Quality is evaluated at stored snapshot time; no live vehicle requests.' :
                 ' | Samples expire after 30 seconds. No data is generated by this view.') +
             (presentation.native ? ' Ford and Holley presets do not establish native provider capability.' : '');
@@ -838,14 +945,21 @@
 
     function update(data, context) {
         const previousPresentation = presentation;
+        const isNativeCtx = context && typeof context.native === 'boolean' ? context.native
+            : Boolean(data && data.presentation && data.presentation.runtime === 'rust');
         presentation = Object.assign({
             mode: data && data.presentation && data.presentation.mode || 'live',
-            native: Boolean(data && data.presentation && data.presentation.runtime === 'rust')
+            native: isNativeCtx
         }, context || {});
-        const connection = bindings.getPath(data, 'streams.obd2.connection') || {};
+        // Native schema-2 uses 'connection' at top level; legacy schema-1 uses streams.obd2.connection.
+        const connection = presentation.native
+            ? (data && data.connection || {})
+            : (bindings.getPath(data, 'streams.obd2.connection') || {});
+        const connectedKey = presentation.native ? connection.vehicle_connected : connection.connected;
+        const portKey = presentation.native ? connection.adapter_id : connection.port;
         const connectionKey = JSON.stringify([presentation.mode, presentation.native,
-            presentation.mode === 'recorded' ? presentation.sessionId : connection.connected,
-            presentation.mode === 'recorded' ? null : connection.port, connection.protocol]);
+            presentation.mode === 'recorded' ? presentation.sessionId : connectedKey,
+            presentation.mode === 'recorded' ? null : portKey, connection.protocol]);
         if (connectionKey !== historyConnectionKey) histories.clear();
         historyConnectionKey = connectionKey;
         snapshot = data;
@@ -876,5 +990,15 @@
     }
 
     return { mount: mount, update: update, resolve: resolve, timestampMs: timestampMs, convert: convert,
-        setAcquisition: function (metrics) { acquisition = metrics; } };
+        setAcquisition: function (metrics) { acquisition = metrics; },
+        setSignalCards: function (cards, compose) {
+            signalCardIndex = new Map((cards || []).map(function (card) { return [card.binding.signal_id, card]; }));
+            cardComposer = compose;
+        },
+        setSignalDefinitions: function (definitions) {
+            if (definitions === signalDefinitionSource) return;
+            signalDefinitionSource = definitions;
+            signalDefinitionIndex = new Map((definitions || []).map(function (d) { return [d.id, d]; }));
+        }
+    };
 }));

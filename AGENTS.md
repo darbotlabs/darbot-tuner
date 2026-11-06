@@ -3,7 +3,9 @@
 Read `docs/obd-bot/WORKSPACE.md` before choosing a component. The native destination
 is Rust OBD Bot plus Tauri; preserved reference applications are not runtime dependencies.
 
-- Implement acquisition, decoding and recording in `crates/obd-bot-core`.
+- Own shared semantic contracts/cards in `crates/vehicle-model` and pure Ford
+  definitions/decoding in `crates/fobd`; neither owns a transport.
+- Implement acquisition, generic decoding and recording in `crates/obd-bot-core`.
 - Implement native API/application lifecycle in `apps/obd-bot/src-tauri`.
 - The embedded presentation source is currently `darbot_tuner/web_app`. Its path
   does not mean the native app runs Python. Change that source, not generated MSIX files.

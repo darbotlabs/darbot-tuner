@@ -1,6 +1,6 @@
 # Native FOBD coverage audit and remaining requirements
 
-Audit started: 2026-11-02. Scope: the current Rust `obd-bot` / Tauri runtime,
+Audit started: 2026-11-02; rechecked 2026-11-03. Scope: the current Rust `obd-bot` / Tauri runtime,
 the preserved Python baseline, Ford transmission and body status, and the
 natural-language status request. This is an evidence ledger, not a release gate
 or a claim of FORScan parity. A source implementation, a passing unit test,
@@ -28,6 +28,40 @@ the version 2.x Windows manual as incomplete. Its linked 1.3.x guide is useful
 historical UI/transport context, not evidence of current version-specific APIs.
 
 ## Source-backed baseline
+
+The table below describes the initial audit, not the latest file layout.
+The removed native compatibility status selector was not preserved by the later
+asset/model migration. The 2026-11-03 increment restores cached status selection
+in `crates/obd-bot-core/src/analysis.rs`, exposed by `/api/v1/analysis/status` and
+connected to the status-question UI. It explicitly reports deterministic fact
+selection, missing implementation/qualification, exact observation pointers and
+no new vehicle queries. It is **not** Microsoft NLWeb, an LLM, or full module
+translation. Older references to `compat/status_query.rs` below are history.
+
+The same increment fixes an actual double-throttling defect: the scheduler used
+request-start deadlines but `observe_owned` used response-completion freshness
+as a second rate limiter, skipping due RPM/speed requests. Both now use request
+start. UI cache polling also uses start-to-start timing, and unchanged native
+definition indexes are reused. Requested 200 ms intervals remain targets, not
+measured factory-gauge parity.
+
+Opt-in enhanced acquisition is now implemented natively: selectable sourced
+catalog IDs, one serial owner, generic-traffic fairness, suspension of individual
+rejected/unanswered requests, automatic clearing on disconnect, and the existing
+per-responder cache/widgets/recorder. No stream starts merely from selecting a
+vehicle display. NRC 31 is a scoped `request_rejected`, not proof that all
+transmission data is unsupported. Full module discovery and missing Ford
+definitions remain open.
+
+The preserved drive session `9de65ee4-2bb3-4e1d-af67-3b54790030c1` has 352 snapshots
+from 08:16:44 to 08:22:57 Pacific on 2026-11-03. Logging stopped on loss of vehicle
+responses. It contains 344 non-null RPM and 344 speed observations and no numeric
+Ford transmission/BCM samples; all enhanced query counters were zero in that
+installed revision. Median cached age at recording was RPM 181 ms / speed 189 ms;
+95th percentile was 454 / 451 ms. These are cached ages, not complete sample-rate
+or paint-latency measurements. Native responder-aware recording analysis is now
+available at `/api/v1/recordings/{id}/analysis`; no shift-quality diagnosis can be
+recovered from transmission samples that were never acquired.
 
 | Requirement | Native evidence at audit start | Work and proof still required |
 | --- | --- | --- |

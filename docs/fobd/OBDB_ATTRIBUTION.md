@@ -1,7 +1,7 @@
 # Ford signal-definition provenance and attribution
 
 The source-derived Ford signal catalog and captured-response examples in
-`crates/obd-bot-core/src/fobd.rs` are adapted from **OBDb/Ford-F-150**, by the
+`crates/fobd/src/lib.rs` are adapted from **OBDb/Ford-F-150**, by the
 OBDb editors and contributors, under **Creative Commons Attribution-ShareAlike
 4.0 International (CC BY-SA 4.0)**. Those adapted data and fixtures are distributed
 under that same license. Original decoding/control implementation remains under
@@ -64,3 +64,9 @@ drive mode, door/lighting/lock status, security access, As-Built configuration,
 actuator control or firmware programming. It does not establish FORScan parity.
 No command in this file writes vehicle state; the only request service is `22`
 (ReadDataByIdentifier), and the decoder itself performs no I/O.
+
+2026-11-03 recheck: the pinned catalog also includes engaged-gear DID `1E1F`,
+but its available captures start in 2018, not 2017. Its applicability to this
+Raptor was not inferred and it was not substituted for rejected DID `1E12`.
+NRC `31` is now represented as `request_rejected` (request out of range for this
+ECU/route/session), not a blanket statement that the vehicle has no gear data.

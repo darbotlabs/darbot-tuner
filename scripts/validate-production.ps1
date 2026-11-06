@@ -28,22 +28,19 @@ foreach ($module in @(
     }
 }
 
-$python = (Get-Command python -ErrorAction Stop).Source
 $node = (Get-Command node -ErrorAction Stop).Source
-$npm = (Get-Command npm -ErrorAction Stop).Source
-$git = (Get-Command git -ErrorAction Stop).Source
+$npm  = (Get-Command npm  -ErrorAction Stop).Source
+$git  = (Get-Command git  -ErrorAction Stop).Source
 
 Push-Location $RepoRoot
 try {
-    Invoke-CheckedCommand $python @('-m', 'black', '--check', 'darbot_tuner', 'setup.py')
-    Invoke-CheckedCommand $python @('-m', 'ruff', 'check', 'darbot_tuner', 'setup.py')
-    Invoke-CheckedCommand $python @('-m', 'flake8', 'darbot_tuner', 'setup.py')
-    Invoke-CheckedCommand $python @('-m', 'compileall', '-q', 'darbot_tuner', 'setup.py')
-
-    Invoke-CheckedCommand $npm @('ci', '--ignore-scripts', '--no-audit', '--no-fund')
-    Invoke-CheckedCommand $npm @('run', 'lint:js')
+    Invoke-CheckedCommand $npm  @('ci', '--ignore-scripts', '--no-audit', '--no-fund')
+    Invoke-CheckedCommand $npm  @('run', 'lint:js')
     Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/script.js')
     Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/telemetry-bindings.js')
+    Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/native-api.js')
+    Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/live-views.js')
+    Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/native-workflows.js')
 
     Import-Module PSScriptAnalyzer -MinimumVersion 1.25.0
     $scriptFindings = @(Invoke-ScriptAnalyzer `
@@ -59,7 +56,6 @@ try {
 
     foreach ($jsonPath in @(
         'mcp.json',
-        'darbot_tuner/mcp.json',
         'darbot_tuner/web_app/reference/canbus.json',
         'package.json',
         'package-lock.json'
@@ -67,10 +63,7 @@ try {
         Get-Content -LiteralPath (Join-Path $RepoRoot $jsonPath) -Raw |
             ConvertFrom-Json -AsHashtable | Out-Null
     }
-    Invoke-CheckedCommand $python @(
-        '-c',
-        'from pathlib import Path; import yaml; [yaml.safe_load(path.read_text(encoding="utf-8")) for path in Path(".github/workflows").glob("*.yml")]'
-    )
+
     [xml](Get-Content -LiteralPath (Join-Path $RepoRoot 'DarbotTuner.WinUI/Package.appxmanifest') -Raw) | Out-Null
     [xml](Get-Content -LiteralPath (Join-Path $RepoRoot 'DarbotTuner.WinUI/DarbotTuner.WinUI.csproj') -Raw) | Out-Null
 
@@ -111,14 +104,12 @@ try {
                 $installerSource | Should -Match 'if \(-not \$SkipInstall\)'
             }
             It 'keeps all active versions at 0.4.0' {
-                [xml]$project = Get-Content -LiteralPath (Join-Path $Root 'DarbotTuner.WinUI/DarbotTuner.WinUI.csproj') -Raw
+                [xml]$project  = Get-Content -LiteralPath (Join-Path $Root 'DarbotTuner.WinUI/DarbotTuner.WinUI.csproj') -Raw
                 [xml]$manifest = Get-Content -LiteralPath (Join-Path $Root 'DarbotTuner.WinUI/Package.appxmanifest') -Raw
                 $rootMcp = Get-Content -LiteralPath (Join-Path $Root 'mcp.json') -Raw | ConvertFrom-Json
-                $packageMcp = Get-Content -LiteralPath (Join-Path $Root 'darbot_tuner/mcp.json') -Raw | ConvertFrom-Json
-                $project.Project.PropertyGroup.Version | Should -Be '0.4.0'
-                $manifest.Package.Identity.Version | Should -Be '0.4.0.0'
-                $rootMcp.version | Should -Be '0.4.0'
-                $packageMcp.version | Should -Be '0.4.0'
+                $project.Project.PropertyGroup.Version  | Should -Be '0.4.0'
+                $manifest.Package.Identity.Version      | Should -Be '0.4.0.0'
+                $rootMcp.version                        | Should -Be '0.4.0'
             }
             It 'ships nonempty required Windows assets' {
                 foreach ($name in 'Square44x44Logo.png', 'Square150x150Logo.png', 'StoreLogo.png') {
@@ -133,10 +124,13 @@ try {
                     $dashboard | Should -Match ([regex]::Escape($needle))
                 }
             }
-            It 'contains reproducible lint and Docker configuration' {
-                Test-Path -LiteralPath (Join-Path $Root 'setup.cfg') | Should -BeTrue
+            It 'native web_app is embedded at the path used by assets.rs' {
+                Test-Path -LiteralPath (Join-Path $Root 'darbot_tuner/web_app/index.html') | Should -BeTrue
+                Test-Path -LiteralPath (Join-Path $Root 'darbot_tuner/web_app/static/script.js') | Should -BeTrue
+            }
+            It 'eslint and npm lock are present' {
                 Test-Path -LiteralPath (Join-Path $Root 'eslint.config.mjs') | Should -BeTrue
-                Test-Path -LiteralPath (Join-Path $Root 'package-lock.json') | Should -BeTrue
+                Test-Path -LiteralPath (Join-Path $Root 'package-lock.json')  | Should -BeTrue
             }
         }
     } -Data @{ Root = $RepoRoot }

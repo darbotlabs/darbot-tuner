@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/obd-bot-core", "apps/obd-bot/src-tauri"]
+members = ["crates/vehicle-model", "crates/fobd", "crates/obd-bot-core", "apps/obd-bot/src-tauri"]
 resolver = "2"
 
 [workspace.package]

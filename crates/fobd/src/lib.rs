@@ -8,7 +8,35 @@
 
 use serde::Serialize;
 
-use crate::{EngineError, ErrorCode};
+use chrono::{DateTime, Utc};
+use darbot_vehicle_model::{
+    ConnectionStatus, DiagnosticError, EngineError, ErrorCode, SignalDefinition, SignalProvenance,
+    SignalRequest,
+};
+
+#[derive(Clone, Debug, Serialize)]
+pub struct FordSignalReading {
+    pub signal_id: String,
+    pub source_id: Option<String>,
+    pub response_can_id: u16,
+    pub expected_module_id: Option<String>,
+    pub observed_at: DateTime<Utc>,
+    pub value: f64,
+    pub state_label: Option<String>,
+    pub unit: String,
+    pub raw_payload_hex: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct FordReadReport {
+    pub definition: FordSignalDefinition,
+    pub provenance: FordProvenance,
+    pub connection: ConnectionStatus,
+    pub observations: Vec<FordSignalReading>,
+    pub errors: Vec<DiagnosticError>,
+    pub raw_response: Option<String>,
+    pub semantic_applicability_verified: bool,
+}
 
 pub const SOURCE_REPOSITORY: &str = "https://github.com/OBDb/Ford-F-150";
 pub const SOURCE_COMMIT: &str = "4882e5919395fbe5d9791d66e031d127e89796ce";
@@ -409,20 +437,20 @@ pub fn observation_id(catalog_id: &str, response_id: u16) -> String {
     format!("{catalog_id}/{response_id:03X}")
 }
 
-pub fn signal_definitions() -> Vec<crate::SignalDefinition> {
+pub fn signal_definitions() -> Vec<SignalDefinition> {
     definitions()
         .iter()
         .flat_map(|definition| {
             definition
                 .response_ids
                 .iter()
-                .map(move |response_id| crate::SignalDefinition {
+                .map(move |response_id| SignalDefinition {
                     id: observation_id(definition.id, *response_id),
                     label: format!("{} [CAN {response_id:03X}]", definition.label),
                     legacy_command: None,
                     mode: None,
                     pid: None,
-                    request: crate::SignalRequest::FordDid {
+                    request: SignalRequest::FordDid {
                         catalog_id: definition.id.into(),
                         did: definition.did,
                         request_can_id: definition.request_id,
@@ -436,8 +464,8 @@ pub fn signal_definitions() -> Vec<crate::SignalDefinition> {
         .collect()
 }
 
-pub(crate) fn provenance(kind: &str) -> crate::SignalProvenance {
-    crate::SignalProvenance {
+pub fn provenance(kind: &str) -> SignalProvenance {
+    SignalProvenance {
         kind: kind.into(),
         source: format!("{SOURCE_REPOSITORY}/tree/{SOURCE_COMMIT}"),
         license: SOURCE_LICENSE.into(),
@@ -479,15 +507,28 @@ pub fn decode(
         ));
     }
     if payload.len() == 3 && payload[0] == 0x7F && payload[1] == 0x22 {
-        let code = if matches!(payload[2], 0x11 | 0x12 | 0x31) {
+        let code = if matches!(payload[2], 0x11 | 0x12) {
             ErrorCode::Unsupported
-        } else {
+        } else if payload[2] == 0x78 {
             ErrorCode::Unavailable
+        } else {
+            ErrorCode::RequestRejected
+        };
+        let meaning = match payload[2] {
+            0x11 => "service not supported",
+            0x12 => "subfunction not supported",
+            0x13 => "incorrect message length or format",
+            0x21 => "busy; repeat request",
+            0x22 => "conditions not correct",
+            0x31 => "request out of range on this ECU/route/session; not proof that the vehicle lacks this measurement",
+            0x33 => "security access denied; no unlock attempted",
+            0x78 => "response pending; no final positive reading received",
+            _ => "unclassified negative response",
         };
         return Err(EngineError::new(
             code,
             format!(
-                "ECU {response_id:03X} rejected DID {:04X}: UDS NRC {:02X}",
+                "ECU {response_id:03X} rejected DID {:04X}: UDS NRC {:02X} ({meaning})",
                 definition.did, payload[2]
             ),
         ));
@@ -660,7 +701,7 @@ mod tests {
         );
         assert_eq!(
             decode(tft, 0x7E8, &[0x7F, 0x22, 0x31]).unwrap_err().code,
-            ErrorCode::Unsupported
+            ErrorCode::RequestRejected
         );
         assert_eq!(
             decode(tft, 0x7E8, &[0x7F, 0x22, 0x78]).unwrap_err().code,

@@ -35,13 +35,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\darbot_tuner\**\*"
-             Exclude="..\darbot_tuner\**\__pycache__\**;..\darbot_tuner\**\*.pyc">
-      <Link>darbot_tuner\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    <Content Include="..\target\release\obd-bot.exe" Condition="Exists('..\target\release\obd-bot.exe')">
+      <Link>native\obd-bot.exe</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
+
+  <Target Name="RequireNativeBackend" BeforeTargets="Publish">
+    <Error Condition="!Exists('..\target\release\obd-bot.exe')" Text="Build the native OBD Bot release before publishing WinUI." />
+  </Target>
 
   <Target Name="CopyApplicationPriToPublish" AfterTargets="Publish"
           Condition="Exists('$(TargetDir)$(AssemblyName).pri')">

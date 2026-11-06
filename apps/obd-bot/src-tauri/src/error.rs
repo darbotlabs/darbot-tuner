@@ -29,10 +29,6 @@ impl ApiError {
         Self::new(StatusCode::BAD_REQUEST, "invalid_input", message)
     }
 
-    pub fn unavailable(message: impl Into<String>) -> Self {
-        Self::new(StatusCode::NOT_IMPLEMENTED, "unavailable", message)
-    }
-
     pub fn policy_denied(message: impl Into<String>) -> Self {
         Self::new(StatusCode::FORBIDDEN, "policy_denied", message)
     }
@@ -55,6 +51,7 @@ impl From<EngineError> for ApiError {
             "disconnected" | "busy" => StatusCode::CONFLICT,
             "timeout" => StatusCode::GATEWAY_TIMEOUT,
             "decode_failure" => StatusCode::BAD_GATEWAY,
+            "request_rejected" => StatusCode::UNPROCESSABLE_ENTITY,
             "policy_denied" => StatusCode::FORBIDDEN,
             "not_found" => StatusCode::NOT_FOUND,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
