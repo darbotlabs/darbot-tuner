@@ -16,7 +16,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 serialport = { version = "4.8", default-features = false }
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 csv = "1.3"
 
