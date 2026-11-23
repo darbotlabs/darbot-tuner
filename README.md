@@ -3,8 +3,8 @@
 Native Rust vehicle diagnostics, a Tauri desktop application, and one shared
 semantic model for dashboards, recordings, and OBD Bot integrations.
 
-**Windows release: 0.4.0.8.** Core/application version: 0.4.0.
-[Release notes](docs/releases/0.4.0.8.md) · [Install](INSTALL.md) ·
+**Windows release: 0.4.0.9.** Core/application version: 0.4.0.
+[Release notes](docs/releases/0.4.0.9.md) · [Install](INSTALL.md) ·
 [Native framework](apps/obd-bot/README.md) · [Implementation ledger](docs/obd-bot/BURN_DOWN.md)
 
 ## Implemented in this release
@@ -31,7 +31,7 @@ vehicle-changing workflows remain incomplete. Catalog entries are not providers.
 ## Install and run
 
 Use the signed MSIX and public certificate from the
-[release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.8).
+[release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.9).
 Repository access is required. Read [signing and trust scope](INSTALL.md):
 this is a locally signed package, not a Microsoft Store release.
 
@@ -86,7 +86,7 @@ npm run lint:js
 pwsh -NoProfile -File scripts/validate-production.ps1
 ```
 
-0.4.0.8 acceptance recorded 80 passing Rust tests, one ignored hardware check,
+0.4.0.9 acceptance recorded 80 passing Rust tests, one ignored hardware check,
 nine passing Pester contracts, clean static checks, signed MSIX installation and
 native endpoint verification. Hardware qualification is separate; enhanced Ford
 acquisition and improved live cadence still require vehicle acceptance.

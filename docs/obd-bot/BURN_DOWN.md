@@ -14,6 +14,12 @@ catalog entry, build, or working generic PID must not stand in for a missing
 native feature. Earlier evidence remains below as history of its exact binary
 and observation, not a description of the latest working tree.
 
+**Release 0.4.0.9 (2026-11-23):** Dependency and security maintenance only (Tauri 2.12.7,
+rusqlite 0.43, tower-http 0.7, clap 4.6.8, Tauri CLI 2.12.6); no feature row changes
+status. Source passes 80 Rust library checks (one hardware check ignored), strict
+Clippy/rustfmt, ESLint and nine Pester contracts. Clean signed 0.4.0.9 MSIX is
+installed and launched; see `NATIVE-INSTALL-20261123-09`. No vehicle connection.
+
 **Release preparation (2026-11-06):** The user requested commit/push of the
 existing 0.4.0.8 release, updated framework/documentation and a prepared
 documentation-only site, explicitly without Pages publication. No vehicle
@@ -125,6 +131,7 @@ error from being counted as working nonempty recording or diagnostic data.
 
 | Evidence ID | Source and what it proves |
 | --- | --- |
+| `NATIVE-INSTALL-20261123-09` | Clean isolated MSIX `artifacts/tauri-msix/0.4.0.9-20261123-104930-3afaec4f/install-receipt.json` built from `c1a512d`: package SHA-256 `34BC67F2BFAF12F0B522B8FA12B23BE8DE1A1FEBB4A4D7517A8EF2B70C036DF7`, SignTool /pa one file verified with zero warnings/errors (locally signed, not timestamped). Installed over 0.4.0.8 as `DarbotTuner.OBDBot` 0.4.0.9, status Ok; Start-menu launch verified, native desktop PID 38084 from the WindowsApps path. Installed EXE SHA-256 `0286FC073C2E7FB5A546D5C3746E9C300F7F8560F8F62E253A642768D14E5586` matches receipt. `/health`: runtime rust, desktop tauri, mode desktop, status healthy, disconnected, version 0.4.0. No vehicle query. |
 | `RELEASE-VALIDATE-20261106` | Existing 0.4.0.8 MSIX SHA-256 `1854D63122F096CBEECD1F7FA2ADC884A83A06407A8C3EF8A7EF3327858A0BC3` and public certificate hash rechecked. SignTool /pa verification: one file verified, zero warnings/errors; locally signed and not timestamped. Current source: 80 Rust library checks passed, one hardware inventory check ignored; strict Clippy/rustfmt and production validator passed all nine Pester contracts plus ESLint/PowerShell analysis. All eleven root capability-manifest endpoints match native source; release documentation links resolve locally. Docs-only preview rendered in installed Edge at 1440x1000 and 390x844 with zero overflow/broken anchors/browser errors and no scripts. No Pages deployment or vehicle access. |
 | `NATIVE-INSTALL-20261103-08` | Clean isolated MSIX `artifacts/tauri-msix/0.4.0.8-20261103-084613-96d6ffe5/install-receipt.json`: installed true, Start-menu launch verified, native desktop PID 35944. Installed EXE SHA-256 `FA252AD23F19F1C68100CB34914DCFD29B84828097698954143AEA695ED07615` matches receipt. GET recorded-session analysis returned all 352 preserved snapshots, separate 7E8/7E9 RPM/speed statistics and zero transmission samples. POST cached status returned 13 transmission/BCM facts with explicit missing coverage and nlweb_protocol_implemented false. Ford acquisition list empty, disconnected, total native query count zero. No new vehicle query or full desktop visual/cadence qualification was performed. |
 | `FOBD-ACQUISITION-20261103` | Source `ford_acquisition.rs`, `engine.rs`, `analysis.rs`, `crates/fobd/src/lib.rs` and native API/UI. Actual double rate-limit bug fixed with a request-start regression; selected Ford stream requests run through the existing serial owner after four generic turns, suspend individually on no reading, and clear on connection loss. NRC31 is `request_rejected`, not universal unsupported. `/api/v1/analysis/status` selects cached facts; no NLWeb/model claims. `/api/v1/recordings/{id}/analysis` preserves actual responder groups, deduplicates sample timestamps and reports cache age, not inferred shift quality. 80 Rust library tests passed, one ignored; strict Clippy/ESLint passed. Hardware cadence/continuous Ford reads remain unqualified pending parked vehicle validation. |
