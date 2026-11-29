@@ -1,12 +1,12 @@
 # Install Darbot Tuner
 
-Windows desktop package **0.4.0.8**, Rust/Tauri application version **0.4.0**.
+Windows desktop package **0.4.0.9**, Rust/Tauri application version **0.4.0**.
 The native app has no Python runtime or service dependency.
 
 ## Install the Windows desktop app (MSIX)
 
-Download `DarbotTuner_0.4.0.8_x64.msix`, `DarbotTuner.cer`, and `SHA256SUMS.txt`
-from the [release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.8).
+Download `DarbotTuner_0.4.0.9_x64.msix`, `DarbotTuner.cer`, and `SHA256SUMS.txt`
+from the [release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.9).
 Repository access, Windows x64, and Microsoft Edge WebView2 are required.
 
 Verify the file using `Get-FileHash -Algorithm SHA256` against the checksum file.
@@ -25,7 +25,7 @@ Do not add a root certificate authority or disable signature checks. Then, as
 the Windows user who will run the application:
 
 ```powershell
-Add-AppxPackage -Path .\DarbotTuner_0.4.0.8_x64.msix
+Add-AppxPackage -Path .\DarbotTuner_0.4.0.9_x64.msix
 Start-Process explorer.exe 'shell:AppsFolder\DarbotTuner.OBDBot_rn9rw8fqstr78!App'
 ```
 

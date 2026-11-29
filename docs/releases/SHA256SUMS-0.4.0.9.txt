@@ -1,0 +1,2 @@
+34bc67f2bfaf12f0b522b8fa12b23be8de1a1febb4a4d7517a8ef2b70c036df7  DarbotTuner_0.4.0.9_x64.msix
+0f57fbd6af6238cae5fe98d1975bca9b263266194384e9b2c83645466adc00d1  DarbotTuner.cer

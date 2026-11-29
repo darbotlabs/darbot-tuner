@@ -4,8 +4,8 @@ Darbot Tuner's Rust service and Tauri desktop share one `ObdBot` engine and one
 loopback HTTP origin. Presentation assets in `darbot_tuner/web_app` are embedded
 at build time. Python, ADB, FreeDiag and vendor apps are not runtime dependencies.
 
-Windows package **0.4.0.8** uses core/application version **0.4.0**.
-See [release notes](../../docs/releases/0.4.0.8.md), [installation and signing
+Windows package **0.4.0.9** uses core/application version **0.4.0**.
+See [release notes](../../docs/releases/0.4.0.9.md), [installation and signing
 scope](../../INSTALL.md) and the [implementation ledger](../../docs/obd-bot/BURN_DOWN.md).
 
 ## Build and run
@@ -145,6 +145,6 @@ Tauri IPC capability. Requests are bounded to 64 KiB / 60 seconds; blocking
 operations run outside the HTTP executor. Do not automatically retry timed-out
 hardware requests.
 
-Run the root README validation commands. Release 0.4.0.8 has installed-artifact
+Run the root README validation commands. Release 0.4.0.9 has installed-artifact
 and offline API evidence; continuous Ford acquisition and improved live cadence
 still require vehicle acceptance. No current vehicle connection is implied.

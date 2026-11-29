@@ -1,6 +1,6 @@
 # OBD Bot native specification
 
-Status date: 2026-11-06. Current Windows release: 0.4.0.8; core version: 0.4.0.
+Status date: 2026-11-23. Current Windows release: 0.4.0.9; core version: 0.4.0.
 
 Status: target specification and frozen initial integration contract; full parity
 is not implemented or hardware-qualified. Requirements below are not completion

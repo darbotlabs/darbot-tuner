@@ -17,7 +17,7 @@
         "nativeModel": "crates/vehicle-model",
         "nativeFordDecoder": "crates/fobd",
         "signalCardSchema": "schemas/automotive/signal-card.schema.json",
-        "releaseNotes": "docs/releases/0.4.0.8.md",
+        "releaseNotes": "docs/releases/0.4.0.9.md",
         "nativeDesktop": "apps/obd-bot/src-tauri",
         "sharedPresentation": "darbot_tuner/web_app",
         "companionSchema": "schemas/automotive/stream-manifest.schema.json",
