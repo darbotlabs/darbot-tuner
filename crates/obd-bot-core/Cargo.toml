@@ -22,4 +22,4 @@ csv = "1.3"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
-windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
+windows-sys = { version = "0.101", features = ["Win32_Devices_DeviceAndDriverInstallation"] }
