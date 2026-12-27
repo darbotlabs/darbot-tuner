@@ -22,3 +22,4 @@ mod signals;
 mod windows_discovery;
 
 pub use engine::ObdBot;
+pub use recording::migrate_recordings;

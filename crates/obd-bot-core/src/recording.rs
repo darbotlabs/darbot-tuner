@@ -15,6 +15,93 @@ const MAX_SESSION_SNAPSHOTS: u64 = 10_000;
 const MAX_SESSION_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_CATALOG_ENTRIES: usize = 10_000;
 
+pub fn migrate_recordings(source: &Path, target: &Path) -> Result<(), EngineError> {
+    let source_database = source.join("obd-bot.sqlite3");
+    if source == target
+        || !source_database.try_exists().map_err(|error| {
+            EngineError::io(
+                "Could not inspect the previous native recording store",
+                error,
+            )
+        })?
+    {
+        return Ok(());
+    }
+    fs::create_dir_all(target).map_err(|error| {
+        EngineError::io("Could not create the Documents recording directory", error)
+    })?;
+    let target_database = target.join("obd-bot.sqlite3");
+    if target_database.try_exists().map_err(|error| {
+        EngineError::io("Could not inspect the Documents recording store", error)
+    })? {
+        return Ok(());
+    }
+    let lease = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(target.join("obd-bot.lock"))
+        .map_err(|error| {
+            EngineError::io("Could not lock the Documents recording directory", error)
+        })?;
+    lease.try_lock().map_err(|error| {
+        EngineError::new(
+            ErrorCode::Unavailable,
+            format!("The Documents recording migration is already running: {error}"),
+        )
+    })?;
+    if target_database.try_exists().map_err(|error| {
+        EngineError::io("Could not recheck the Documents recording store", error)
+    })? {
+        return Ok(());
+    }
+    let staged = target.join("obd-bot.sqlite3.migrating");
+    if staged.try_exists().map_err(|error| {
+        EngineError::io(
+            "Could not inspect an interrupted recording migration",
+            error,
+        )
+    })? {
+        fs::remove_file(&staged).map_err(|error| {
+            EngineError::io("Could not clear an interrupted recording migration", error)
+        })?;
+    }
+    let database =
+        Connection::open_with_flags(&source_database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|error| {
+            EngineError::io("Could not open the previous native recording store", error)
+        })?;
+    database
+        .busy_timeout(Duration::from_secs(5))
+        .map_err(|error| {
+            EngineError::io("Could not wait for the previous recording store", error)
+        })?;
+    let staged_name = staged.to_str().ok_or_else(|| {
+        EngineError::new(
+            ErrorCode::IoFailure,
+            "The Documents recording migration path is not valid Unicode",
+        )
+    })?;
+    database
+        .execute("VACUUM INTO ?1", [staged_name])
+        .map_err(|error| {
+            EngineError::io("Could not preserve the previous recording store", error)
+        })?;
+    if !staged.try_exists().map_err(|error| {
+        EngineError::io("Could not inspect the preserved recording store", error)
+    })? {
+        return Err(EngineError::new(
+            ErrorCode::IoFailure,
+            "SQLite did not produce the preserved recording store",
+        ));
+    }
+    fs::rename(&staged, &target_database).map_err(|error| {
+        EngineError::io("Could not activate the preserved recording store", error)
+    })?;
+    Ok(())
+}
+
 pub(crate) struct Recorder {
     database: Connection,
     _lease: Option<fs::File>,
@@ -686,6 +773,33 @@ mod tests {
             recorder.start(0, &snapshot).unwrap_err().code,
             ErrorCode::InvalidInput
         );
+    }
+
+    #[test]
+    fn recording_migration_preserves_the_source_and_never_replaces_an_existing_target() {
+        let root = std::env::temp_dir().join(format!("obd-bot-migration-{}", uuid::Uuid::new_v4()));
+        let source = root.join("previous");
+        let target = root.join("documents");
+        let snapshot = cached_snapshot();
+        let mut recorder = Recorder::open(&source).unwrap();
+        let id = recorder.start(200, &snapshot).unwrap().session_id.unwrap();
+        recorder.stop().unwrap();
+        drop(recorder);
+
+        migrate_recordings(&source, &target).unwrap();
+        assert!(source.join("obd-bot.sqlite3").is_file());
+        assert!(target.join("obd-bot.sqlite3").is_file());
+        assert_eq!(list(&target).unwrap()[0].id, id);
+        assert_eq!(load(&target, &id).unwrap().snapshots.len(), 1);
+
+        let mut recorder = Recorder::open(&source).unwrap();
+        recorder.start(200, &snapshot).unwrap();
+        recorder.stop().unwrap();
+        drop(recorder);
+        migrate_recordings(&source, &target).unwrap();
+        assert_eq!(list(&source).unwrap().len(), 2);
+        assert_eq!(list(&target).unwrap().len(), 1);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

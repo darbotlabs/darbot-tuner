@@ -3,9 +3,11 @@
 Native Rust vehicle diagnostics, a Tauri desktop application, and one shared
 semantic model for dashboards, recordings, and OBD Bot integrations.
 
-**Windows release: 0.4.0.9.** Core/application version: 0.4.0.
-[Release notes](docs/releases/0.4.0.9.md) · [Install](INSTALL.md) ·
+**Windows package revision: 0.4.0.10.** Core/application version: 0.4.0.
+[Release notes](docs/releases/0.4.0.10.md) · [Install](INSTALL.md) ·
 [Native framework](apps/obd-bot/README.md) · [Implementation ledger](docs/obd-bot/BURN_DOWN.md)
+
+![Darbot Tuner desktop dashboard](docs/screenshots/darbot-tuner.png)
 
 ## Implemented in this release
 
@@ -31,8 +33,8 @@ vehicle-changing workflows remain incomplete. Catalog entries are not providers.
 ## Install and run
 
 Use the signed MSIX and public certificate from the
-[release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.9).
-Repository access is required. Read [signing and trust scope](INSTALL.md):
+[published release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.9)
+or build revision 0.4.0.10 locally below. Repository access is required. Read [signing and trust scope](INSTALL.md):
 this is a locally signed package, not a Microsoft Store release.
 
 Clean local build, install and Start-menu launch from PowerShell 7:
@@ -54,6 +56,15 @@ cargo build --locked --release --package obd-bot
 
 Open `http://127.0.0.1:8766`. Select the actual discovered adapter; launch alone
 does not establish a vehicle connection. Do not open a competing adapter owner.
+
+## Persistent datalogs
+
+Native recordings are stored in `%USERPROFILE%\Documents\DarbotTuner\Datalogs\obd-bot.sqlite3`.
+The first launch copies an existing native database from the previous LocalAppData
+location without deleting it or overwriting an existing Documents database.
+The checkout-relative `vehicle_logs` and `vehicle_data_*.json` are private legacy
+evidence, not native SQLite sessions; keep them separately when cleaning a checkout.
+Use `--data-dir` to explicitly select a different native directory.
 
 ## Native framework
 

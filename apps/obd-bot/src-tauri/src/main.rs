@@ -44,7 +44,7 @@ struct Arguments {
     #[arg(
         long,
         value_name = "DIRECTORY",
-        help = "Native data and isolated desktop-profile directory (never accepted from HTTP clients)"
+        help = "Override the Documents datalog directory and isolate the desktop profile (never accepted from HTTP clients)"
     )]
     data_dir: Option<PathBuf>,
 }
@@ -81,7 +81,16 @@ fn run() -> Result<(), Box<dyn Error>> {
         .as_ref()
         .map(|directory| std::path::absolute(directory).map(|path| path.join("webview")))
         .transpose()?;
-    let data_dir = arguments.data_dir.unwrap_or_else(default_data_dir);
+    let data_dir = match arguments.data_dir {
+        Some(directory) => directory,
+        None => {
+            let directory = default_data_dir();
+            if let Some(previous) = legacy_data_dir() {
+                obd_bot_core::migrate_recordings(&previous, &directory)?;
+            }
+            directory
+        }
+    };
     let engine = Arc::new(ObdBot::new(data_dir)?);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -169,9 +178,18 @@ fn run() -> Result<(), Box<dyn Error>> {
 }
 
 fn default_data_dir() -> PathBuf {
+    directories::UserDirs::new()
+        .and_then(|dirs| {
+            dirs.document_dir()
+                .map(|path| path.join("DarbotTuner").join("Datalogs"))
+        })
+        .or_else(legacy_data_dir)
+        .unwrap_or_else(|| PathBuf::from("obd-bot-data"))
+}
+
+fn legacy_data_dir() -> Option<PathBuf> {
     directories::ProjectDirs::from("io", "Darbot", "DarbotTuner")
         .map(|project| project.data_local_dir().join("obd-bot"))
-        .unwrap_or_else(|| PathBuf::from("obd-bot-data"))
 }
 
 async fn wait_until_ready(address: SocketAddr) -> io::Result<()> {

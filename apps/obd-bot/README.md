@@ -4,8 +4,8 @@ Darbot Tuner's Rust service and Tauri desktop share one `ObdBot` engine and one
 loopback HTTP origin. Presentation assets in `darbot_tuner/web_app` are embedded
 at build time. Python, ADB, FreeDiag and vendor apps are not runtime dependencies.
 
-Windows package **0.4.0.9** uses core/application version **0.4.0**.
-See [release notes](../../docs/releases/0.4.0.9.md), [installation and signing
+Windows package **0.4.0.10** uses core/application version **0.4.0**.
+See [release notes](../../docs/releases/0.4.0.10.md), [installation and signing
 scope](../../INSTALL.md) and the [implementation ledger](../../docs/obd-bot/BURN_DOWN.md).
 
 ## Build and run
@@ -42,6 +42,12 @@ Separate instances require distinct `--data-dir` directories; storage and
 adapter ownership are exclusive. An explicit data directory also isolates the
 desktop WebView profile. Startup does not delete profiles or recordings.
 Rebuild after changing embedded assets, including in debug mode.
+
+The default recording directory is `%USERPROFILE%\Documents\DarbotTuner\Datalogs`.
+An existing native database is copied from the previous LocalAppData location
+only when the Documents database does not yet exist. The previous store remains
+available. Legacy checkout-relative `vehicle_logs` and `vehicle_data_*.json`
+are separate private evidence and are not imported as native recordings.
 
 ## Native model and live tiles
 
