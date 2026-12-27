@@ -4,8 +4,8 @@ Darbot Tuner's Rust service and Tauri desktop share one `ObdBot` engine and one
 loopback HTTP origin. Presentation assets in `darbot_tuner/web_app` are embedded
 at build time. Python, ADB, FreeDiag and vendor apps are not runtime dependencies.
 
-Windows package **0.4.0.10** uses core/application version **0.4.0**.
-See [release notes](../../docs/releases/0.4.0.10.md), [installation and signing
+Windows package **0.4.0.11** uses core/application version **0.4.0**.
+See [release notes](../../docs/releases/0.4.0.11.md), [installation and signing
 scope](../../INSTALL.md) and the [implementation ledger](../../docs/obd-bot/BURN_DOWN.md).
 
 ## Build and run

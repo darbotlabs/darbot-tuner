@@ -3,8 +3,8 @@
 Native Rust vehicle diagnostics, a Tauri desktop application, and one shared
 semantic model for dashboards, recordings, and OBD Bot integrations.
 
-**Windows package revision: 0.4.0.10.** Core/application version: 0.4.0.
-[Release notes](docs/releases/0.4.0.10.md) · [Install](INSTALL.md) ·
+**Windows package revision: 0.4.0.11.** Core/application version: 0.4.0.
+[Release notes](docs/releases/0.4.0.11.md) · [Install](INSTALL.md) ·
 [Native framework](apps/obd-bot/README.md) · [Implementation ledger](docs/obd-bot/BURN_DOWN.md)
 
 ![Darbot Tuner desktop dashboard](docs/screenshots/darbot-tuner.png)
@@ -34,7 +34,7 @@ vehicle-changing workflows remain incomplete. Catalog entries are not providers.
 
 Use the signed MSIX and public certificate from the
 [published release](https://github.com/darbotlabs/darbot-tuner/releases/tag/v0.4.0.9)
-or build revision 0.4.0.10 locally below. Repository access is required. Read [signing and trust scope](INSTALL.md):
+or build revision 0.4.0.11 locally below. Repository access is required. Read [signing and trust scope](INSTALL.md):
 this is a locally signed package, not a Microsoft Store release.
 
 Clean local build, install and Start-menu launch from PowerShell 7:
