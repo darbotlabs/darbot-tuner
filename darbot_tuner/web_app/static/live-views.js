@@ -25,7 +25,7 @@
     const missing = bindings.UNAVAILABLE;
 
     function timestampMs(value) {
-        if (value === null || value === undefined || value === '') return NaN;
+        if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return NaN;
         const numeric = Number(value);
         if (Number.isFinite(numeric)) return numeric < 1e12 ? numeric * 1000 : numeric;
         return Date.parse(value);
@@ -51,7 +51,7 @@
             kilopascal: ['psi', number / 6.894757293168, 'us'],
             psi: ['kilopascal', number * 6.894757293168, 'metric']
         };
-        const rule = conversions[unit];
+        const rule = Object.hasOwn(conversions, unit) ? conversions[unit] : null;
         return rule && rule[2] === system
             ? { value: rule[1], unit: rule[0] } : { value: value, unit: unit };
     }
@@ -79,16 +79,17 @@
 
     // Resolve a native schema-2 observation by signal ID (the flat map key).
     function resolveNative(data, signalId, now, recorded) {
-        return bindings.observationPresentation(data.observations && data.observations[signalId],
-            data, recorded ? 'recorded' : 'live', now);
+        return bindings.nativeReading(data, signalId, recorded ? 'recorded' : 'live', now);
     }
 
     function resolve(data, path, now, context) {
         if (!path) return { state: 'unavailable', reason: 'No verified signal binding', value: null };
         const recorded = (context && context.mode || data && data.presentation && data.presentation.mode) === 'recorded';
         // Native schema-2: path is a signal ID resolved from the flat observations map.
-        if (presentation.native && !path.startsWith('streams.') && data && data.observations) {
-            return resolveNative(data, path, now, recorded);
+        if (context?.native ?? presentation.native) {
+            return path.startsWith('streams.')
+                ? { state: 'unavailable', reason: 'No native signal binding', value: null }
+                : resolveNative(data, path, now, recorded);
         }
         // Legacy schema-1: path is streams.{stream}.samples.{command}
         const parts = path.split('.');
@@ -136,10 +137,10 @@
 
     function discover(data) {
         // Native schema-2: iterate the flat observations map directly.
-        if (presentation.native && data && data.observations) {
-            Object.entries(data.observations).forEach(function ([signalId, obs]) {
+        if (presentation.native) {
+            Object.entries(data?.observations || {}).forEach(function ([signalId, obs]) {
                 if (!channels.has(signalId)) {
-                    const sensor = catalog.nativeIndex && catalog.nativeIndex[signalId];
+                    const sensor = Object.hasOwn(catalog.nativeIndex, signalId) && catalog.nativeIndex[signalId];
                     const label = sensor ? sensor.label
                         : (obs && obs.label) || signalId.split('/')[0].replace(/\./g, ' / ').replace(/_/g, ' ');
                     const sourceLabel = signalId.startsWith('fobd.bcm.') ? 'BCM'
@@ -185,11 +186,20 @@
         channels.forEach(function (definition, path) {
             const sample = resolve(data, path, Date.now(), context);
             const number = numericValue(sample.value);
-            if (!['live', 'recorded'].includes(sample.state) || number === null) return;
+            if (!['live', 'recorded'].includes(sample.state) || number === null) {
+                histories.delete(path);
+                return;
+            }
+            // Generic PIDs can switch responders within one adapter session.
+            // Never draw a trend across modules, missing intervals or a reversed clock.
+            const obs = context?.native && data?.observations?.[path];
+            const source = obs ? JSON.stringify([obs.source_id, obs.module_id]) : null;
             let points = histories.get(path) || [];
-            if (points.length && points[points.length - 1].unit !== sample.unit) points = [];
+            const last = points.at(-1);
+            if (last && (last.unit !== sample.unit || last.source !== source || sample.time < last.time ||
+                sample.time - last.time > catalog.staleAfterMs)) points = [];
             if (!points.length || points[points.length - 1].time !== sample.time) {
-                points.push({ value: number, unit: sample.unit, time: sample.time });
+                points.push({ value: number, unit: sample.unit, time: sample.time, source: source });
                 histories.set(path, points.slice(-catalog.historyLimit));
             }
         });
@@ -241,7 +251,7 @@
         return select;
     }
 
-    function definitionFor(key) { return catalog.sensors[key] || channels.get(key); }
+    function definitionFor(key) { return Object.hasOwn(catalog.sensors, key) ? catalog.sensors[key] : channels.get(key); }
 
     function selectedMode(view) {
         const available = catalog.modes[view.preset.id] || [];
@@ -336,7 +346,7 @@
         read.hidden = true;
         read.addEventListener('click', async function () {
             const signal = signalDefinitionIndex.get(path);
-            if (read.disabled || !signal || signal.request.kind !== 'ford_did') return;
+            if (read.disabled || presentation.mode !== 'live' || signal?.request?.kind !== 'ford_did') return;
             read.disabled = true;
             read.dataset.busy = 'true';
             try {
@@ -568,6 +578,7 @@
         reading.history.textContent = '';
         if (!['live', 'recorded'].includes(state) || points.length < 2) return;
         const values = points.map(function (point) { return convert(point.value, point.unit, system).value; });
+        if (!values.every(Number.isFinite)) return;
         const low = Math.min(...values);
         const high = Math.max(...values);
         const firstTime = points[0].time;
@@ -682,7 +693,7 @@
         view.readings.forEach(function (reading) {
             const sample = resolve(snapshot, reading.path, Date.now(), presentation);
             const signal = signalDefinitionIndex.get(reading.path);
-            reading.read.hidden = !presentation.native || !signal || signal.request.kind !== 'ford_did';
+            reading.read.hidden = !presentation.native || signal?.request?.kind !== 'ford_did';
             reading.read.disabled = reading.read.dataset.busy === 'true' || presentation.mode !== 'live' ||
                 !snapshot || !snapshot.connection || snapshot.connection.vehicle_connected !== true;
             const converted = convert(sample.value, sample.unit, view.preferences.units);
@@ -939,6 +950,7 @@
         rebuildPicker(view);
         if (!freshnessTimer) freshnessTimer = window.setInterval(function () {
             instances.forEach(renderReadings);
+            window.DarbotDesigner?.refresh();
         }, 1000);
         return view;
     }
@@ -992,12 +1004,15 @@
     return { mount: mount, update: update, resolve: resolve, timestampMs: timestampMs, convert: convert,
         setAcquisition: function (metrics) { acquisition = metrics; },
         setSignalCards: function (cards, compose) {
-            signalCardIndex = new Map((cards || []).map(function (card) { return [card.binding.signal_id, card]; }));
+            signalCardIndex = new Map((cards || []).filter(function (card) {
+                return typeof card?.binding?.signal_id === 'string';
+            }).map(function (card) { return [card.binding.signal_id, card]; }));
             cardComposer = compose;
         },
         setSignalDefinitions: function (definitions) {
             if (definitions === signalDefinitionSource) return;
             signalDefinitionSource = definitions;
+            bindings.setSignalDefinitions(definitions);
             signalDefinitionIndex = new Map((definitions || []).map(function (d) { return [d.id, d]; }));
         }
     };

@@ -314,8 +314,10 @@
         }
     }
 
-    function effectiveObservation(observation, semanticSnapshot, recorded) {
-        return bindings.observationPresentation(observation, semanticSnapshot, recorded ? 'recorded' : 'live');
+    function qualityLabel(sample, observation) {
+        if (!observation) return 'No observation';
+        return sample.state + (observation.quality && observation.quality !== sample.state ?
+            ' (original: ' + observation.quality + ')' : '');
     }
 
     function renderSnapshot(semanticSnapshot, recorded) {
@@ -346,16 +348,17 @@
             if (definition) identity.appendChild(node('small', '', 'Mode: ' + readable(definition.mode) +
                 ' / PID: ' + readable(definition.pid) + ' / definition unit: ' + readable(definition.unit) +
                 ' / minimum interval: ' + readable(definition.minimum_interval_ms) + ' ms'));
-            if (definition && definition.request && definition.request.kind === 'ford_did') {
+            if (definition?.request?.kind === 'ford_did' && Number.isInteger(definition.request.did) &&
+                Number.isInteger(definition.request.response_can_id)) {
                 identity.appendChild(node('small', '', 'Ford DID 0x' + definition.request.did.toString(16).toUpperCase() +
                     ' / expected responder ' + definition.request.response_can_id.toString(16).toUpperCase() +
                     ' / vehicle applicability unverified'));
             }
             row.appendChild(identity);
             const valueCell = node('td');
-            const state = observation ? effectiveObservation(observation, semanticSnapshot, recorded) : null;
-            valueCell.textContent = state ? bindings.formatSample({ value: state.value, unit: observation.unit }, 2, true) : bindings.UNAVAILABLE;
-            if (state && state.value !== null && observation.state) valueCell.appendChild(node('small', '',
+            const state = bindings.nativeReading(semanticSnapshot, id, recorded ? 'recorded' : 'live');
+            valueCell.textContent = bindings.formatSample(state, 2, true);
+            if (state.value !== null && observation.state) valueCell.appendChild(node('small', '',
                 observation.state.kind === 'enumeration' ? observation.state.label || 'Unknown enumeration code' : String(observation.state.value)));
             const timing = !recorded && semanticSnapshot.connection && semanticSnapshot.connection.vehicle_connected === true &&
                 acquisition && acquisition.vehicle_connected === true && acquisition.signals && acquisition.signals[id];
@@ -369,9 +372,7 @@
                     ' / last query: ' + duration(timing.last_query_duration_ms)));
             }
             const statusCell = node('td');
-            statusCell.append(node('strong', '', state ?
-                (recorded && ['live', 'recorded'].includes(state.quality) ? 'recorded (original: ' + state.originalQuality + ')' : state.quality) :
-                'No observation'),
+            statusCell.append(node('strong', '', qualityLabel(state, observation)),
             node('small', '', supported.has(id) ? 'Signal reported supported' : 'Signal not in supported ID inventory'));
             if (state && state.reason) statusCell.appendChild(node('small', '', state.reason));
             const sourceCell = node('td');
@@ -450,10 +451,10 @@
         body.textContent = '';
         const entries = Object.entries(semanticSnapshot && semanticSnapshot.observations || {});
         entries.forEach(function ([id, observation]) {
-            const state = effectiveObservation(observation, semanticSnapshot, true);
+            const state = bindings.nativeReading(semanticSnapshot, id, 'recorded');
             const row = node('tr');
-            [id, bindings.formatSample({ value: state.value, unit: observation.unit }, 2, true),
-                state.originalQuality, timestamp(observation.observed_at), state.reason || bindings.UNAVAILABLE]
+            [id, bindings.formatSample(state, 2, true),
+                qualityLabel(state, observation), timestamp(observation?.observed_at), state.reason || bindings.UNAVAILABLE]
                 .forEach(function (value) { row.appendChild(node('td', '', value)); });
             body.appendChild(row);
         });
@@ -524,6 +525,14 @@
             const session = results[0];
             if (!session || !session.descriptor || session.descriptor.id !== id || !Array.isArray(session.snapshots)) {
                 throw new Error('The service did not return the requested recording descriptor and snapshot array.');
+            }
+            // Validate the full envelope before replacing the current selection.
+            // A damaged late frame must not leave a partially loaded session.
+            for (const frame of session.snapshots) {
+                client.validateSnapshot(frame);
+                if (!Number.isFinite(bindings.nativeTime(frame.generated_at))) {
+                    throw new Error('Stored snapshot has an invalid recording clock.');
+                }
             }
             signalDefinitions = results[1];
             if (liveViews && liveViews.setSignalDefinitions) liveViews.setSignalDefinitions(results[1]);

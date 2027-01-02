@@ -99,6 +99,7 @@
     let activeDashboardProfile = 'daily';
     let presentationMode = 'live';
     let pollEpoch = 0;
+    let snapshotGeneration = 0;
     let nativeAdapters = [];
     let lastConnection = null;
     let lastLoggingStatus = null;
@@ -332,12 +333,11 @@
         const obdStream = native ? null : (bindings.getPath(snapshot, 'streams.obd2') || {});
         const samples = native ? null : (isObject(obdStream.samples) ? obdStream.samples : {});
         const errors = native ? null : (isObject(obdStream.errors) ? obdStream.errors : {});
-        const nativeObs = native && snapshot && snapshot.observations ? snapshot.observations : null;
 
         profile.sensors.forEach(function (name, index) {
             const definition = sensorDefinition(name);
             const signalId = native ? (SENSOR_TO_NATIVE[name] || null) : null;
-            const sample = native ? (signalId && nativeObs ? nativeObs[signalId] : null) : (samples ? samples[name] : null);
+            const sample = native ? bindings.nativeReading(snapshot, signalId, presentationMode) : (samples ? samples[name] : null);
             const error = native ? null : (errors ? errors[name] : null);
             const normalized = bindings.normalizeSample(sample);
             const card = createElement('article', 'sensor-widget');
@@ -365,15 +365,14 @@
             }
             valueElement.dataset.decimals = String(definition.decimals);
             reading.appendChild(valueElement);
-            reading.appendChild(createElement(
-                'span',
-                'sensor-widget-unit',
-                bindings.unitLabel(sample)
-            ));
+            const unit = createElement('span', 'sensor-widget-unit', bindings.unitLabel(sample));
+            if (native && signalId) unit.dataset.unitPath = 'observations.' + signalId + '.unit';
+            reading.appendChild(unit);
             card.appendChild(reading);
 
             let detail = 'No current sample';
-            if (error) detail = String(error);
+            if (native) detail = sample.reason;
+            else if (error) detail = String(error);
             else if (isObject(sample) && sample.quality && !normalized.available) {
                 detail = sample.quality.replaceAll('_', ' ') + (sample.reason ? ': ' + sample.reason : '');
             } else if (normalized.available) detail = (presentationMode === 'recorded' ? 'Recorded observation ' : 'Observed ') + formatTimestamp(
@@ -394,17 +393,19 @@
             // Native schema-2: iterate the flat observations map directly.
             Object.entries(snapshot.observations).forEach(function ([id, obs]) {
                 if (!obs) return;
+                const display = bindings.nativeReading(snapshot, id, presentationMode);
                 const path = 'observations.' + id;
                 inventoryRecords.set(path, {
                     path: path,
                     stream: id.startsWith('fobd.bcm.') ? 'bcm' : id.startsWith('fobd.') ? 'fobd' : 'obd2',
                     name: id,
                     provider: obs.source_id || 'OBD Bot',
-                    sample: obs,
-                    error: null,
+                    sample: display,
+                    error: display.value === null ? display.reason : null,
                     signalId: id,
                     moduleId: obs.module_id || null,
-                    quality: obs.quality || null,
+                    quality: display.state,
+                    originalQuality: obs.quality,
                     timestamp: obs.observed_at
                 });
             });
@@ -489,13 +490,17 @@
         if (nativeClient.isNative()) {
             // Native schema-2: status is in snapshot.connection, not streams.
             const connection = snapshot && snapshot.connection || {};
-            const connected = connection.vehicle_connected === true;
+            const recorded = presentationMode === 'recorded';
+            const connected = !recorded && nativeClient.isVehicleConnected(connection);
+            const providerState = recorded ? 'recorded' : connected ? 'connected' :
+                connection.state === 'connected' ? 'unverified' : connection.state || 'unavailable';
             [
-                { name: 'OBD-II', available: connected, status: connected ? 'connected' : connection.state || 'disconnected',
-                  provider: 'OBD Bot / generic OBD-II', reason: connection.error ? nativeClient.errorMessage(connection.error) : null },
-                { name: 'Ford enhanced', available: false, status: 'unavailable',
+                { name: 'OBD-II', available: connected, status: providerState,
+                  provider: 'OBD Bot / generic OBD-II', reason: recorded ? 'Stored session only' :
+                      connection.error ? nativeClient.errorMessage(connection.error) : null },
+                { name: 'Ford enhanced', available: false, status: recorded ? 'recorded' : 'unavailable',
                   provider: 'OBD Bot / source-attributed Ford reads',
-                  reason: 'Requires negotiated 11-bit 500 kbit CAN and an explicit Ford read' }
+                  reason: recorded ? 'Stored session only' : 'Requires negotiated 11-bit 500 kbit CAN and an explicit Ford read' }
             ].forEach(function (stream) {
                 const card = createElement('article', 'stream-status-card');
                 card.dataset.available = stream.available ? 'true' : 'false';
@@ -575,8 +580,8 @@
                 (record.provider || 'unknown provider') + ' | ' + formatTimestamp(record.timestamp)
             ));
             if (record.quality) card.appendChild(createElement('small', 'inventory-meta',
-                'Quality: ' + (presentationMode === 'recorded' && ['live', 'recorded'].includes(record.quality) ?
-                    'recorded (original: ' + record.quality + ')' : record.quality) +
+                'Quality: ' + record.quality + (record.originalQuality && record.originalQuality !== record.quality ?
+                    ' (original: ' + record.originalQuality + ')' : '') +
                 ' / module: ' + (record.moduleId || bindings.UNAVAILABLE)));
             if (record.error) card.appendChild(createElement('small', 'inventory-error', record.error));
             else if (record.note) card.appendChild(createElement('small', 'inventory-meta', record.note));
@@ -607,8 +612,8 @@
                 const obs = observations[id];
                 if (!obs) return;
                 const row = document.createElement('tr');
-                const displayed = bindings.observationPresentation(obs, currentSnapshot, presentationMode);
-                [id, bindings.formatSample(displayed, 2, false), bindings.unitLabel(obs),
+                const displayed = bindings.nativeReading(currentSnapshot, id, presentationMode);
+                [id, bindings.formatSample(displayed, 2, false), bindings.unitLabel(displayed),
                     formatTimestamp(obs.observed_at)].forEach(function (value) {
                     const cell = document.createElement('td');
                     cell.textContent = value;
@@ -621,7 +626,8 @@
                 const cell = document.createElement('td');
                 cell.colSpan = 4;
                 const conn = currentSnapshot.connection;
-                cell.textContent = conn && conn.vehicle_connected ? 'No observations available.' : 'No vehicle connection is active.';
+                cell.textContent = presentationMode === 'recorded' ? 'No observations at this recorded selection.' :
+                    nativeClient.isVehicleConnected(conn) ? 'No observations available.' : 'No vehicle connection is active.';
                 row.appendChild(cell);
                 body.appendChild(row);
             }
@@ -705,8 +711,9 @@
         const connection = native ? (snapshot && snapshot.connection) : (snapshot && snapshot.native_connection);
         const stream = native ? null : (bindings.getPath(snapshot, 'streams.obd2') || {});
         const connectionKey = presentationMode === 'live' && connection
-            ? JSON.stringify([connection.state, connection.adapter_id, connection.protocol]) : null;
-        if (connectionKey !== acquisitionConnectionKey) {
+            ? JSON.stringify([connection.state, connection.vehicle_connected, connection.adapter_id, connection.protocol]) : null;
+        const sourceChanged = connectionKey !== acquisitionConnectionKey;
+        if (sourceChanged) {
             acquisitionConnectionKey = connectionKey;
             nextAcquisitionAt = 0;
             publishAcquisition(null);
@@ -714,9 +721,15 @@
         liveViews.update(snapshot, Object.assign({
             mode: presentationMode, native: native
         }, context || {}));
+        // A failing optional custom layout must not abort polling or mark the adapter unavailable.
+        try {
+            window.DarbotDesigner?.update(snapshot, { mode: presentationMode, native: native });
+        } catch (error) {
+            text('presentation-detail', 'Dash Designer could not render this snapshot: ' + error.message);
+        }
         // Fast path updates existing readings. Rebuilding inventories and detail tables is slower.
-        bindings.applyBindings(document, snapshot);
-        if (!context || !context.cachedPoll || presentationMode !== 'live' ||
+        bindings.applyBindings(document, snapshot, presentationMode);
+        if (sourceChanged || !context || !context.cachedPoll || presentationMode !== 'live' ||
             Date.now() - lastDetailRenderAt >= DETAIL_RENDER_DELAY_MS) renderSnapshotDetails();
         if (native) {
             if (presentationMode === 'live' && snapshot) {
@@ -749,21 +762,23 @@
             return;
         }
         const epoch = pollEpoch;
+        const generation = snapshotGeneration;
+        const stillCurrent = () => presentationMode === 'live' && epoch === pollEpoch && generation === snapshotGeneration;
         pollInFlight = true;
         const startedAt = performance.now();
         try {
             if (nativeClient.isNative()) {
                 const results = await Promise.all([nativeClient.snapshot(), nativeClient.signals()]);
-                if (presentationMode !== 'live' || epoch !== pollEpoch) return;
+                if (!stillCurrent()) return;
                 nativeWorkflows.setSignalDefinitions(results[1]);
                 liveViews.setSignalDefinitions(results[1]);
                 renderSnapshot(results[0], { mode: 'live', native: true, cachedPoll: true }, results[0]);
             } else {
                 const snapshot = await api('/api/telemetry/snapshot?profile=live');
-                if (presentationMode === 'live' && epoch === pollEpoch) renderSnapshot(snapshot);
+                if (stillCurrent()) renderSnapshot(snapshot);
             }
         } catch (error) {
-            if (presentationMode !== 'live' || epoch !== pollEpoch) return;
+            if (!stillCurrent()) return;
             renderSnapshot({
                 streams: {
                     obd2: {
@@ -923,7 +938,9 @@
 
     async function refreshFullSnapshot() {
         if (fullSnapshotInFlight || presentationMode !== 'live') return;
+        // A previous, slower cache request must not overwrite this explicit refresh.
         const epoch = pollEpoch;
+        snapshotGeneration += 1;
         fullSnapshotInFlight = true;
         window.clearTimeout(pollTimer);
         const button = byId('full-snapshot-btn');
@@ -952,7 +969,7 @@
                     '. Live polling has resumed.'
             );
         } catch (error) {
-            text('full-snapshot-status', 'Full snapshot failed: ' + error.message);
+            if (epoch === pollEpoch) text('full-snapshot-status', 'Full snapshot failed: ' + error.message);
         } finally {
             fullSnapshotInFlight = false;
             if (button) button.disabled = presentationMode !== 'live';
@@ -1133,8 +1150,8 @@
         try {
             if (nativeClient.isNative()) {
                 const definitions = await nativeClient.signals();
-                const definition = definitions.find(function (item) { return item.legacy_command === normalized; });
-                if (!definition || normalized === 'CLEAR_DTC' || Number(definition.mode) === 4) {
+                const definition = nativeClient.readDefinition(definitions, normalized);
+                if (!definition) {
                     text(outputId, JSON.stringify({
                         code: 'policy_denied',
                         message: 'OBD Bot accepts only implemented read-only signal definitions. Unknown commands and vehicle-changing operations are blocked.',
@@ -1142,7 +1159,14 @@
                     }, null, 2));
                     return;
                 }
-                if (presentationMode !== 'live') return;
+                if (presentationMode !== 'live' || epoch !== pollEpoch) {
+                    text(outputId, 'The presentation changed. No read was dispatched.');
+                    return;
+                }
+                const observation = await nativeClient.querySignal(definition.id);
+                text(outputId, presentationMode === 'live' && epoch === pollEpoch ?
+                    JSON.stringify(observation, null, 2) : 'The previous live query completed outside this presentation.');
+                return;
             }
             let result;
             try {
@@ -1336,10 +1360,11 @@
             const native = nativeClient.isNative();
             let observed;
             if (native && currentSnapshot && currentSnapshot.observations) {
-                observed = Object.entries(currentSnapshot.observations).filter(function ([, obs]) {
-                    return bindings.normalizeSample(obs).available;
-                }).map(function ([id, obs]) {
-                    return id.replace(/\./g, ' ').replace(/_/g, ' ') + ': ' + bindings.formatSample(obs, 2, true);
+                observed = Object.keys(currentSnapshot.observations).flatMap(function (id) {
+                    const sample = bindings.nativeReading(currentSnapshot, id, 'recorded');
+                    return sample.state !== 'recorded' ? [] : [
+                        id.replace(/[._]/g, ' ') + ': ' + bindings.formatSample(sample, 2, true)
+                    ];
                 });
             } else {
                 const samples = bindings.getPath(currentSnapshot, 'streams.obd2.samples') || {};
@@ -1358,16 +1383,19 @@
             container.appendChild(message);
             return;
         }
+        const epoch = pollEpoch;
         try {
             const result = nativeClient.isNative() ? await nativeClient.statusQuery(input ? input.value : '') : await api('/api/analysis/summary', {
                 method: 'POST',
                 body: JSON.stringify({ message: input ? input.value : '' })
             });
+            if (presentationMode !== 'live' || epoch !== pollEpoch) return;
             const message = document.createElement('div');
             message.className = 'message system';
             message.textContent = result.summary || 'No telemetry summary was returned.';
             container.appendChild(message);
         } catch (error) {
+            if (presentationMode !== 'live' || epoch !== pollEpoch) return;
             const message = document.createElement('div');
             message.className = 'message system error';
             message.textContent = 'Summary unavailable: ' + error.message;
@@ -1609,7 +1637,7 @@
         window.addEventListener('darbot-speed-unit-change', function () {
             if (speedUnits) speedUnits.value = bindings.getSpeedUnit();
             if (!currentSnapshot) return;
-            bindings.applyBindings(document, currentSnapshot);
+            bindings.applyBindings(document, currentSnapshot, presentationMode);
             renderSnapshotDetails();
         });
         const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
