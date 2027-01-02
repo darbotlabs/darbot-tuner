@@ -1,0 +1,261 @@
+#dt-log-import {
+    --ink: #e9edf3;
+    --muted: #a8afbc;
+    --line: #383d45;
+    width: min(840px, calc(100vw - 28px));
+    max-width: none;
+    max-height: min(830px, calc(100dvh - 24px));
+    color: var(--ink);
+    background: #191b20;
+    border: 1px solid #454951;
+    padding: 0;
+    border-radius: 11px;
+    box-shadow: 0 22px 90px #000a;
+    font:
+        13px/1.45 'Segoe UI',
+        Arial,
+        sans-serif;
+    overflow: hidden;
+}
+#dt-log-import[open] {
+    display: flex;
+    flex-direction: column;
+}
+#dt-log-import::backdrop {
+    background: #07090dc4;
+}
+#dt-log-import :is(.li-head, .li-foot, .li-section, .li-drop, .li-profile) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+}
+#dt-log-import .li-head {
+    padding: 15px 20px 13px;
+    flex: none;
+    border-bottom: 1px solid var(--line);
+}
+#dt-log-import small {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.55px;
+    color: #ff965d;
+}
+#dt-log-import h2 {
+    font:
+        600 20px/1.3 'Segoe UI',
+        Arial,
+        sans-serif;
+    margin: 1px 0 0;
+}
+#dt-log-import .li-main {
+    padding: 19px 20px;
+    overflow: auto;
+    min-height: 0;
+    scrollbar-color: #454952 transparent;
+    scrollbar-width: thin;
+}
+#dt-log-import .li-source {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    margin-bottom: 12px;
+}
+#dt-log-import .li-source select {
+    max-width: 240px;
+    margin: 0;
+}
+#dt-log-import .li-drop {
+    background: #13161b;
+    border: 1px dashed #525863;
+    padding: 16px 15px;
+    border-radius: 7px;
+    min-height: 83px;
+}
+#dt-log-import .li-drop.li-over {
+    border-color: #ff773e;
+}
+#dt-log-import .li-drop div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#dt-log-import .li-drop b {
+    font-size: 14px;
+    font-weight: 600;
+}
+#dt-log-import p {
+    margin: 12px 0;
+    line-height: 1.55;
+    color: var(--muted);
+}
+#dt-log-import .li-drop p {
+    font-size: 12px;
+    margin: 4px 0 0;
+}
+#dt-log-import .li-example {
+    padding: 13px 14px;
+    background: #22252b;
+    border-radius: 6px;
+    line-height: 1.7;
+}
+#dt-log-import code {
+    display: block;
+    font:
+        12px/1.6 Consolas,
+        monospace;
+    color: #ffb790;
+    user-select: text;
+    overflow-wrap: anywhere;
+}
+#dt-log-import button {
+    font-size: 12px;
+    flex: none;
+}
+#dt-log-import button[data-li='close'],
+#dt-log-import .li-row button {
+    font: 18px/1 Arial;
+    width: 30px;
+    padding: 0;
+}
+#dt-log-import .li-foot {
+    padding: 14px 20px;
+    flex: none;
+    border-top: 1px solid var(--line);
+    background: #1e2026;
+}
+#dt-log-import .li-foot span {
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+#dt-log-import .li-foot span.li-error {
+    color: #ffad82;
+}
+#dt-log-import .li-foot button {
+    padding: 0 17px;
+    height: 35px;
+}
+#dt-log-import details {
+    margin: 12px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+}
+#dt-log-import summary {
+    cursor: pointer;
+    color: #aeb9ca;
+    font-size: 12px;
+}
+#dt-log-import .li-config {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) max-content;
+    align-items: end;
+    gap: 9px;
+    margin-top: 9px;
+}
+#dt-log-import label,
+#dt-log-import .li-row span {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: block;
+    min-width: 0;
+}
+#dt-log-import :is(select, input) {
+    height: 32px;
+    padding-left: 7px;
+    margin-top: 4px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--ink);
+}
+#dt-log-import .li-section strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+#dt-log-import [data-li='guide'] {
+    margin: 4px 0 11px;
+    font-size: 12px;
+}
+#dt-log-import .li-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.65fr) minmax(0, 0.78fr) minmax(0, 1.15fr) 30px;
+    align-items: end;
+    padding: 10px;
+    gap: 8px;
+    background: #14161b;
+    border-left: 2px solid #393e46;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+#dt-log-import .li-row.li-needed {
+    border-color: #ff773e;
+}
+#dt-log-import .li-row code {
+    height: 32px;
+    line-height: 32px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    margin-top: 4px;
+}
+#dt-log-import .li-row div {
+    min-width: 0;
+}
+#dt-log-import .li-profile {
+    justify-content: flex-start;
+    gap: 6px;
+    font-size: 11.5px;
+    flex-wrap: wrap;
+    margin-top: 13px;
+    color: var(--muted);
+}
+#dt-log-import .li-profile span {
+    margin-left: 5px;
+}
+@media (max-width: 680px) {
+    #dt-log-import {
+        width: calc(100vw - 12px);
+        max-height: calc(100dvh - 12px);
+    }
+    #dt-log-import :is(.li-head, .li-main, .li-foot) {
+        padding: 10px 12px;
+    }
+    #dt-log-import .li-row {
+        position: relative;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-right: 40px;
+        padding-left: 8px;
+    }
+    #dt-log-import .li-row button {
+        position: absolute;
+        right: 5px;
+        top: 31px;
+    }
+    #dt-log-import .li-config {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #dt-log-import .li-foot {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+    #dt-log-import .li-foot span {
+        flex: 1 1 120px;
+    }
+    #dt-log-import .li-drop {
+        padding: 10px;
+    }
+    #dt-log-import .li-foot button {
+        padding: 0 9px;
+    }
+}
+@media (max-height: 470px) {
+    #dt-log-import .li-head small {
+        display: none;
+    }
+    #dt-log-import .li-head,
+    #dt-log-import .li-foot {
+        padding-block: 6px;
+    }
+}

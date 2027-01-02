@@ -36,6 +36,7 @@ Push-Location $RepoRoot
 try {
     Invoke-CheckedCommand $npm  @('ci', '--ignore-scripts', '--no-audit', '--no-fund')
     Invoke-CheckedCommand $npm  @('run', 'lint:js')
+    Invoke-CheckedCommand $node @('--test', 'tests/dash-*.test.cjs', 'tests/tuner-telemetry.test.cjs')
     Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/script.js')
     Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/telemetry-bindings.js')
     Invoke-CheckedCommand $node @('--check', 'darbot_tuner/web_app/static/native-api.js')

@@ -1,0 +1,92 @@
+.dc-modal {
+    padding: 0;
+    width: min(780px, 95vw);
+    max-height: 92dvh;
+    overflow: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--fg);
+    font:
+        13px/1.5 'Segoe UI',
+        Arial,
+        sans-serif;
+}
+.dc-modal::backdrop {
+    background: #07090cc9;
+}
+.dc-modal .dc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: #202329;
+}
+.dc-modal .dc-head:last-child {
+    position: sticky;
+    bottom: 0;
+}
+.dc-modal h2 {
+    margin: 0;
+    font-size: 18px;
+}
+.dc-modal .dc-content {
+    padding: 5px 20px 18px;
+}
+.dc-modal .dc-pair,
+.dc-modal .dc-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.dc-modal label {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+.dc-modal input,
+.dc-modal select {
+    width: 100%;
+    font-size: 13px;
+    color: var(--fg);
+}
+.dc-modal input[type='file'] {
+    padding: 6px;
+    height: 37px;
+}
+.dc-modal .dc-row {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(88px, 0.6fr) 34px;
+    align-items: end;
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+}
+.dc-modal small {
+    grid-column: 1/-1;
+    color: var(--soft);
+}
+.dc-modal p,
+.dc-modal [role='status'] {
+    color: var(--muted);
+    font-size: 12px;
+}
+.dc-modal .dc-head .dc-error {
+    color: #ff987d;
+}
+@media (max-width: 640px) {
+    .dc-modal .dc-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .dc-modal .dc-row {
+        grid-template-columns: minmax(0, 1fr) 92px 34px;
+    }
+    .dc-modal .dc-row label:first-child {
+        grid-column: 1/-1;
+    }
+    .dc-modal .dc-content,
+    .dc-modal .dc-head {
+        padding-inline: 12px;
+    }
+}

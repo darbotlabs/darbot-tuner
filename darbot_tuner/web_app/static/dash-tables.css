@@ -1,0 +1,105 @@
+.dt-tables .tb-disclosure {
+    border-left: 2px solid #ff8447;
+    padding: 6px 10px;
+    background: #312722;
+    color: #f1cbb7;
+}
+.dt-tables textarea {
+    resize: vertical;
+    min-height: 150px;
+    width: 100%;
+    background: #111319;
+    border: 1px solid #434750;
+    color: #eef0f4;
+    border-radius: 4px;
+    font:
+        13px Consolas,
+        monospace;
+    display: block;
+    padding: 12px;
+    margin: 12px 0;
+}
+.dt-tables .tb-sheet {
+    max-height: 44dvh;
+    overflow: auto;
+    margin: 14px 0;
+    border: 1px solid #363a44;
+    border-radius: 6px;
+}
+.dt-tables table {
+    width: 100%;
+    border-spacing: 0;
+    font:
+        12px Consolas,
+        monospace;
+    white-space: nowrap;
+}
+.dt-tables th {
+    background: #282c36;
+    color: #e9edf6;
+    font-weight: 500;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding: 10px 12px;
+}
+.dt-tables tr:first-child th {
+    top: 0;
+    z-index: 2;
+    left: auto;
+}
+.dt-tables tr:first-child th:first-child {
+    left: 0;
+    z-index: 3;
+}
+.dt-tables td button {
+    width: 100%;
+    min-width: 66px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    height: 38px;
+    font-variant-numeric: tabular-nums;
+}
+.dt-tables .tb-selected {
+    outline: 2px solid white;
+    outline-offset: -3px;
+}
+.dt-tables td .tb-changed {
+    border-color: #ff8447;
+    color: white;
+    font-weight: bold;
+}
+.dt-tables .tb-bottom {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.dt-tables [data-input] {
+    width: 110px;
+}
+.dt-tables [data-coordinate] {
+    flex: auto;
+    font-family: Consolas, monospace;
+}
+.dt-tables [data-changes] {
+    user-select: text;
+    white-space: pre;
+    overflow: auto;
+    max-height: 140px;
+    padding: 14px;
+    font:
+        12px/1.6 Consolas,
+        monospace;
+}
+.dt-tables summary {
+    margin: 16px 0;
+    cursor: pointer;
+}
+.dt-tables [data-title] {
+    overflow-wrap: anywhere;
+}
+.dt-tables [data-count] {
+    color: #ff9559;
+    font-size: 12px;
+}

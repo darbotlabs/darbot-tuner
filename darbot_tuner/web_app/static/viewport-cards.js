@@ -362,6 +362,11 @@
     function configurePage(page) {
         const id = page.node.id;
         if (id === 'dashboard') {
+            const designer = element('button', '', 'Design dash');
+            designer.type = 'button';
+            designer.id = 'design-dash';
+            designer.addEventListener('click', function () { window.DarbotDesigner.open(); });
+            page.header.appendChild(designer);
             instrumentCards(page, 'dashboard-live-view');
             group(page, 'connection', 'Adapter connection', ['.connection-panel']);
             group(page, 'task-layouts', 'Task-specific layouts', ['.task-sensor-layouts']);
